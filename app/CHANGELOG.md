@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/ostapyrih/kestrel/compare/app-v0.13.0...app-v0.14.0) (2026-11-28)
+
+
+### Features
+
+* **group:** improve device announcement timing and history sync display ([ee679bf](https://github.com/ostapyrih/kestrel/commit/ee679bf936398c307cbd3ba5386a0c6a065537f0))
+
 ## [0.13.0](https://github.com/ostapyrih/kestrel/compare/app-v0.12.0...app-v0.13.0) (2026-11-28)
 
 
