@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.3](https://github.com/ostapyrih/kestrel/compare/app-v0.11.2...app-v0.11.3) (2026-11-28)
+
+
+### Bug Fixes
+
+* **app:** fix double-free heap corruption in Windows SerialRNodeLink ([#63](https://github.com/ostapyrih/kestrel/issues/63)) ([8bc0e25](https://github.com/ostapyrih/kestrel/commit/8bc0e255237874fab75cdd7b8139e482024c53fb))
+
 ## [0.11.2](https://github.com/ostapyrih/kestrel/compare/app-v0.11.1...app-v0.11.2) (2026-11-28)
 
 
