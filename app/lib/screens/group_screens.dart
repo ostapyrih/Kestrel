@@ -16,15 +16,27 @@ import 'bridge_setup_screen.dart';
 
 /// Progress of the history backfill on a freshly paired device (null while
 /// no backfill runs). Polled: the runtime starts and stops with the router.
-final historyBackfillProvider = StreamProvider<double?>((ref) async* {
+final historyBackfillProvider = StreamProvider<BackfillProgress?>((ref) async* {
   final node = ref.watch(nodeProvider);
-  double? last = -1;
+  Object? last = Object();
   while (true) {
     final p = node.groupRuntime?.backfill.progress;
-    final v = (p != null && p.active && !p.done) ? (p.fraction ?? 0.0) : null;
-    if (v != last) {
-      last = v;
-      yield v;
+    final visible = p != null && ((p.active && !p.done) || p.issue != null)
+        ? p
+        : null;
+    final state = visible == null
+        ? null
+        : (
+            visible.active,
+            visible.done,
+            visible.applied,
+            visible.total,
+            visible.retries,
+            visible.issue,
+          );
+    if (state != last) {
+      last = state;
+      yield visible;
     }
     await Future<void>.delayed(const Duration(seconds: 1));
   }

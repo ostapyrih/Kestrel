@@ -87,7 +87,8 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   LXMF hash, incoming ones do not raise unread), `read` (the source's unread counters, the only thing that sets unread on the new device; raised, never lowered), `bsync` / `bhist` (browser ops and history, as in 9.5).
   MeshChatX chats are not included (they come from the bridge). The new device persists `(phase, cursor)` after each applied batch
   (restart resumes), ignores answers for positions it has passed, re-asks after 20 s and shows "Syncing history..." on the chat
-  list. Batches travel directly when the sibling is online (large ones upgrade to a link/resource), otherwise via the propagation node.
+  list. Request, application, and serving failures are logged and exposed in the sync status; failed client requests retry and keep
+  rotating siblings. Batches travel directly when the sibling is online (large ones upgrade to a link/resource), otherwise via the propagation node.
 * **Presence and election** (`GroupAnnouncer`): every 10 s each device sends every sibling a signed presence packet
   `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep}`) to `kestrel.group.presence`, announced once
   per connection. A sibling not heard for 35 s is out. `electAnnouncer`: candidates are the live siblings plus this device; a candidate

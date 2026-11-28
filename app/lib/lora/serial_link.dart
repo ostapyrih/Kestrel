@@ -5,6 +5,7 @@ import 'package:flutter_libserialport/flutter_libserialport.dart';
 import 'package:kestrel_rns/kestrel_rns.dart';
 
 import 'lora_model.dart';
+import 'serial_write.dart';
 
 /// Serial ports present now (USB RNodes show up as USB-serial ports).
 List<LoraDevice> listSerialRNodePorts() {
@@ -46,6 +47,7 @@ class SerialRNodeLink implements RNodeLink {
   final _closed = Completer<void>();
   Timer? _pollTimer;
   Timer? _watch;
+  Future<void> _writeTail = Future<void>.value();
 
   static Future<RNodeLink> open(String name) async {
     final port = SerialPort(name);
@@ -60,8 +62,15 @@ class SerialRNodeLink implements RNodeLink {
         ..bits = 8
         ..parity = SerialPortParity.none
         ..stopBits = 1
-        ..setFlowControl(SerialPortFlowControl.none);
+        ..setFlowControl(SerialPortFlowControl.none)
+        // Ensure DTR/RTS are in a known state (off) before the RNode reset sequence
+        ..dtr = SerialPortDtr.off
+        ..rts = SerialPortRts.off;
       port.config = cfg;
+
+      // Perform RNode reset sequence: toggle DTR/RTS to reset the device
+      // This is needed for many ESP32-based RNodes to enter the correct mode
+      await _resetRNode(port);
     } catch (e) {
       try {
         if (port.isOpen) port.close();
@@ -82,6 +91,31 @@ class SerialRNodeLink implements RNodeLink {
       if (!SerialPort.availablePorts.contains(name)) link._finish();
     });
     return link;
+  }
+
+  /// Reset sequence for RNode devices (especially ESP32-based).
+  /// Toggles DTR/RTS to trigger a hardware reset, then waits for the device to boot.
+  static Future<void> _resetRNode(SerialPort port) async {
+    final cfg = port.config;
+    try {
+      // Set DTR high, RTS low (typical reset sequence for ESP32)
+      cfg..dtr = SerialPortDtr.on..rts = SerialPortRts.off;
+      port.config = cfg;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      // Set DTR low, RTS high
+      cfg..dtr = SerialPortDtr.off..rts = SerialPortRts.on;
+      port.config = cfg;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+
+      // Set both low (normal operation)
+      cfg..dtr = SerialPortDtr.off..rts = SerialPortRts.off;
+      port.config = cfg;
+    } on Object {
+      // Some USB-serial adapters don't support DTR/RTS control; ignore and continue
+    }
+    // Wait for device to boot and be ready
+    await Future<void>.delayed(const Duration(milliseconds: 500));
   }
 
   void _poll() {
@@ -114,16 +148,32 @@ class SerialRNodeLink implements RNodeLink {
   @override
   Future<void> write(Uint8List bytes) async {
     if (_done || _closed.isCompleted) throw StateError('port closed');
-    try {
-      final n = _port.write(bytes);
-      if (n != bytes.length) {
+    final payload = Uint8List.fromList(bytes);
+    final pending = _writeTail.then((_) async {
+      if (_done || _closed.isCompleted) throw StateError('port closed');
+      try {
+        await writeSerialBytes(
+          payload,
+          (remaining) {
+            if (_done || _closed.isCompleted) {
+              throw StateError('port closed');
+            }
+            return _port.write(remaining);
+          },
+          portName,
+        );
+      } on Object {
         _finish();
-        throw StateError('short write to $portName');
+        rethrow;
       }
-    } on Object {
-      _finish();
-      rethrow;
-    }
+    });
+    // Keep later writes ordered even though this write's future still reports
+    // its error to the caller.
+    _writeTail = pending.then<void>(
+      (_) {},
+      onError: (Object _, StackTrace _) {},
+    );
+    await pending;
   }
 
   bool _done = false;

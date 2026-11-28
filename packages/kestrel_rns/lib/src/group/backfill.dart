@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
 import '../storage.dart';
 import 'device_sync.dart';
@@ -39,6 +40,16 @@ abstract class BackfillSink {
   Future<void> apply(String phase, List<Object?> items);
 }
 
+/// A recoverable issue seen while requesting or serving history.
+enum BackfillIssue {
+  noSibling,
+  requestFailed,
+  noResponse,
+  applyFailed,
+  serveFailed,
+  stateSaveFailed,
+}
+
 /// What the new device shows ("Syncing history...").
 class BackfillProgress {
   const BackfillProgress({
@@ -46,11 +57,15 @@ class BackfillProgress {
     this.done = false,
     this.applied = 0,
     this.total = 0,
+    this.retries = 0,
+    this.issue,
   });
   final bool active;
   final bool done;
   final int applied;
   final int total;
+  final int retries;
+  final BackfillIssue? issue;
 
   double? get fraction =>
       total > 0 ? (applied / total).clamp(0.0, 1.0).toDouble() : null;
@@ -102,12 +117,15 @@ class DeviceBackfill {
   int _applied = 0;
   int _total = 0;
   int _tries = 0;
+  BackfillIssue? _issue;
 
   BackfillProgress get progress => BackfillProgress(
         active: _active,
         done: _done,
         applied: _applied,
         total: _total,
+        retries: _tries,
+        issue: _issue,
       );
   Stream<BackfillProgress> get progressChanges => _progress.stream;
 
@@ -126,12 +144,23 @@ class DeviceBackfill {
     }
     _sub = sync.records.listen((r) {
       if (r.kind == SyncKind.backfillRequest) {
-        _enqueue(() => _serve(r));
+        _enqueue(
+          () => _serve(r),
+          failure: BackfillIssue.serveFailed,
+        );
       } else if (r.kind == SyncKind.backfill) {
-        _enqueue(() => _receive(r));
+        _enqueue(
+          () => _receive(r),
+          failure: BackfillIssue.applyFailed,
+        );
       }
     });
-    if (_active && !_done) _enqueue(_request);
+    if (_active && !_done) {
+      _enqueue(
+        _request,
+        failure: BackfillIssue.requestFailed,
+      );
+    }
   }
 
   Future<void> stop() async {
@@ -141,8 +170,25 @@ class DeviceBackfill {
     await _progress.close();
   }
 
-  void _enqueue(Future<void> Function() f) {
-    _tail = _tail.then((_) => f()).catchError((Object _) {});
+  void _enqueue(
+    Future<void> Function() f, {
+    required BackfillIssue failure,
+  }) {
+    _tail = _tail.then((_) async {
+      try {
+        await f();
+      } on Object catch (error, stackTrace) {
+        developer.log(
+          'Device history backfill failed (${failure.name})',
+          name: 'kestrel_rns.group.backfill',
+          error: error,
+          stackTrace: stackTrace,
+        );
+        _issue = failure;
+        _emit();
+        if (failure != BackfillIssue.serveFailed) _scheduleRetry();
+      }
+    });
   }
 
   /// Waits for queued handling (tests).
@@ -171,9 +217,26 @@ class DeviceBackfill {
     _active = true;
     _from = from ?? _from ?? _nextSibling(null);
     _tries = 0;
-    await _save();
+    _issue = null;
+    try {
+      await _save();
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        'Could not save device history backfill state',
+        name: 'kestrel_rns.group.backfill',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      _active = false;
+      _issue = BackfillIssue.stateSaveFailed;
+      _emit();
+      return;
+    }
     _emit();
-    _enqueue(_request);
+    _enqueue(
+      _request,
+      failure: BackfillIssue.requestFailed,
+    );
   }
 
   /// Restarts history backfill from scratch (even if a previous run finished).
@@ -185,6 +248,8 @@ class DeviceBackfill {
     _cursor = 0;
     _applied = 0;
     _total = 0;
+    _tries = 0;
+    _issue = null;
     await start(from: from);
   }
 
@@ -205,18 +270,36 @@ class DeviceBackfill {
     if (from == null || !sync.state.devices.isActive(from)) {
       from = _from = _nextSibling(null);
     }
-    if (from == null) return;
+    if (from == null) {
+      _active = false;
+      _issue = BackfillIssue.noSibling;
+      await _save();
+      _emit();
+      return;
+    }
     await sync.publishTargeted(
       SyncKind.backfillRequest,
       {'p': _phase, 'c': _cursor},
       [from],
     );
+    _issue = null;
+    _emit();
+    _scheduleRetry();
+  }
+
+  void _scheduleRetry() {
+    if (_stopped || !_active || _done) return;
     _timer?.cancel();
     _timer = Timer(retry, () {
       if (_stopped || !_active || _done) return;
       _tries++;
       if (_tries % 2 == 0) _from = _nextSibling(_from);
-      _enqueue(_request);
+      _issue = BackfillIssue.noResponse;
+      _emit();
+      _enqueue(
+        _request,
+        failure: BackfillIssue.requestFailed,
+      );
     });
   }
 
@@ -229,12 +312,13 @@ class DeviceBackfill {
     final sp = d['sp'];
     final items = d['items'];
     if (sp is! String || items is! List) return;
+    _timer?.cancel();
     await s.apply(sp, items.cast<Object?>());
     _applied += items.length;
     if (d['total'] is int) _total = d['total']! as int;
     final np = d['np'];
-    _timer?.cancel();
     _tries = 0;
+    _issue = null;
     _from = r.origin;
     if (np is String) {
       _phase = np;
@@ -273,5 +357,7 @@ class DeviceBackfill {
       },
       [r.origin],
     );
+    _issue = null;
+    _emit();
   }
 }

@@ -42,6 +42,10 @@ class Strings {
   static const _uk = <String, String>{
     'group_devices': 'Мої пристрої',
     'history_syncing': 'Синхронізація історії…',
+    'history_sync_retrying':
+        'Проблема із синхронізацією історії; повторна спроба…',
+    'history_sync_no_siblings': 'Немає доступного пристрою групи для історії. Спробуйте ще раз, коли інший пристрій буде онлайн.',
+    'history_sync_serve_failed': 'Не вдалося надати історію іншому пристрою.',
     'group_devices_hint': 'Усі пристрої з вашою адресою. Повідомлення синхронізуються між ними без моста.',
     'this_device': 'цей пристрій',
     'announcer_badge': 'відповідає в мережі',
@@ -320,6 +324,9 @@ class Strings {
   static const _en = <String, String>{
     'group_devices': 'My devices',
     'history_syncing': 'Syncing history…',
+    'history_sync_retrying': 'History sync ran into a problem; retrying…',
+    'history_sync_no_siblings': 'No other group device is available to provide history. Try again when one is online.',
+    'history_sync_serve_failed': 'Could not provide history to another device.',
     'group_devices_hint': 'All devices that share your address. Messages sync between them without the bridge.',
     'this_device': 'this device',
     'announcer_badge': 'answers on the network',

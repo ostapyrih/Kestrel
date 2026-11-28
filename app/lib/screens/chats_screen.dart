@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kestrel_rns/kestrel_rns.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -171,10 +172,20 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             Column(
               key: const ValueKey('history-syncing'),
               children: [
-                LinearProgressIndicator(value: value > 0 ? value : null),
+                if (value.active && !value.done)
+                  LinearProgressIndicator(
+                    value: (value.fraction ?? 0) > 0 ? value.fraction : null,
+                  ),
                 Padding(
                   padding: const EdgeInsets.all(6),
-                  child: Text(s.t('history_syncing')),
+                  child: Text(switch (value.issue) {
+                    null => s.t('history_syncing'),
+                    BackfillIssue.noSibling => s.t('history_sync_no_siblings'),
+                    BackfillIssue.serveFailed => s.t(
+                      'history_sync_serve_failed',
+                    ),
+                    _ => s.t('history_sync_retrying'),
+                  }),
                 ),
               ],
             ),
