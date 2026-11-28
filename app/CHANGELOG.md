@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/ostapyrih/kestrel/compare/app-v0.11.3...app-v0.12.0) (2026-11-28)
+
+
+### Features
+
+* **app:** enhance history sync with detailed error handling and localization support ([45c598e](https://github.com/ostapyrih/kestrel/commit/45c598e9dd289e352dd524d169dac3dac1935836))
+
 ## [0.11.3](https://github.com/ostapyrih/kestrel/compare/app-v0.11.2...app-v0.11.3) (2026-11-28)
 
 
