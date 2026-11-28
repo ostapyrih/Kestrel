@@ -309,6 +309,7 @@ class NodeService {
     await rt.start();
     final iv = await _intervalSetting();
     rt.deviceRouter.setSyncInterval(iv == 0 ? null : Duration(minutes: iv));
+    unawaited(rt.sync.publishDevices().catchError((Object _) {}));
   }
 
   Future<void> _stopRuntime() async {
@@ -426,10 +427,17 @@ class NodeService {
     try {
       final rt = _runtime;
       if (rt != null) {
-        if (rt.isAnnouncer) await rt.sync.announceGroup(router);
+        if (rt.isAnnouncer) {
+          await rt.sync.announceGroup(router);
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
         unawaited(rt.announceDevice());
         unawaited(rt.deviceRouter.syncInbox());
         unawaited(rt.sync.announceHead(ask: true));
+        // Make sure every sibling (including ones that were offline when a
+        // device joined) learns the current device list.
+        unawaited(rt.sync.publishDevices());
+        rt.sync.rememberSiblings();
       } else {
         await router.announce();
       }

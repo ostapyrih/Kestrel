@@ -126,8 +126,10 @@ class GroupAnnouncer {
   Timer? _timer;
   bool _announcing = false;
   bool _started = false;
+  bool _ticking = false;
   late DateTime _startedAt;
   DateTime? _lastReannounce;
+  DateTime? _lastPresenceAnnounce;
 
   String get ownId => toHex(deviceKey.hash);
   bool get isAnnouncer => _announcing;
@@ -176,19 +178,36 @@ class GroupAnnouncer {
 
   /// One round: send presence, then decide the role.
   ///
-  /// When siblings exist but none has been heard, the presence destination is
-  /// re-announced so both sides learn a path to each other (the first announce
-  /// may have been sent before the sibling connected).
+  /// When siblings exist but none has been heard for a whole [deadAfter]
+  /// window, the presence destination is re-announced (spaced, never blocking
+  /// the presence exchange) so both sides learn a path to each other; the
+  /// first announce may have been sent before the sibling connected.
   Future<void> tick() async {
-    if (state.devices.active.length > 1 && alive.isEmpty) {
-      try {
-        await announcePresence();
-      } on Object {
-        // best effort
+    if (_ticking) return;
+    _ticking = true;
+    try {
+      if (state.devices.active.length > 1 && alive.isEmpty) {
+        final now = DateTime.now();
+        if (_lastPresenceAnnounce == null ||
+            now.difference(_lastPresenceAnnounce!) >= reannounceGap) {
+          _lastPresenceAnnounce = now;
+          unawaited(Future<void>.delayed(
+            const Duration(seconds: 2),
+            () async {
+              try {
+                await announcePresence();
+              } on Object {
+                // best effort
+              }
+            },
+          ));
+        }
       }
+      await sendPresence();
+      await evaluate();
+    } finally {
+      _ticking = false;
     }
-    await sendPresence();
-    await evaluate();
   }
 
   Future<void> sendPresence() async {

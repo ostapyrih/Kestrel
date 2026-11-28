@@ -120,6 +120,9 @@ class GroupRuntime {
   /// spaced out: transports hold announce bursts of a young interface.
   Future<void> announceDevice() async {
     try {
+      // Space this away from the G announce (and from the device key's own
+      // stamp work) so the transport does not hold the announce as a burst.
+      await Future<void>.delayed(const Duration(seconds: 2));
       await deviceRouter.announce();
       await Future<void>.delayed(const Duration(seconds: 2));
       await announcer.announcePresence();

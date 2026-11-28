@@ -55,12 +55,30 @@ class MyDevicesScreen extends ConsumerWidget {
     final g = node.group;
     final devices = g.devices;
     final rt = node.groupRuntime;
+    final bf = ref.watch(historyBackfillProvider).value;
     return Scaffold(
       appBar: AppBar(title: Text(s.t('group_devices'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(s.t('group_devices_hint')),
+        if (rt != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            rt.isAnnouncer
+                ? '${s.t('this_device')}: ${s.t('announcer_badge')}'
+                : '${s.t('this_device')}: silent',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        if (bf != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'History sync: ${bf.applied}/${bf.total}'
+            '${bf.issue == null ? '' : ' (${bf.issue!.name})'}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
           const SizedBox(height: 12),
           for (final d in devices)
             ListTile(
