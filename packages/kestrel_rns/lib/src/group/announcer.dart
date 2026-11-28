@@ -175,7 +175,18 @@ class GroupAnnouncer {
   Future<bool> announcePresence() => rns.announce(presence);
 
   /// One round: send presence, then decide the role.
+  ///
+  /// When siblings exist but none has been heard, the presence destination is
+  /// re-announced so both sides learn a path to each other (the first announce
+  /// may have been sent before the sibling connected).
   Future<void> tick() async {
+    if (state.devices.active.length > 1 && alive.isEmpty) {
+      try {
+        await announcePresence();
+      } on Object {
+        // best effort
+      }
+    }
     await sendPresence();
     await evaluate();
   }

@@ -73,7 +73,8 @@ class GroupRuntime {
     deviceRouter
       ..setDefaultNode(groupRouter.defaultNode)
       ..setPinnedNode(groupRouter.pinnedNode)
-      ..fallbackToPropagation = true;
+      ..fallbackToPropagation = true
+      ..inboxSyncEnabled = true;
     sync = DeviceSync(
       rns: rns,
       router: deviceRouter,
