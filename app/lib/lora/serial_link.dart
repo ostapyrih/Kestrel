@@ -55,17 +55,13 @@ class SerialRNodeLink implements RNodeLink {
         throw StateError('could not open $name: ${err ?? 'unknown error'}');
       }
       final cfg = port.config;
-      try {
-        cfg
-          ..baudRate = 115200
-          ..bits = 8
-          ..parity = SerialPortParity.none
-          ..stopBits = 1
-          ..setFlowControl(SerialPortFlowControl.none);
-        port.config = cfg;
-      } finally {
-        cfg.dispose();
-      }
+      cfg
+        ..baudRate = 115200
+        ..bits = 8
+        ..parity = SerialPortParity.none
+        ..stopBits = 1
+        ..setFlowControl(SerialPortFlowControl.none);
+      port.config = cfg;
     } catch (e) {
       try {
         if (port.isOpen) port.close();
@@ -97,7 +93,7 @@ class SerialRNodeLink implements RNodeLink {
         return;
       }
       if (avail == 0) return;
-      final chunk = _port.read(avail, timeout: 0);
+      final chunk = _port.read(avail, timeout: -1);
       if (chunk.isNotEmpty && !_data.isClosed) {
         _data.add(chunk);
       }
