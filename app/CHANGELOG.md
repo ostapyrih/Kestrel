@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/ostapyrih/kestrel/compare/app-v0.12.0...app-v0.13.0) (2026-11-28)
+
+
+### Features
+
+* **group:** enable inbox sync and improve presence announcement handling ([d6f544f](https://github.com/ostapyrih/kestrel/commit/d6f544fc4c005bc84b43d010078873cfa57b0c3b))
+
 ## [0.12.0](https://github.com/ostapyrih/kestrel/compare/app-v0.11.3...app-v0.12.0) (2026-11-28)
 
 
