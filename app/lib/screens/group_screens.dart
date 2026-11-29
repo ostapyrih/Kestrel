@@ -53,7 +53,7 @@ final siblingStatusProvider =
     final list = node.groupRuntime?.siblingStatus ?? const <SiblingStatus>[];
     final key = [
       for (final s in list)
-        '${s.id}:${s.heardAgoSec}:${s.viaAnnounce}:${s.announcing}:${s.pathKnown}',
+        '${s.id}:${s.isOnline}:${s.heardAgoSec}:${s.viaAnnounce}:${s.announcing}:${s.pathKnown}',
     ].join('|');
     if (key != last) {
       last = key;
@@ -68,7 +68,7 @@ String _statusText(Strings s, SiblingStatus st) => [
           ? s.t('sync_never_heard')
           : '${s.t('sync_heard')} ${st.heardAgoSec}s',
       if (st.viaAnnounce) s.t('sync_via_announce'),
-      if (st.announcing) s.t('announcer_badge'),
+      if (st.isOnline && st.announcing) s.t('announcer_badge'),
       st.pathKnown ? s.t('sync_path_ok') : s.t('sync_path_missing'),
     ].join(' · ');
 
@@ -104,7 +104,7 @@ class MyDevicesScreen extends ConsumerWidget {
           ),
           Text(
             '${s.t('devices_online')}: '
-            '${statuses.where((x) => x.heardAgoSec != null).length}'
+            '${statuses.where((x) => x.isOnline).length}'
             '/${statuses.length}',
             style: Theme.of(context).textTheme.bodySmall,
           ),

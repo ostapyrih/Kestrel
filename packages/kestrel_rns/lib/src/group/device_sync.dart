@@ -370,6 +370,9 @@ class DeviceSync {
 
   Future<void> _send(GroupDevice d, Map<String, Object?> env) async {
     rns.rememberDestination(d.publicKey, 'lxmf', const ['delivery']);
+    if (!rns.transport.hasPath(d.lxmfAddress)) {
+      unawaited(rns.requestPath(d.lxmfAddress).catchError((_) {}));
+    }
     try {
       await router.send(
         destinationHash: d.lxmfAddress,
@@ -525,6 +528,9 @@ class DeviceSync {
     final last = _lastGapAskMs[d.id] ?? 0;
     if (now - last < gapDelay.inMilliseconds) return;
     _lastGapAskMs[d.id] = now;
+    if (!rns.transport.hasPath(d.lxmfAddress)) {
+      unawaited(rns.requestPath(d.lxmfAddress).catchError((_) {}));
+    }
     try {
       await router.send(
         destinationHash: d.lxmfAddress,

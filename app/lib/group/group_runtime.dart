@@ -12,6 +12,7 @@ class SiblingStatus {
   SiblingStatus({
     required this.id,
     required this.name,
+    required this.isOnline,
     required this.heardAgoSec,
     required this.viaAnnounce,
     required this.announcing,
@@ -21,13 +22,16 @@ class SiblingStatus {
   final String id;
   final String name;
 
+  /// True when this device is running (self) or has been heard within the alive window.
+  final bool isOnline;
+
   /// Seconds since the last sign of life, or null if never heard.
   final int? heardAgoSec;
 
   /// Last sign of life came from an announce (works without a path).
   final bool viaAnnounce;
 
-  /// The sibling says it announces G.
+  /// The sibling says it announces G and is currently alive.
   final bool announcing;
 
   /// A path to the sibling's LXMF (sync) destination is known.
@@ -98,16 +102,18 @@ class GroupRuntime {
   List<SiblingStatus> get siblingStatus {
     if (!_ready) return const [];
     final seen = announcer.heard;
+    final alive = announcer.alive;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     return [
       for (final d in group.state.devices.active)
         SiblingStatus(
           id: d.id,
           name: d.name,
+          isOnline: d.id == group.ownId || alive.containsKey(d.id),
           heardAgoSec:
               seen[d.id] == null ? null : now - seen[d.id]!.heardAt,
           viaAnnounce: seen[d.id]?.viaAnnounce ?? false,
-          announcing: seen[d.id]?.announcing ?? false,
+          announcing: alive[d.id]?.announcing ?? false,
           pathKnown: d.id == group.ownId
               ? true
               : rns.transport.hasPath(d.lxmfAddress),

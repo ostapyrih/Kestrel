@@ -1017,9 +1017,9 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     final text = d['text'];
     final incoming = d['incoming'] == true;
     if (hash is! String ||
-        hash.length != 32 ||
+        (hash.length != 32 && hash.length != 64) ||
         peer is! String ||
-        peer.length != 32 ||
+        (peer.length != 32 && peer.length != 64) ||
         text is! String) {
       return false;
     }
