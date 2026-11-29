@@ -5,6 +5,7 @@ import '../destination.dart';
 import '../identity.dart';
 import '../msgpack/msgpack.dart';
 import '../reticulum.dart';
+import '../transport/transport.dart' show AnnounceEvent;
 import '../util.dart';
 import 'group_state.dart';
 
@@ -17,6 +18,7 @@ class SiblingInfo {
     required this.heardWall,
     required this.internet,
     required this.announcing,
+    this.viaAnnounce = false,
   });
   final String id;
 
@@ -30,6 +32,10 @@ class SiblingInfo {
   final int heardWall;
   final bool internet;
   final bool announcing;
+
+  /// True when the last sign of life came from an announce (flooded, needs no
+  /// path) rather than a presence data packet (needs a path to the device).
+  final bool viaAnnounce;
 
   /// How far the sibling's clock is ahead of ours (negative = behind).
   int get offset => wall - heardWall;
@@ -70,13 +76,16 @@ String electAnnouncer({
 
 /// Presence + announcer role of one device.
 ///
-/// Presence packets (signed by the device key, encrypted to the sibling's
-/// presence destination) go to every sibling every [interval]; a sibling not
-/// heard for [deadAfter] is out. The elected device announces G; the others
-/// are held silent. Handover is make-before-break: a newly elected device
-/// starts announcing at once and the previous announcer steps down only after
-/// it sees the new one announcing. A device that hears nobody announces
-/// itself.
+/// Presence is learned from two sources: presence data packets (fast, but
+/// they need a path to the sibling's presence destination) and the sibling's
+/// presence announce (flooded by every transport, so it arrives even when no
+/// path exists yet). Liveness falls back to the announce when the data path
+/// is missing, and each announce also creates the path the data needs.
+///
+/// The elected device announces G; the others are held silent. Handover is
+/// make-before-break: a newly elected device starts announcing at once and
+/// the previous announcer steps down as soon as it hears a device that ranks
+/// before it. A device that hears nobody announces itself.
 class GroupAnnouncer {
   GroupAnnouncer({
     required this.rns,
@@ -89,6 +98,8 @@ class GroupAnnouncer {
     this.clockTolerance = 30,
     this.startupGrace,
     this.reannounceGap = const Duration(seconds: 5),
+    this.presenceAnnounceEvery = const Duration(seconds: 45),
+    this.presenceAnnounceRetry = const Duration(seconds: 15),
     this.clock,
   });
 
@@ -118,11 +129,20 @@ class GroupAnnouncer {
   /// Minimum time between conflict re-announces.
   final Duration reannounceGap;
 
+  /// How often the presence destination is announced while siblings exist.
+  /// Announces are flooded, so this is what keeps presence (and the data path
+  /// the presence packets need) alive when a data packet cannot be delivered.
+  final Duration presenceAnnounceEvery;
+
+  /// Faster presence re-announce while no sibling has been heard at all.
+  final Duration presenceAnnounceRetry;
+
   /// Wall clock in unix seconds (tests simulate skew).
   int Function()? clock;
 
   late final Destination presence;
   final Map<String, SiblingInfo> _seen = {};
+  StreamSubscription<AnnounceEvent>? _announces;
   Timer? _timer;
   bool _announcing = false;
   bool _started = false;
@@ -138,14 +158,28 @@ class GroupAnnouncer {
       (clock ?? () => DateTime.now().millisecondsSinceEpoch ~/ 1000)();
 
   /// Siblings currently considered alive.
+  ///
+  /// A sibling last heard through a presence packet must be within
+  /// [deadAfter]; one last heard only through its announce (no data path
+  /// yet) stays alive for three announce periods, so a missing path does not
+  /// turn a live sibling into an absent one.
   Map<String, SiblingInfo> get alive {
     final now = _now();
     return {
       for (final e in _seen.entries)
-        if (state.devices.isActive(e.key) &&
-            now - e.value.heardAt <= deadAfter.inSeconds)
+        if (state.devices.isActive(e.key) && _fresh(e.value, now))
           e.key: e.value,
     };
+  }
+
+  /// Every sibling ever heard (diagnostics: last sign of life, source).
+  Map<String, SiblingInfo> get heard => Map.unmodifiable(_seen);
+
+  bool _fresh(SiblingInfo s, int now) {
+    final window = s.viaAnnounce
+        ? presenceAnnounceEvery.inSeconds * 3
+        : deadAfter.inSeconds;
+    return now - s.heardAt <= window;
   }
 
   /// The currently elected announcer (what [evaluate] acts on).
@@ -156,12 +190,25 @@ class GroupAnnouncer {
         clockTolerance: clockTolerance,
       );
 
+  /// The presence app_data: what a sibling needs to know, carried by the
+  /// announce itself so presence works before any path exists.
+  Uint8List presenceAppData() => packb({
+        'v': 1,
+        'dev': ownId,
+        't': _now(),
+        'net': internet(),
+        'ann': _announcing,
+        'ep': state.epoch,
+      });
+
   Future<void> start() async {
     if (_started) return;
     _started = true;
     _startedAt = DateTime.now();
     presence = await rns.createDestination(deviceKey, app, aspects);
+    presence.defaultAppData = presenceAppData();
     presence.onPacket = (data, _) => _onPacket(data);
+    _announces = rns.announces.listen(_onAnnounce);
     _timer = Timer.periodic(interval, (_) => tick());
     await tick();
   }
@@ -169,30 +216,79 @@ class GroupAnnouncer {
   Future<void> stop() async {
     _started = false;
     _timer?.cancel();
+    await _announces?.cancel();
+    _announces = null;
     rns.transport.deregisterDestination(presence);
   }
 
-  /// Announces the presence destination so siblings can find a path to it
-  /// (once per connection; the stamp is generated once).
-  Future<bool> announcePresence() => rns.announce(presence);
+  /// Announces the presence destination so siblings learn a path to it and
+  /// see us alive even when no path existed before (once per announce period;
+  /// the stamp is generated once and reused).
+  Future<bool> announcePresence() {
+    presence.defaultAppData = presenceAppData();
+    return rns.announce(presence, appData: presence.defaultAppData);
+  }
+
+  /// Maps a sibling's presence destination hash (hex) to its device id.
+  Map<String, String> _presenceOwners() => {
+        for (final d in state.devices.active)
+          if (d.id != ownId)
+            toHex(rns.rememberDestination(d.publicKey, app, aspects)): d.id,
+      };
+
+  /// A sibling announce carries its presence (device id, role, clock) in
+  /// app_data; the announce is signed by the device key, so no extra
+  /// signature is needed. This is the source that works without any path.
+  void _onAnnounce(AnnounceEvent e) {
+    final id = _presenceOwners()[toHex(e.destinationHash)];
+    if (id == null || id == ownId) return;
+    final dev = state.devices[id];
+    if (dev == null || dev.removed) return;
+    final Object? o;
+    try {
+      o = unpackb(e.appData);
+    } on Object {
+      return;
+    }
+    if (o is! Map || o['v'] != 1 || o['dev'] != id || o['t'] is! int) return;
+    // The announce just gave us a path to the sibling's presence; the sync
+    // channel is a different destination, so ask for its path right away
+    // instead of waiting for the next periodic announce.
+    if (!rns.transport.hasPath(dev.lxmfAddress)) {
+      unawaited(rns.requestPath(dev.lxmfAddress).catchError((Object _) {}));
+    }
+    _seen[id] = SiblingInfo(
+      id: id,
+      heardAt: _now(),
+      wall: o['t']! as int,
+      heardWall: _now(),
+      internet: o['net'] == true,
+      announcing: o['ann'] == true,
+      viaAnnounce: true,
+    );
+    unawaited(evaluate());
+  }
 
   /// One round: send presence, then decide the role.
   ///
-  /// When siblings exist but none has been heard for a whole [deadAfter]
-  /// window, the presence destination is re-announced (spaced, never blocking
-  /// the presence exchange) so both sides learn a path to each other; the
-  /// first announce may have been sent before the sibling connected.
+  /// The presence destination is re-announced periodically while siblings
+  /// exist: an announce is flooded by the transports, so it reaches a sibling
+  /// that has no path to us yet (data packets cannot) and it refreshes the
+  /// path the presence packets need. While nothing has been heard at all the
+  /// re-announce is faster, so a freshly paired device converges in seconds.
   Future<void> tick() async {
     if (_ticking) return;
     _ticking = true;
     try {
-      if (state.devices.active.length > 1 && alive.isEmpty) {
+      if (state.devices.active.length > 1) {
         final now = DateTime.now();
+        final gap = alive.isEmpty ? presenceAnnounceRetry : presenceAnnounceEvery;
         if (_lastPresenceAnnounce == null ||
-            now.difference(_lastPresenceAnnounce!) >= reannounceGap) {
+            now.difference(_lastPresenceAnnounce!) >= gap) {
           _lastPresenceAnnounce = now;
           unawaited(Future<void>.delayed(
-            const Duration(seconds: 2),
+            // Spaced away from the sync-destination announce at startup.
+            const Duration(seconds: 3),
             () async {
               try {
                 await announcePresence();
@@ -211,14 +307,7 @@ class GroupAnnouncer {
   }
 
   Future<void> sendPresence() async {
-    final body = packb({
-      'v': 1,
-      'dev': ownId,
-      't': _now(),
-      'net': internet(),
-      'ann': _announcing,
-      'ep': state.epoch,
-    });
+    final body = presenceAppData();
     final sig = await deviceKey.sign(body);
     final packet = packb([body, sig]);
     for (final d in state.devices.active) {
@@ -226,6 +315,11 @@ class GroupAnnouncer {
       final h = rns.rememberDestination(d.publicKey, app, aspects);
       final dest = rns.recallDestination(h, app, aspects);
       if (dest == null) continue;
+      if (!rns.transport.hasPath(dest.hash)) {
+        // No path to the sibling's presence destination yet: ask for it while
+        // still sending (the packet is retried on the next tick).
+        unawaited(rns.requestPath(dest.hash).catchError((Object _) {}));
+      }
       try {
         await rns.transport.sendData(dest, packet, createReceipt: false);
       } on Object {
@@ -271,10 +365,49 @@ class GroupAnnouncer {
     }
   }
 
+  /// True if a sibling that ranks before us was heard recently (even if it
+  /// has since dropped out of [alive]): such a device must win, otherwise two
+  /// devices trade the role on every lost packet. Uses the same ordering as
+  /// [electAnnouncer] (internet first, then lowest id), so a lower-id device
+  /// that only reaches the network over LoRa never blocks a TCP sibling.
+  bool _betterHeardRecently() {
+    final now = _now();
+    final recent = <String, SiblingInfo>{
+      for (final e in _seen.entries)
+        if (state.devices.isActive(e.key) && _fresh(e.value, now))
+          e.key: e.value,
+    };
+    if (recent.isEmpty) return false;
+    return electAnnouncer(
+          self: ownId,
+          selfInternet: internet(),
+          alive: recent,
+          clockTolerance: clockTolerance,
+        ) !=
+        ownId;
+  }
+
+  /// Position of this device in the election order of the active devices
+  /// (0 = first). Used to stagger promotions so the winner promotes first.
+  int get _rank {
+    final net = <String, bool>{
+      for (final d in state.devices.active)
+        d.id: d.id == ownId ? internet() : (_seen[d.id]?.internet ?? false),
+    };
+    final ids = net.keys.toList()
+      ..sort((a, b) {
+        if (net[a] != net[b]) return net[a]! ? -1 : 1;
+        return a.compareTo(b);
+      });
+    final i = ids.indexOf(ownId);
+    return i < 0 ? ids.length : i;
+  }
+
   /// Decides the role from what is known now.
   Future<void> evaluate() async {
+    final betterRecent = _betterHeardRecently();
     final e = elected;
-    if (e == ownId) {
+    if (e == ownId && !betterRecent) {
       if (_announcing) {
         // A sibling announces too (it was promoted before it heard us, or it
         // is a handover in progress): its announce may now hold the path, so
@@ -290,17 +423,22 @@ class GroupAnnouncer {
       }
       if (!_announcing) {
         final grace = startupGrace ?? interval * 2;
+        // Stagger promotion by election rank so the winner promotes first and
+        // the others hear it before promoting themselves.
+        final wait =
+            grace + Duration(milliseconds: interval.inMilliseconds * _rank);
         final waiting = state.devices.active.length > 1 &&
-            alive.isEmpty &&
-            DateTime.now().difference(_startedAt) < grace;
-        if (!waiting) await _setRole(true);
+            (alive.isEmpty || betterRecent) &&
+            DateTime.now().difference(_startedAt) < wait;
+        if (!waiting && !betterRecent) await _setRole(true);
       }
       return;
     }
     if (_announcing) {
-      // make-before-break: step down once the elected device announces
+      // Step down if the elected sibling is alive, or if any better-ranked
+      // device has been heard recently: it must win.
       final other = alive[e];
-      if (other != null && other.announcing) await _setRole(false);
+      if (other != null || betterRecent) await _setRole(false);
     }
   }
 

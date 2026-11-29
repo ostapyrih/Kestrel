@@ -7,6 +7,33 @@ import 'history_backfill.dart';
 import '../storage/repo.dart';
 import 'group_service.dart';
 
+/// One sibling as seen by the announcer (diagnostics in "My devices").
+class SiblingStatus {
+  SiblingStatus({
+    required this.id,
+    required this.name,
+    required this.heardAgoSec,
+    required this.viaAnnounce,
+    required this.announcing,
+    required this.pathKnown,
+  });
+
+  final String id;
+  final String name;
+
+  /// Seconds since the last sign of life, or null if never heard.
+  final int? heardAgoSec;
+
+  /// Last sign of life came from an announce (works without a path).
+  final bool viaAnnounce;
+
+  /// The sibling says it announces G.
+  final bool announcing;
+
+  /// A path to the sibling's LXMF (sync) destination is known.
+  final bool pathKnown;
+}
+
 /// Runs the device sync of a group of two or more devices: the LXMF router of
 /// the hidden device key, [DeviceSync] (records between the devices), the
 /// announcer election and the application of records to the database.
@@ -58,9 +85,35 @@ class GroupRuntime {
   /// History backfill: serves siblings, requests it on a freshly paired device.
   late DeviceBackfill backfill;
   Timer? _pump;
+  Timer? _announceTimer;
+  DateTime? _lastDeviceAnnounce;
+  bool _announcingDevice = false;
   bool _started = false;
+  bool _ready = false;
 
-  bool get isAnnouncer => announcer.isAnnouncer;
+  bool get isAnnouncer => _ready && announcer.isAnnouncer;
+
+  /// Per-sibling sync diagnostics: last sign of life, source and whether a
+  /// path to the sibling's sync address is known.
+  List<SiblingStatus> get siblingStatus {
+    if (!_ready) return const [];
+    final seen = announcer.heard;
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    return [
+      for (final d in group.state.devices.active)
+        SiblingStatus(
+          id: d.id,
+          name: d.name,
+          heardAgoSec:
+              seen[d.id] == null ? null : now - seen[d.id]!.heardAt,
+          viaAnnounce: seen[d.id]?.viaAnnounce ?? false,
+          announcing: seen[d.id]?.announcing ?? false,
+          pathKnown: d.id == group.ownId
+              ? true
+              : rns.transport.hasPath(d.lxmfAddress),
+        ),
+    ];
+  }
 
   Future<void> start() async {
     if (_started) return;
@@ -88,6 +141,8 @@ class GroupRuntime {
         unawaited(group.persist());
         final n = group.state.displayName;
         if (n.isNotEmpty && n != groupRouter.displayName) onName?.call(n);
+        // A new sibling appeared: make sure it can find this device.
+        unawaited(announceDevice(force: false));
       },
     );
     await sync.start();
@@ -109,32 +164,64 @@ class GroupRuntime {
         if (on) unawaited(sync.announceGroup(groupRouter));
       },
       interval: presenceInterval,
+      startupGrace: const Duration(seconds: 30),
       deadAfter: presenceInterval * 3 + const Duration(seconds: 5),
     );
     await announcer.start();
+    _ready = true;
     _pump = Timer.periodic(const Duration(seconds: 20), (_) => pumpBrowser());
+    // Keep the sync address findable: a sibling that pairs (or comes back)
+    // after our startup announce still needs a path to this device.
+    _announceTimer = Timer.periodic(
+      internet() ? const Duration(minutes: 3) : const Duration(minutes: 10),
+      (_) => unawaited(announceDevice(force: false)),
+    );
     unawaited(announceDevice());
   }
 
-  /// Announces the device key's destinations (sync channel + presence),
-  /// spaced out: transports hold announce bursts of a young interface.
-  Future<void> announceDevice() async {
+  /// Announces the device key's LXMF (sync) destination, spaced away from the
+  /// presence announce: transports hold announce bursts of a young interface.
+  /// Called at startup, when the device list changes and periodically, so a
+  /// sibling that appears later learns a path without an app restart.
+  Future<void> announceDevice({bool force = true}) async {
+    if (_announcingDevice) return;
+    final now = DateTime.now();
+    if (!force &&
+        _lastDeviceAnnounce != null &&
+        now.difference(_lastDeviceAnnounce!) < const Duration(seconds: 45)) {
+      return;
+    }
+    _announcingDevice = true;
+    _lastDeviceAnnounce = now;
     try {
-      // Space this away from the G announce (and from the device key's own
-      // stamp work) so the transport does not hold the announce as a burst.
       await Future<void>.delayed(const Duration(seconds: 2));
       await deviceRouter.announce();
-      await Future<void>.delayed(const Duration(seconds: 2));
-      await announcer.announcePresence();
     } on Object {
       // best effort
+    } finally {
+      _announcingDevice = false;
+    }
+  }
+
+  /// Requests a path to every sibling's sync (LXMF) destination and waits for
+  /// it. Used before a pull so the request does not start on a pathless link
+  /// (a data packet to a destination without a path is dropped by transports).
+  Future<void> ensureSiblingPaths({
+    Duration timeout = const Duration(seconds: 8),
+  }) async {
+    for (final d in group.state.devices.active) {
+      if (d.id == group.ownId) continue;
+      if (rns.transport.hasPath(d.lxmfAddress)) continue;
+      await rns.transport.awaitPath(d.lxmfAddress, timeout: timeout);
     }
   }
 
   Future<void> stop() async {
     if (!_started) return;
     _started = false;
+    _ready = false;
     _pump?.cancel();
+    _announceTimer?.cancel();
     await backfill.stop();
     await announcer.stop();
     await sync.stop();

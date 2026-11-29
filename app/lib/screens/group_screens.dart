@@ -8,6 +8,7 @@ import 'package:kestrel_rns/kestrel_rns.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../group/group_runtime.dart';
 import '../l10n/strings.dart';
 import '../node/node_service.dart';
 import '../providers.dart';
@@ -42,6 +43,35 @@ final historyBackfillProvider = StreamProvider<BackfillProgress?>((ref) async* {
   }
 });
 
+/// Per-sibling sync diagnostics, polled (presence changes without a group
+/// change event).
+final siblingStatusProvider =
+    StreamProvider<List<SiblingStatus>>((ref) async* {
+  final node = ref.watch(nodeProvider);
+  String? last;
+  while (true) {
+    final list = node.groupRuntime?.siblingStatus ?? const <SiblingStatus>[];
+    final key = [
+      for (final s in list)
+        '${s.id}:${s.heardAgoSec}:${s.viaAnnounce}:${s.announcing}:${s.pathKnown}',
+    ].join('|');
+    if (key != last) {
+      last = key;
+      yield list;
+    }
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
+});
+
+String _statusText(Strings s, SiblingStatus st) => [
+      st.heardAgoSec == null
+          ? s.t('sync_never_heard')
+          : '${s.t('sync_heard')} ${st.heardAgoSec}s',
+      if (st.viaAnnounce) s.t('sync_via_announce'),
+      if (st.announcing) s.t('announcer_badge'),
+      st.pathKnown ? s.t('sync_path_ok') : s.t('sync_path_missing'),
+    ].join(' · ');
+
 /// "My devices": the devices of the group (all share one address), add,
 /// join, rename, remove.
 class MyDevicesScreen extends ConsumerWidget {
@@ -56,6 +86,8 @@ class MyDevicesScreen extends ConsumerWidget {
     final devices = g.devices;
     final rt = node.groupRuntime;
     final bf = ref.watch(historyBackfillProvider).value;
+    final statuses = ref.watch(siblingStatusProvider).value ?? const [];
+    final byId = {for (final s in statuses) s.id: s};
     return Scaffold(
       appBar: AppBar(title: Text(s.t('group_devices'))),
       body: ListView(
@@ -68,6 +100,12 @@ class MyDevicesScreen extends ConsumerWidget {
             rt.isAnnouncer
                 ? '${s.t('this_device')}: ${s.t('announcer_badge')}'
                 : '${s.t('this_device')}: silent',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Text(
+            '${s.t('devices_online')}: '
+            '${statuses.where((x) => x.heardAgoSec != null).length}'
+            '/${statuses.length}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -94,6 +132,8 @@ class MyDevicesScreen extends ConsumerWidget {
                   shortHash(d.id),
                   if (rt != null && rt.isAnnouncer && d.id == g.ownId)
                     s.t('announcer_badge'),
+                  if (d.id != g.ownId && byId[d.id] != null)
+                    _statusText(s, byId[d.id]!),
                 ].join(' · '),
               ),
               trailing: PopupMenuButton<String>(

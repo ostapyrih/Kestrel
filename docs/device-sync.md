@@ -90,13 +90,20 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   list. Request, application, and serving failures are logged and exposed in the sync status; failed client requests retry and keep
   rotating siblings. Batches travel directly when the sibling is online (large ones upgrade to a link/resource), otherwise via the propagation node.
 * **Presence and election** (`GroupAnnouncer`): every 10 s each device sends every sibling a signed presence packet
-  `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep}`) to `kestrel.group.presence`, announced once
-  per connection. A sibling not heard for 35 s is out. `electAnnouncer`: candidates are the live siblings plus this device; a candidate
-  whose clock is more than 30 s ahead of the group median is excluded (a clock far behind is harmless with the timebase); devices with
-  a TCP path precede LoRa-only ones; then the lowest device id. The elected device starts announcing at once (immediate announce,
-  after sharing a due ratchet rotation); the previous announcer steps down only after it hears the new one announcing
-  (make-before-break), and an announcer that hears another announcing re-announces so the monotonic timebase makes its announce
-  the newest. A device that knows siblings but has heard nobody waits 2 intervals before it announces itself.
+  `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep}`) to `kestrel.group.presence`. The same
+  body is the `app_data` of the presence destination's announce, and the announcer listens to `Reticulum.announces`: a data packet
+  needs a path to the sibling, an announce is flooded by every transport, so presence works before any path exists and each announce
+  creates the path the data needs. The presence destination is announced every 45 s while siblings exist (every 15 s while none has
+  been heard at all), and hearing a sibling announce requests the path to its LXMF (sync) destination immediately instead of waiting
+  for the next periodic announce. A sibling last heard by data packet is out after 35 s; one heard only by announce stays alive for
+  three announce periods (135 s), so a missing path never turns a live sibling into an absent one. `electAnnouncer`: candidates are
+  the live siblings plus this device; a candidate whose clock is more than 30 s ahead of the group median is excluded (a clock far
+  behind is harmless with the timebase); devices with a TCP path precede LoRa-only ones; then the lowest device id. The elected device
+  starts announcing at once (immediate announce, after sharing a due ratchet rotation) and the others stagger their promotion by
+  election rank (30 s grace + one presence interval per rank) so the winner promotes first. A device that ranks after a sibling it
+  heard recently never promotes, and an announcer steps down as soon as it hears a better-ranked device (make-before-break); an
+  announcer that hears another announcing re-announces so the monotonic timebase makes its announce the newest. Only a device that
+  knows siblings but has heard nobody announces itself after the grace period.
 * **Roles**: only the announcer announces G, answers path requests for it, rotates ratchets (`ratchetRotationAllowed`) and syncs G's
   propagation inbox (`inboxSyncEnabled`, persist first, then the haves). Every message a device receives is forwarded as a `messages`
   record; every message typed on any device is sent as G and published, delivery state follows as later records. All devices dedupe by
@@ -104,7 +111,9 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
 * **Announce spacing**: a young interface that bursts announces gets them held by transports (RNS ingress control, observed in the
   tests: the 4th announce within a second stays unseen for about a minute). The app spaces the device-key announces by 2 s.
 
-Tests: `test/group_test.dart`, `test/group_election_test.dart`, `test/integration/group_pairing_test.dart`,
+Tests: `test/group_test.dart`, `test/group_election_test.dart`, `test/group_announcer_test.dart` (two devices on a link that delivers
+announces only: presence and election still converge, the lower id wins and the survivor takes over when the announcer vanishes),
+`test/integration/group_pairing_test.dart`,
 `test/group_identity_test.dart` (identity record, generations, sibling switch), `app/test/history_backfill_test.dart`,
 `test/integration/group_sync_test.dart` (Python transport node + Python LXMF peer + three Dart devices: pairing, one announcer,
 forwarding to siblings, a message sent on a sibling, `delete_chat` and `browser` records, handover with an in-flight message, key rotation

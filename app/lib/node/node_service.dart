@@ -769,6 +769,9 @@ class NodeService {
     final rt = _runtime;
     if (rt == null) return;
     unawaited(rt.announceDevice());
+    // A request to a sibling we have no path to is dropped in transit; ask
+    // for the paths first so the pull starts on a working link.
+    await rt.ensureSiblingPaths();
     unawaited(rt.deviceRouter.syncInbox());
     unawaited(rt.sync.announceHead(ask: true));
     await rt.backfill.restart();

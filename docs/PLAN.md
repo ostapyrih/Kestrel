@@ -126,7 +126,9 @@ The main way to use Kestrel on several devices does not need MeshChatX or the br
   - a propagation node deletes a message after the first download, so exactly one device (the announcer) syncs A's propagation inbox, persists first, then forwards to siblings over the device channel;
   - make-before-break handover with an immediate announce: in-flight messages reach the new announcer within the sender's retry window (~10 s opportunistic, ~15 s direct);
   - dedupe by LXMF message hash, never by propagation transient id;
-  - device channel keys must be announced at least once to be reachable.
+  - device channel keys must be announced at least once to be reachable; a data packet needs a path, an announce does not, so presence rides the
+    announce's app_data and each announce also creates the path the sync channel needs (fix 2026-11-29: presence no longer depends on a path that
+    may not exist yet).
 - **Security invariants carried over from the vault:** every device-sync record is decrypted only through `VaultCrypto.decryptBlob` (Token has no associated data, so the inner `blob_id`/`device_id`/`seq`/`key_epoch` must equal the outer metadata — never bypass this check); per-device `seq` continuity detects missing records. Key re-sharing between devices (absent in the bridge vault: no `/vault/reshare`, a keyless device waits for a revocation or re-pairing) becomes a normal device-to-device message in phase S.
 - **Honest limit:** a lost/stolen device keeps A's private key. Remedy: "change address" (new A, contacts notified), not revocation.
 
