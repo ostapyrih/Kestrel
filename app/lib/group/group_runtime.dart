@@ -219,14 +219,17 @@ class GroupRuntime {
   Future<void> stop() async {
     if (!_started) return;
     _started = false;
-    _ready = false;
     _pump?.cancel();
     _announceTimer?.cancel();
-    await backfill.stop();
-    await announcer.stop();
-    await sync.stop();
-    rns.transport.deregisterDestination(deviceRouter.destination);
-    await deviceRouter.stop();
+    final wasReady = _ready;
+    _ready = false;
+    if (wasReady) {
+      await backfill.stop();
+      await announcer.stop();
+      await sync.stop();
+      rns.transport.deregisterDestination(deviceRouter.destination);
+      await deviceRouter.stop();
+    }
   }
 
   // ----------------------------------------------------------------- apply
