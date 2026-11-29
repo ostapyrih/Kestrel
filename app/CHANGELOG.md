@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0](https://github.com/ostapyrih/kestrel/compare/app-v0.14.0...app-v0.15.0) (2026-11-29)
+
+
+### Features
+
+* **group:** enhance sibling status diagnostics and presence announcement handling ([c2c6166](https://github.com/ostapyrih/kestrel/commit/c2c616641f99af7d6a1cd9eb13a7226c5909c483))
+
+
+### Bug Fixes
+
+* **group:** prevent unnecessary stopping of services when not ready ([bafdb96](https://github.com/ostapyrih/kestrel/commit/bafdb967f720451ece820fc9ba64d89461f416fc))
+
 ## [0.14.0](https://github.com/ostapyrih/kestrel/compare/app-v0.13.0...app-v0.14.0) (2026-11-28)
 
 
