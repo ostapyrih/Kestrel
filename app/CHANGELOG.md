@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.0](https://github.com/ostapyrih/kestrel/compare/app-v0.15.0...app-v0.16.0) (2026-11-29)
+
+
+### Features
+
+* **group:** add isOnline status to sibling diagnostics and update related logic ([e4e16a7](https://github.com/ostapyrih/kestrel/commit/e4e16a767b0adf2829c50e2c57249bd7d285ee0e))
+
 ## [0.15.0](https://github.com/ostapyrih/kestrel/compare/app-v0.14.0...app-v0.15.0) (2026-11-29)
 
 
