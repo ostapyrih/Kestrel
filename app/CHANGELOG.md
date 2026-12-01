@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.2](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.1...app-v0.16.2) (2026-12-01)
+
+
+### Bug Fixes
+
+* **app:** stop leaked polling loops in device screens and show window before restore ([8f7eb09](https://github.com/ostapyrih/Kestrel/commit/8f7eb09dd8cfed4dc9ae772517cdf2ddab0d0fc2))
+
 ## [0.16.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.0...app-v0.16.1) (2026-12-01)
 
 
