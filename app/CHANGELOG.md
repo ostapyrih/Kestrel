@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.0...app-v0.16.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* improve self-delivery, presence accuracy, backfill reliability, and UI responsiveness ([240bd22](https://github.com/ostapyrih/Kestrel/commit/240bd22c85388b91404814d6c11d399c2752e8e2))
+
 ## [0.16.0](https://github.com/ostapyrih/kestrel/compare/app-v0.15.0...app-v0.16.0) (2026-11-29)
 
 
