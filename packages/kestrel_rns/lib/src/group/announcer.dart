@@ -270,6 +270,9 @@ class GroupAnnouncer {
   /// app_data; the announce is signed by the device key, so no extra
   /// signature is needed. This is the source that works without any path.
   void _onAnnounce(AnnounceEvent e) {
+    // A path response is a cached announce replayed by a transport node, not
+    // live proof that the sibling is currently online and responding.
+    if (e.isPathResponse) return;
     final id = _presenceOwners()[toHex(e.destinationHash)];
     if (id == null || id == ownId) return;
     final dev = state.devices[id];

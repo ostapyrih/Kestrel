@@ -241,6 +241,10 @@ class GroupRuntime {
     unawaited(pumpBrowser());
     unawaited(deviceRouter.syncInbox());
     unawaited(sync.announceHead(ask: true, to: [id]));
+    if (!backfill.progress.done &&
+        backfill.progress.issue == BackfillIssue.noSibling) {
+      unawaited(backfill.start(from: id));
+    }
   }
 
   Future<void> stop() async {
