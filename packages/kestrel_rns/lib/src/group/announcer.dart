@@ -93,6 +93,7 @@ class GroupAnnouncer {
     required this.state,
     required this.internet,
     required this.onRole,
+    this.onSiblingOnline,
     this.interval = const Duration(seconds: 10),
     this.deadAfter = const Duration(seconds: 35),
     this.clockTolerance = 30,
@@ -118,6 +119,9 @@ class GroupAnnouncer {
   /// for it and sync its inbox; false = silent. Announce immediately when it
   /// turns true.
   final FutureOr<void> Function(bool announcing) onRole;
+
+  /// Called when a sibling transitions from offline/unheard to online.
+  final FutureOr<void> Function(String deviceId)? onSiblingOnline;
   final Duration interval;
   final Duration deadAfter;
   final int clockTolerance;
@@ -277,22 +281,29 @@ class GroupAnnouncer {
       return;
     }
     if (o is! Map || o['v'] != 1 || o['dev'] != id || o['t'] is! int) return;
+    final now = _now();
+    final prev = _seen[id];
+    final wasOnline = prev != null && _fresh(prev, now);
     // The announce just gave us a path to the sibling's presence; the sync
     // channel is a different destination, so ask for its path right away
-    // instead of waiting for the next periodic announce.
-    if (!rns.transport.hasPath(dev.lxmfAddress)) {
+    // if missing or if the sibling just came back online.
+    if (!wasOnline || !rns.transport.hasPath(dev.lxmfAddress)) {
       unawaited(rns.requestPath(dev.lxmfAddress).catchError((Object _) {}));
     }
     _seen[id] = SiblingInfo(
       id: id,
-      heardAt: _now(),
+      heardAt: now,
       wall: o['t']! as int,
-      heardWall: _now(),
+      heardWall: now,
       internet: o['net'] == true,
       announcing: o['ann'] == true,
       viaAnnounce: true,
     );
     unawaited(evaluate());
+    if (!wasOnline) {
+      unawaited(Future<void>.sync(() => onSiblingOnline?.call(id))
+          .catchError((Object _) {}));
+    }
   }
 
   /// One round: send presence, then decide the role.
@@ -384,15 +395,22 @@ class GroupAnnouncer {
         await evaluate();
         return;
       }
+      final now = _now();
+      final prev = _seen[id];
+      final wasOnline = prev != null && _fresh(prev, now);
       _seen[id] = SiblingInfo(
         id: id,
-        heardAt: _now(),
+        heardAt: now,
         wall: b['t']! as int,
-        heardWall: _now(),
+        heardWall: now,
         internet: b['net'] == true,
         announcing: b['ann'] == true,
       );
       await evaluate();
+      if (!wasOnline) {
+        unawaited(Future<void>.sync(() => onSiblingOnline?.call(id))
+            .catchError((Object _) {}));
+      }
     } on Object {
       // ignore malformed presence
     }

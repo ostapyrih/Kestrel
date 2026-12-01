@@ -160,7 +160,7 @@ class DeviceSync {
     this.onIdentity,
     this.onRecord,
     this.gapDelay = const Duration(seconds: 3),
-    this.headInterval = const Duration(minutes: 2),
+    this.headInterval = const Duration(seconds: 45),
     RandomBytes? random,
   }) : _random = random ?? secureRandomBytes;
 

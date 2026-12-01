@@ -172,6 +172,9 @@ class GroupRuntime {
         await onRole(on);
         if (on) unawaited(sync.announceGroup(groupRouter));
       },
+      onSiblingOnline: (id) {
+        unawaited(_onSiblingOnline(id));
+      },
       interval: presenceInterval,
       startupGrace: const Duration(seconds: 30),
       deadAfter: presenceInterval * 3 + const Duration(seconds: 5),
@@ -226,6 +229,18 @@ class GroupRuntime {
       if (rns.transport.hasPath(d.lxmfAddress)) continue;
       await rns.transport.awaitPath(d.lxmfAddress, timeout: timeout);
     }
+  }
+
+  Future<void> _onSiblingOnline(String id) async {
+    if (!_ready) return;
+    final dev = group.state.devices[id];
+    if (dev != null && !dev.removed && !rns.transport.hasPath(dev.lxmfAddress)) {
+      unawaited(rns.requestPath(dev.lxmfAddress).catchError((Object _) {}));
+    }
+    unawaited(announceDevice(force: false, immediate: true));
+    unawaited(pumpBrowser());
+    unawaited(deviceRouter.syncInbox());
+    unawaited(sync.announceHead(ask: true, to: [id]));
   }
 
   Future<void> stop() async {

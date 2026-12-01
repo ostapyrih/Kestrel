@@ -769,12 +769,14 @@ class NodeService {
     await ready;
     final rt = _runtime;
     if (rt == null) return;
-    // Announce our device key immediately before sending backfill_req so the
-    // serving sibling has a fresh path back when replying over a Link.
+    // Announce our device key and presence immediately before syncing so all
+    // siblings have a fresh path back when replying.
     await rt.announceDevice(immediate: true);
+    unawaited(rt.announcer.nudge());
     // A request to a sibling we have no path to is dropped in transit; ask
-    // for the paths first so the pull starts on a working link.
+    // for the paths first so the sync starts on a working link.
     await rt.ensureSiblingPaths();
+    unawaited(rt.pumpBrowser());
     unawaited(rt.deviceRouter.syncInbox());
     unawaited(rt.sync.announceHead(ask: true));
     await rt.backfill.restart();

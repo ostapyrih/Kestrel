@@ -90,38 +90,47 @@ class MyDevicesScreen extends ConsumerWidget {
     final g = node.group;
     final devices = g.devices;
     final rt = node.groupRuntime;
-    final bf = ref.watch(historyBackfillProvider).value;
-    final statuses = ref.watch(siblingStatusProvider).value ?? const [];
-    final byId = {for (final s in statuses) s.id: s};
     return Scaffold(
       appBar: AppBar(title: Text(s.t('group_devices'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(s.t('group_devices_hint')),
-        if (rt != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            rt.isAnnouncer
-                ? '${s.t('this_device')}: ${s.t('announcer_badge')}'
-                : '${s.t('this_device')}: silent',
-            style: Theme.of(context).textTheme.bodySmall,
+          Consumer(
+            builder: (context, ref, _) {
+              final bf = ref.watch(historyBackfillProvider).value;
+              final statuses =
+                  ref.watch(siblingStatusProvider).value ?? const [];
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (rt != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      rt.isAnnouncer
+                          ? '${s.t('this_device')}: ${s.t('announcer_badge')}'
+                          : '${s.t('this_device')}: silent',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    Text(
+                      '${s.t('devices_online')}: '
+                      '${statuses.where((x) => x.isOnline).length}'
+                      '/${statuses.length}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                  if (bf != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'History sync: ${bf.applied}/${bf.total}'
+                      '${bf.issue == null ? '' : ' (${bf.issue!.name})'}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ],
+              );
+            },
           ),
-          Text(
-            '${s.t('devices_online')}: '
-            '${statuses.where((x) => x.isOnline).length}'
-            '/${statuses.length}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-        if (bf != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            'History sync: ${bf.applied}/${bf.total}'
-            '${bf.issue == null ? '' : ' (${bf.issue!.name})'}',
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
           const SizedBox(height: 12),
           for (final d in devices)
             ListTile(
@@ -131,15 +140,27 @@ class MyDevicesScreen extends ConsumerWidget {
               title: Text(
                 d.id == g.ownId ? '${d.name} (${s.t('this_device')})' : d.name,
               ),
-              subtitle: Text(
-                [
-                  d.platform,
-                  shortHash(d.id),
-                  if (rt != null && rt.isAnnouncer && d.id == g.ownId)
-                    s.t('announcer_badge'),
-                  if (d.id != g.ownId && byId[d.id] != null)
-                    _statusText(s, byId[d.id]!),
-                ].join(' · '),
+              subtitle: Consumer(
+                builder: (context, ref, _) {
+                  final statuses =
+                      ref.watch(siblingStatusProvider).value ?? const [];
+                  SiblingStatus? st;
+                  for (final x in statuses) {
+                    if (x.id == d.id) {
+                      st = x;
+                      break;
+                    }
+                  }
+                  return Text(
+                    [
+                      d.platform,
+                      shortHash(d.id),
+                      if (rt != null && rt.isAnnouncer && d.id == g.ownId)
+                        s.t('announcer_badge'),
+                      if (d.id != g.ownId && st != null) _statusText(s, st),
+                    ].join(' · '),
+                  );
+                },
               ),
               trailing: PopupMenuButton<String>(
                 key: ValueKey('group-device-menu-${d.id}'),
