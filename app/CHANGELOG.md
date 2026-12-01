@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.4](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.3...app-v0.16.4) (2026-12-01)
+
+
+### Bug Fixes
+
+* **group:** ignore cached path-response announces for presence and resume backfill when online ([28093a6](https://github.com/ostapyrih/Kestrel/commit/28093a697b823e7673537362a7744aeaf0b6d107))
+* **group:** stop backfill immediately when no sibling is online and tighten presence timeouts ([12f61c6](https://github.com/ostapyrih/Kestrel/commit/12f61c67dd195168f55774b8424489a107995a96))
+* **update:** handle capitalized Kestrel repository URLs in updater ([f40e60e](https://github.com/ostapyrih/Kestrel/commit/f40e60edf491f19d233a45d536fadcba10287562))
+
 ## [0.16.3](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.2...app-v0.16.3) (2026-12-01)
 
 
