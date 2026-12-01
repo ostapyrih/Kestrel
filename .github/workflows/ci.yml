@@ -135,10 +135,6 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: |
-            tools/requirements.txt
-            bridge/pyproject.toml
-          cache: pip
           cache-dependency-path: bridge/pyproject.toml
       - run: pip install -e ".[dev]"
       - run: python -m unittest tests.test_integration_rns -v
