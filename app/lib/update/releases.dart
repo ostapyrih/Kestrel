@@ -35,7 +35,8 @@ class ReleaseInfo {
 }
 
 /// Only assets served from this repository's release downloads are trusted.
-bool isTrustedDownloadUrl(String url) => url.startsWith(trustedDownloadPrefix);
+bool isTrustedDownloadUrl(String url) =>
+    url.toLowerCase().startsWith(trustedDownloadPrefix.toLowerCase());
 
 /// Parses the GitHub `GET /releases` payload and keeps only published
 /// (non-draft, non-prerelease) `app-v*` releases with a valid version.

@@ -5,11 +5,11 @@ const releasePublicKeyB64 = 'GeeSuwmBoGEsCARLxFniM3qIlf2w2htnnGT7wYeH7as=';
 
 /// GitHub Releases listing the updater polls.
 const releasesApiUrl =
-    'https://api.github.com/repos/ostapyrih/kestrel/releases?per_page=30';
+    'https://api.github.com/repos/ostapyrih/Kestrel/releases?per_page=30';
 
 /// Asset URLs must start with this prefix to be downloaded.
 const trustedDownloadPrefix =
-    'https://github.com/ostapyrih/kestrel/releases/download/';
+    'https://github.com/ostapyrih/Kestrel/releases/download/';
 
 /// Setting key: "Check for updates automatically" ('1' / '0', default on).
 const updateAutoCheckKey = 'update_auto_check';
