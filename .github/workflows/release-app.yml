@@ -37,7 +37,51 @@ env:
   SRC_REF: ${{ inputs.dry_run && github.ref || inputs.tag || github.ref_name }}
 
 jobs:
+  prepare:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create release and attach install notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > install-notes.md <<'NOTES'
+          ### How to install the IPA
+
+          The IPA is unsigned (`kestrel-*-unsigned.ipa`), so it can only be installed by sideloading with your own Apple ID:
+
+          1. Download `kestrel-*-unsigned.ipa` from this release.
+          2. Install it with Sideloadly, AltStore or SideStore; they sign the IPA with your Apple ID.
+          3. On iOS 16 and later, enable Developer Mode (Settings > Privacy & Security > Developer Mode).
+          4. Free Apple ID signatures expire after 7 days, after which the app must be re-signed (AltStore/SideStore can refresh it automatically).
+          NOTES
+          cat > desktop-notes.md <<'NOTES'
+          ### Desktop install
+
+          The desktop builds are not code-signed, so each system shows a warning on first launch. Release integrity is verified with `SHA256SUMS.txt` and its Ed25519 signature `SHA256SUMS.txt.sig` (see the README); the desktop app checks both before it installs an update.
+
+          - **Windows** (`kestrel-*-windows-x64-setup.exe`): run the installer; it installs per user (no admin rights) to `%LOCALAPPDATA%\Programs\Kestrel`. SmartScreen warns about an unknown publisher: click *More info*, then *Run anyway*. The portable `kestrel-*-windows-x64.zip` is also provided.
+          - **macOS** (`kestrel-*-macos.dmg`): open the DMG and drag Kestrel to Applications. On first launch use right-click, then *Open*, or run `xattr -dr com.apple.quarantine /Applications/Kestrel.app` in a terminal.
+          - **Linux** (`kestrel-*-linux-x86_64.AppImage` or `kestrel-*-linux-x64.tar.gz`): `chmod +x` the AppImage and run it. Kestrel keeps its identity key in the system keyring, so it needs libsecret and a running Secret Service (GNOME Keyring or KWallet).
+          NOTES
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes ""
+          fi
+          body="$(gh release view "$TAG" --json body --jq .body)"
+          if ! printf '%s' "$body" | grep -q '### How to install the IPA'; then
+            { printf '%s\n\n' "$body"; cat install-notes.md; } > full-notes.md
+            gh release edit "$TAG" --notes-file full-notes.md
+          fi
+          body="$(gh release view "$TAG" --json body --jq .body)"
+          if ! printf '%s' "$body" | grep -q '### Desktop install'; then
+            { printf '%s\n\n' "$body"; cat desktop-notes.md; } > full-notes.md
+            gh release edit "$TAG" --notes-file full-notes.md
+          fi
+
   android:
+    needs: prepare
+    if: ${{ always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -56,6 +100,9 @@ jobs:
         with:
           channel: stable
           cache: true
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
       - name: Decode keystore
         id: sign
         env:
@@ -115,6 +162,13 @@ jobs:
             cp "build/app/outputs/flutter-apk/app-${abi}-release.apk" "../dist/kestrel-${VERSION}-${abi}${SUFFIX}.apk"
           done
           cp build/app/outputs/bundle/release/app-release.aab "../dist/kestrel-${VERSION}${SUFFIX}.aab"
+      - name: Upload Android assets to release
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" dist/kestrel-* --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: app-android
@@ -124,6 +178,8 @@ jobs:
           compression-level: 0
 
   ios:
+    needs: prepare
+    if: ${{ always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
     runs-on: macos-latest
     defaults:
       run:
@@ -145,6 +201,13 @@ jobs:
           mkdir -p ../dist Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry "../dist/kestrel-${VERSION}-unsigned.ipa" Payload
+      - name: Upload iOS assets to release
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" dist/kestrel-* --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: app-ios
@@ -154,6 +217,8 @@ jobs:
           compression-level: 0
 
   windows:
+    needs: prepare
+    if: ${{ always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
     runs-on: windows-2022
     defaults:
       run:
@@ -192,6 +257,14 @@ jobs:
             windows/installer/kestrel.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           Get-ChildItem ../dist
+      - name: Upload Windows assets to release
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" dist/kestrel-* --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: app-windows
@@ -201,6 +274,8 @@ jobs:
           compression-level: 0
 
   macos:
+    needs: prepare
+    if: ${{ always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
     runs-on: macos-latest
     defaults:
       run:
@@ -216,6 +291,9 @@ jobs:
           channel: stable
           cache: true
       - name: Install macOS build dependencies
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
         run: brew install automake libtool
       - run: flutter pub get
       - run: flutter build macos --release
@@ -227,6 +305,13 @@ jobs:
           ln -s /Applications dmg-root/Applications
           hdiutil create -volname "Kestrel" -srcfolder dmg-root -ov -format UDZO \
             "../dist/kestrel-${VERSION}-macos.dmg"
+      - name: Upload macOS assets to release
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" dist/kestrel-* --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: app-macos
@@ -236,6 +321,8 @@ jobs:
           compression-level: 0
 
   linux:
+    needs: prepare
+    if: ${{ always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -294,6 +381,13 @@ jobs:
           cp ../assets/icon/kestrel-512.png AppDir/kestrel.png
           ARCH=x86_64 "$RUNNER_TEMP/appimagetool" --appimage-extract-and-run AppDir \
             "../dist/kestrel-${VERSION}-linux-x86_64.AppImage"
+      - name: Upload Linux assets to release
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" dist/kestrel-* --clobber
       - uses: actions/upload-artifact@v4
         with:
           name: app-linux
@@ -346,42 +440,9 @@ jobs:
           path: |
             dist/SHA256SUMS.txt
             dist/SHA256SUMS.txt.sig
-      - name: Upload assets and append install notes
+      - name: Upload signed checksums
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          cat > install-notes.md <<'NOTES'
-          ### How to install the IPA
-
-          The IPA is unsigned (`kestrel-*-unsigned.ipa`), so it can only be installed by sideloading with your own Apple ID:
-
-          1. Download `kestrel-*-unsigned.ipa` from this release.
-          2. Install it with Sideloadly, AltStore or SideStore; they sign the IPA with your Apple ID.
-          3. On iOS 16 and later, enable Developer Mode (Settings > Privacy & Security > Developer Mode).
-          4. Free Apple ID signatures expire after 7 days, after which the app must be re-signed (AltStore/SideStore can refresh it automatically).
-          NOTES
-          cat > desktop-notes.md <<'NOTES'
-          ### Desktop install
-
-          The desktop builds are not code-signed, so each system shows a warning on first launch. Release integrity is verified with `SHA256SUMS.txt` and its Ed25519 signature `SHA256SUMS.txt.sig` (see the README); the desktop app checks both before it installs an update.
-
-          - **Windows** (`kestrel-*-windows-x64-setup.exe`): run the installer; it installs per user (no admin rights) to `%LOCALAPPDATA%\Programs\Kestrel`. SmartScreen warns about an unknown publisher: click *More info*, then *Run anyway*. The portable `kestrel-*-windows-x64.zip` is also provided.
-          - **macOS** (`kestrel-*-macos.dmg`): open the DMG and drag Kestrel to Applications. On first launch use right-click, then *Open*, or run `xattr -dr com.apple.quarantine /Applications/Kestrel.app` in a terminal.
-          - **Linux** (`kestrel-*-linux-x86_64.AppImage` or `kestrel-*-linux-x64.tar.gz`): `chmod +x` the AppImage and run it. Kestrel keeps its identity key in the system keyring, so it needs libsecret and a running Secret Service (GNOME Keyring or KWallet).
-          NOTES
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "$TAG" --notes ""
-          fi
-          gh release upload "$TAG" dist/* --clobber
-          body="$(gh release view "$TAG" --json body --jq .body)"
-          if ! printf '%s' "$body" | grep -q '### How to install the IPA'; then
-            { printf '%s\n\n' "$body"; cat install-notes.md; } > full-notes.md
-            gh release edit "$TAG" --notes-file full-notes.md
-          fi
-          body="$(gh release view "$TAG" --json body --jq .body)"
-          if ! printf '%s' "$body" | grep -q '### Desktop install'; then
-            { printf '%s\n\n' "$body"; cat desktop-notes.md; } > full-notes.md
-            gh release edit "$TAG" --notes-file full-notes.md
-          fi
+        run: gh release upload "$TAG" dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig --clobber
