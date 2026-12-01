@@ -1011,6 +1011,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
   Future<bool> applySyncedMessage(
     Map<Object?, Object?> d, {
     bool history = false,
+    bool notify = true,
   }) async {
     final hash = d['hash'];
     final peer = d['peer'];
@@ -1052,7 +1053,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
           where: 'id = ?',
           whereArgs: [existing.first['id']],
         );
-        adb.notify();
+        if (notify) adb.notify();
         return true;
       }
       return false;
@@ -1089,7 +1090,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       [tsMs, chatId],
     );
     await addLog(id, incoming ? 'synced_in' : 'synced_out');
-    adb.notify();
+    if (notify) adb.notify();
     if (incoming && !history) {
       await announceIncoming(
         identity: 'B',

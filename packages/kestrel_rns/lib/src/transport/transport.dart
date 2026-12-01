@@ -975,14 +975,23 @@ class Transport {
     _paths.removeWhere((_, e) => now.isAfter(e.expires));
   }
 
+  static const int _maxKnownDestinations = 5000;
+
   void _schedulePersist() {
-    _persistTimer ??= Timer(const Duration(seconds: 2), () {
+    _persistTimer ??= Timer(const Duration(seconds: 30), () {
       _persistTimer = null;
       unawaited(_persistKnown());
     });
   }
 
   Future<void> _persistKnown() async {
+    if (_known.length > _maxKnownDestinations) {
+      final entries = _known.entries.toList()
+        ..sort((a, b) => b.value.timestamp.compareTo(a.value.timestamp));
+      _known
+        ..clear()
+        ..addEntries(entries.take(_maxKnownDestinations));
+    }
     await storage.write('known_destinations', {
       'entries': [for (final k in _known.values) k.toJson()],
     });

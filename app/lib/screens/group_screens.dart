@@ -17,7 +17,8 @@ import 'bridge_setup_screen.dart';
 
 /// Progress of the history backfill on a freshly paired device (null while
 /// no backfill runs). Polled: the runtime starts and stops with the router.
-final historyBackfillProvider = StreamProvider<BackfillProgress?>((ref) async* {
+final historyBackfillProvider =
+    StreamProvider.autoDispose<BackfillProgress?>((ref) async* {
   final node = ref.watch(nodeProvider);
   Object? last = Object();
   while (true) {
@@ -46,7 +47,7 @@ final historyBackfillProvider = StreamProvider<BackfillProgress?>((ref) async* {
 /// Per-sibling sync diagnostics, polled (presence changes without a group
 /// change event).
 final siblingStatusProvider =
-    StreamProvider<List<SiblingStatus>>((ref) async* {
+    StreamProvider.autoDispose<List<SiblingStatus>>((ref) async* {
   final node = ref.watch(nodeProvider);
   String? last;
   while (true) {

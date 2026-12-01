@@ -101,6 +101,7 @@ class GroupRuntime {
   /// path to the sibling's sync address is known.
   List<SiblingStatus> get siblingStatus {
     if (!_ready) return const [];
+    final anyOnline = rns.interfaces.any((i) => i.online);
     final seen = announcer.heard;
     final alive = announcer.alive;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
@@ -109,11 +110,12 @@ class GroupRuntime {
         SiblingStatus(
           id: d.id,
           name: d.name,
-          isOnline: d.id == group.ownId || alive.containsKey(d.id),
+          isOnline:
+              d.id == group.ownId || (anyOnline && alive.containsKey(d.id)),
           heardAgoSec:
               seen[d.id] == null ? null : now - seen[d.id]!.heardAt,
           viaAnnounce: seen[d.id]?.viaAnnounce ?? false,
-          announcing: alive[d.id]?.announcing ?? false,
+          announcing: anyOnline && (alive[d.id]?.announcing ?? false),
           pathKnown: d.id == group.ownId
               ? true
               : rns.transport.hasPath(d.lxmfAddress),
@@ -157,6 +159,7 @@ class GroupRuntime {
       storage: storage,
       source: AppBackfillSource(repo),
       sink: AppBackfillSink(repo, browser: browser),
+      isOnline: (id) => _ready && announcer.alive.containsKey(id),
     );
     await backfill.init();
     sync.rememberSiblings();
@@ -189,7 +192,10 @@ class GroupRuntime {
   /// presence announce: transports hold announce bursts of a young interface.
   /// Called at startup, when the device list changes and periodically, so a
   /// sibling that appears later learns a path without an app restart.
-  Future<void> announceDevice({bool force = true}) async {
+  Future<void> announceDevice({
+    bool force = true,
+    bool immediate = false,
+  }) async {
     if (_announcingDevice) return;
     final now = DateTime.now();
     if (!force &&
@@ -200,7 +206,7 @@ class GroupRuntime {
     _announcingDevice = true;
     _lastDeviceAnnounce = now;
     try {
-      await Future<void>.delayed(const Duration(seconds: 2));
+      if (!immediate) await Future<void>.delayed(const Duration(seconds: 2));
       await deviceRouter.announce();
     } on Object {
       // best effort

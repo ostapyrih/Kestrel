@@ -586,7 +586,8 @@ class LxmRouter {
       if (toHex(dest) != toHex(destination.hash)) return _Inbound.dropped;
       final src = Uint8List.sublistView(bytes, 16, 32);
       final srcHex = toHex(src);
-      final sid = rns.transport.recallIdentity(src) ?? _linkIdentities[srcHex];
+      final sid = rns.transport.recallIdentity(src) ??
+          (srcHex == toHex(address) ? identity : _linkIdentities[srcHex]);
       if (sid == null) {
         // Learn the sender so the next message verifies.
         unawaited(rns.requestPath(src).catchError((_) {}));
@@ -809,6 +810,17 @@ class LxmRouter {
 
   bool get _anyOnline => rns.interfaces.any((i) => i.online);
 
+  bool _isSelfDelivery(_Out o) =>
+      o.msg.method != LxmfMethod.propagated &&
+      toHex(o.msg.destinationHash) == toHex(address);
+
+  Future<void> _deliverSelf(_Out o) async {
+    o.handle.attempts++;
+    o.handle.progress = 0.5;
+    await _deliverResult(o.msg.packed!, o.msg.method, null);
+    _delivered(o);
+  }
+
   Future<void> _process() async {
     if (_processing) {
       _again = true;
@@ -818,9 +830,10 @@ class LxmRouter {
     try {
       do {
         _again = false;
-        if (!_anyOnline) break; // hold the queue while offline
+        final online = _anyOnline;
         for (final o in [..._pending]) {
           if (_stopped) return;
+          if (!online && !_isSelfDelivery(o)) continue;
           try {
             await _processOne(o);
           } on Object catch (e) {
@@ -870,6 +883,11 @@ class LxmRouter {
     if (h.state == LxmState.generating) return;
     final dest = o.msg.destinationHash;
     if (h.progress < 0.01) h.progress = 0.01;
+
+    if (_isSelfDelivery(o)) {
+      await _deliverSelf(o);
+      return;
+    }
 
     final d = rns.recallDestination(dest, 'lxmf', const ['delivery']);
     final method = o.msg.method;

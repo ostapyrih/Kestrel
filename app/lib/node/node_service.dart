@@ -432,6 +432,7 @@ class NodeService {
           await Future<void>.delayed(const Duration(seconds: 2));
         }
         unawaited(rt.announceDevice());
+        unawaited(rt.announcer.nudge());
         unawaited(rt.deviceRouter.syncInbox());
         unawaited(rt.sync.announceHead(ask: true));
         // Make sure every sibling (including ones that were offline when a
@@ -768,7 +769,9 @@ class NodeService {
     await ready;
     final rt = _runtime;
     if (rt == null) return;
-    unawaited(rt.announceDevice());
+    // Announce our device key immediately before sending backfill_req so the
+    // serving sibling has a fresh path back when replying over a Link.
+    await rt.announceDevice(immediate: true);
     // A request to a sibling we have no path to is dropped in transit; ask
     // for the paths first so the pull starts on a working link.
     await rt.ensureSiblingPaths();

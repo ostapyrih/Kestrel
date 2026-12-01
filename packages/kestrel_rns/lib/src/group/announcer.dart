@@ -98,8 +98,8 @@ class GroupAnnouncer {
     this.clockTolerance = 30,
     this.startupGrace,
     this.reannounceGap = const Duration(seconds: 5),
-    this.presenceAnnounceEvery = const Duration(seconds: 45),
-    this.presenceAnnounceRetry = const Duration(seconds: 15),
+    this.presenceAnnounceEvery = const Duration(seconds: 25),
+    this.presenceAnnounceRetry = const Duration(seconds: 10),
     this.clock,
   });
 
@@ -176,8 +176,11 @@ class GroupAnnouncer {
   Map<String, SiblingInfo> get heard => Map.unmodifiable(_seen);
 
   bool _fresh(SiblingInfo s, int now) {
+    final announceWindow = presenceAnnounceEvery.inSeconds + 10;
     final window = s.viaAnnounce
-        ? presenceAnnounceEvery.inSeconds * 3
+        ? (announceWindow > deadAfter.inSeconds
+            ? announceWindow
+            : deadAfter.inSeconds)
         : deadAfter.inSeconds;
     return now - s.heardAt <= window;
   }
@@ -192,13 +195,14 @@ class GroupAnnouncer {
 
   /// The presence app_data: what a sibling needs to know, carried by the
   /// announce itself so presence works before any path exists.
-  Uint8List presenceAppData() => packb({
+  Uint8List presenceAppData({bool offline = false}) => packb({
         'v': 1,
         'dev': ownId,
         't': _now(),
-        'net': internet(),
-        'ann': _announcing,
+        'net': offline ? false : internet(),
+        'ann': offline ? false : _announcing,
         'ep': state.epoch,
+        if (offline) 'bye': true,
       });
 
   Future<void> start() async {
@@ -214,11 +218,33 @@ class GroupAnnouncer {
   }
 
   Future<void> stop() async {
+    if (!_started) return;
     _started = false;
     _timer?.cancel();
     await _announces?.cancel();
     _announces = null;
+    if (state.devices.active.length > 1) {
+      try {
+        await sendPresence(offline: true)
+            .timeout(const Duration(milliseconds: 500));
+      } on Object {
+        // best effort
+      }
+    }
     rns.transport.deregisterDestination(presence);
+  }
+
+  /// Immediately announces presence and sends a presence round (e.g. after
+  /// reconnecting to the network).
+  Future<void> nudge() async {
+    if (!_started) return;
+    _lastPresenceAnnounce = DateTime.now();
+    try {
+      await announcePresence();
+    } on Object {
+      // best effort
+    }
+    await tick();
   }
 
   /// Announces the presence destination so siblings learn a path to it and
@@ -306,8 +332,8 @@ class GroupAnnouncer {
     }
   }
 
-  Future<void> sendPresence() async {
-    final body = presenceAppData();
+  Future<void> sendPresence({bool offline = false}) async {
+    final body = presenceAppData(offline: offline);
     final sig = await deviceKey.sign(body);
     final packet = packb([body, sig]);
     for (final d in state.devices.active) {
@@ -315,9 +341,11 @@ class GroupAnnouncer {
       final h = rns.rememberDestination(d.publicKey, app, aspects);
       final dest = rns.recallDestination(h, app, aspects);
       if (dest == null) continue;
-      if (!rns.transport.hasPath(dest.hash)) {
-        // No path to the sibling's presence destination yet: ask for it while
-        // still sending (the packet is retried on the next tick).
+      if (!offline &&
+          (!rns.transport.hasPath(dest.hash) ||
+              _seen[d.id]?.viaAnnounce == true)) {
+        // No path (or only heard via flooded announce): ask for a fresh path
+        // while still sending so data packets can reach the sibling.
         unawaited(rns.requestPath(dest.hash).catchError((Object _) {}));
       }
       try {
@@ -351,6 +379,11 @@ class GroupAnnouncer {
       if (dev == null || dev.removed || id == ownId) return;
       final pub = Identity.fromPublicKey(dev.publicKey);
       if (!await pub.validate(o[1] as Uint8List, body)) return;
+      if (b['bye'] == true) {
+        _seen.remove(id);
+        await evaluate();
+        return;
+      }
       _seen[id] = SiblingInfo(
         id: id,
         heardAt: _now(),

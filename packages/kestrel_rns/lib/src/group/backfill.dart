@@ -87,6 +87,7 @@ class DeviceBackfill {
     required this.storage,
     this.source,
     this.sink,
+    this.isOnline,
     this.retry = const Duration(seconds: 20),
   });
 
@@ -98,6 +99,9 @@ class DeviceBackfill {
 
   /// Applies received history (null: this device never requests).
   final BackfillSink? sink;
+
+  /// Optional liveness predicate so backfill prefers online siblings.
+  final bool Function(String deviceId)? isOnline;
   final Duration retry;
 
   static const _key = 'sync/backfill';
@@ -244,6 +248,7 @@ class DeviceBackfill {
     if (sink == null) return;
     _timer?.cancel();
     _done = false;
+    _from = from;
     _phase = null;
     _cursor = 0;
     _applied = 0;
@@ -254,11 +259,19 @@ class DeviceBackfill {
   }
 
   String? _nextSibling(String? after) {
-    final ids = [
+    final all = [
       for (final d in sync.state.devices.active)
         if (d.id != sync.ownId) d.id
     ]..sort();
-    if (ids.isEmpty) return null;
+    if (all.isEmpty) return null;
+    final onlineCheck = isOnline;
+    final online = onlineCheck == null
+        ? const <String>[]
+        : [
+            for (final id in all)
+              if (onlineCheck(id)) id
+          ];
+    final ids = online.isNotEmpty ? online : all;
     if (after == null) return ids.first;
     final i = ids.indexOf(after);
     return ids[(i + 1) % ids.length];
@@ -293,7 +306,7 @@ class DeviceBackfill {
     _timer = Timer(retry, () {
       if (_stopped || !_active || _done) return;
       _tries++;
-      if (_tries % 2 == 0) _from = _nextSibling(_from);
+      _from = _nextSibling(_from);
       _issue = BackfillIssue.noResponse;
       _emit();
       _enqueue(
@@ -343,7 +356,8 @@ class DeviceBackfill {
     final p = d['p'];
     final c = d['c'];
     if ((p != null && p is! String) || c is! int) return;
-    final b = await src.read(p as String?, c);
+    final phase = p == null ? null : p as String;
+    final b = await src.read(phase, c);
     await sync.publishTargeted(
       SyncKind.backfill,
       {

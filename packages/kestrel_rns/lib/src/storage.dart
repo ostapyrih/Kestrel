@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'crypto/hashes.dart';
@@ -43,6 +44,7 @@ class MemoryStorage implements KestrelStorage {
 class JsonFileStorage implements KestrelStorage {
   JsonFileStorage(this.directory);
   final Directory directory;
+  final Map<String, Future<void>> _writes = {};
 
   File _file(String key) {
     final safe = key.replaceAll(RegExp(r'[^A-Za-z0-9_./-]'), '_');
@@ -61,13 +63,29 @@ class JsonFileStorage implements KestrelStorage {
   }
 
   @override
-  Future<void> write(String key, Map<String, Object?> value) async {
-    final f = _file(key);
-    await f.parent.create(recursive: true);
-    final tmp = File('${f.path}.tmp');
-    await tmp.writeAsString(json.encode(value), flush: true);
-    await tmp.rename(f.path);
+  Future<void> write(String key, Map<String, Object?> value) {
+    final path = _file(key).path;
+    final prev = _writes[path] ?? Future<void>.value();
+    final next = prev
+        .catchError((Object _) {})
+        .then((_) => _writeInIsolate(path, value));
+    _writes[path] = next;
+    return next.whenComplete(() {
+      if (identical(_writes[path], next)) _writes.remove(path);
+    });
   }
+
+  static Future<void> _writeInIsolate(
+    String path,
+    Map<String, Object?> value,
+  ) =>
+      Isolate.run(() {
+        final f = File(path);
+        f.parent.createSync(recursive: true);
+        final tmp = File('$path.tmp');
+        tmp.writeAsStringSync(json.encode(value));
+        tmp.renameSync(path);
+      });
 
   @override
   Future<void> delete(String key) async {

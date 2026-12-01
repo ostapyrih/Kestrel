@@ -98,36 +98,16 @@ class NomadStore implements PageCacheStore {
     int? nowMs,
   }) async {
     final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
-    await _db.transaction((t) async {
-      final r = await t.query(
-        'nomad_nodes',
-        where: 'hash = ?',
-        whereArgs: [hash],
-        limit: 1,
-      );
-      if (r.isEmpty) {
-        await t.insert('nomad_nodes', {
-          'hash': hash,
-          'name': name,
-          'hops': hops,
-          'first_seen': now,
-          'last_seen': now,
-          'announced': 1,
-        });
-      } else {
-        await t.update(
-          'nomad_nodes',
-          {
-            if (name.isNotEmpty) 'name': name,
-            'hops': hops,
-            'last_seen': now,
-            'announced': 1,
-          },
-          where: 'hash = ?',
-          whereArgs: [hash],
-        );
-      }
-    });
+    await _db.rawInsert(
+      'INSERT INTO nomad_nodes(hash, name, hops, first_seen, last_seen, announced) '
+      'VALUES (?, ?, ?, ?, ?, 1) '
+      'ON CONFLICT(hash) DO UPDATE SET '
+      "name = CASE WHEN excluded.name != '' THEN excluded.name ELSE nomad_nodes.name END, "
+      'hops = excluded.hops, '
+      'last_seen = excluded.last_seen, '
+      'announced = 1',
+      [hash, name, hops, now, now],
+    );
     adb.notify();
   }
 

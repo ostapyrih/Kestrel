@@ -321,6 +321,20 @@ void main() {
       expect(o.state, LxmState.cancelled);
       expect(p.ra.pending, isEmpty);
     });
+
+    test('message to own address is delivered locally', () async {
+      p = await _pair(announce: false);
+      final got = p.ra.incoming.first;
+      final o = await p.ra.send(
+        destinationHash: p.ra.address,
+        content: 'note to self',
+      );
+      final r = await got.timeout(const Duration(seconds: 5));
+      await o.done.timeout(const Duration(seconds: 5));
+      expect(o.state, LxmState.delivered);
+      expect(r.message.contentAsString, 'note to self');
+      expect(r.message.signatureValidated, isTrue);
+    });
   });
 
   group('persistence', () {
