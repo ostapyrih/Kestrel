@@ -121,10 +121,23 @@ class MyDevicesScreen extends ConsumerWidget {
                   ],
                   if (bf != null) ...[
                     const SizedBox(height: 8),
-                    Text(
-                      'History sync: ${bf.applied}/${bf.total}'
-                      '${bf.issue == null ? '' : ' (${bf.issue!.name})'}',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'History sync: ${bf.applied}/${bf.total}'
+                            '${bf.issue == null ? '' : ' (${bf.issue!.name})'}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        if (bf.active && rt != null)
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 18),
+                            tooltip: s.t('cancel'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => unawaited(rt.backfill.cancel()),
+                          ),
+                      ],
                     ),
                   ],
                 ],

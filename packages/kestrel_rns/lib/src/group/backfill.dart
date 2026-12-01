@@ -89,6 +89,7 @@ class DeviceBackfill {
     this.sink,
     this.isOnline,
     this.retry = const Duration(seconds: 20),
+    this.maxRetries = 6,
   });
 
   final DeviceSync sync;
@@ -103,6 +104,7 @@ class DeviceBackfill {
   /// Optional liveness predicate so backfill prefers online siblings.
   final bool Function(String deviceId)? isOnline;
   final Duration retry;
+  final int maxRetries;
 
   static const _key = 'sync/backfill';
 
@@ -243,6 +245,15 @@ class DeviceBackfill {
     );
   }
 
+  /// Cancels an active backfill without discarding already applied items.
+  Future<void> cancel() async {
+    _timer?.cancel();
+    _active = false;
+    _issue = null;
+    await _save();
+    _emit();
+  }
+
   /// Restarts history backfill from scratch (even if a previous run finished).
   Future<void> restart({String? from}) async {
     if (sink == null) return;
@@ -306,6 +317,13 @@ class DeviceBackfill {
     _timer = Timer(retry, () {
       if (_stopped || !_active || _done) return;
       _tries++;
+      if (_tries >= maxRetries) {
+        _active = false;
+        _issue = BackfillIssue.noResponse;
+        unawaited(_save());
+        _emit();
+        return;
+      }
       _from = _nextSibling(_from);
       _issue = BackfillIssue.noResponse;
       _emit();
