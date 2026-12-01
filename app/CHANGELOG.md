@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.3](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.2...app-v0.16.3) (2026-12-01)
+
+
+### Bug Fixes
+
+* **group:** cap backfill retries and add cancel button ([7fc3226](https://github.com/ostapyrih/Kestrel/commit/7fc322619e936b7f5bead13346b03113191a28bf))
+* **group:** sync all devices when online or on pull and isolate device status rebuilds ([068ae57](https://github.com/ostapyrih/Kestrel/commit/068ae57f255c5fe85a1a1414d78f493f6be69c8d))
+
 ## [0.16.2](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.1...app-v0.16.2) (2026-12-01)
 
 
