@@ -126,8 +126,8 @@ class DesktopShell {
 
   /// Shows (and restores, focuses) the window.
   Future<void> showWindow() async {
-    if (await window.isMinimized()) await window.restore();
     await window.show();
+    if (await window.isMinimized()) await window.restore();
     await window.focus();
   }
 

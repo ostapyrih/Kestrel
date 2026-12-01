@@ -20,8 +20,10 @@ import 'bridge_setup_screen.dart';
 final historyBackfillProvider =
     StreamProvider.autoDispose<BackfillProgress?>((ref) async* {
   final node = ref.watch(nodeProvider);
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
   Object? last = Object();
-  while (true) {
+  while (!disposed) {
     final p = node.groupRuntime?.backfill.progress;
     final visible = p != null && ((p.active && !p.done) || p.issue != null)
         ? p
@@ -49,8 +51,10 @@ final historyBackfillProvider =
 final siblingStatusProvider =
     StreamProvider.autoDispose<List<SiblingStatus>>((ref) async* {
   final node = ref.watch(nodeProvider);
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
   String? last;
-  while (true) {
+  while (!disposed) {
     final list = node.groupRuntime?.siblingStatus ?? const <SiblingStatus>[];
     final key = [
       for (final s in list)
