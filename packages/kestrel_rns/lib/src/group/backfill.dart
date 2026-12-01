@@ -276,13 +276,13 @@ class DeviceBackfill {
     ]..sort();
     if (all.isEmpty) return null;
     final onlineCheck = isOnline;
-    final online = onlineCheck == null
-        ? const <String>[]
+    final ids = onlineCheck == null
+        ? all
         : [
             for (final id in all)
               if (onlineCheck(id)) id
           ];
-    final ids = online.isNotEmpty ? online : all;
+    if (ids.isEmpty) return null;
     if (after == null) return ids.first;
     final i = ids.indexOf(after);
     return ids[(i + 1) % ids.length];
@@ -290,11 +290,15 @@ class DeviceBackfill {
 
   Future<void> _request() async {
     if (_stopped || !_active || _done) return;
+    final onlineCheck = isOnline;
     var from = _from;
-    if (from == null || !sync.state.devices.isActive(from)) {
+    if (from == null ||
+        !sync.state.devices.isActive(from) ||
+        (onlineCheck != null && !onlineCheck(from))) {
       from = _from = _nextSibling(null);
     }
     if (from == null) {
+      _timer?.cancel();
       _active = false;
       _issue = BackfillIssue.noSibling;
       await _save();

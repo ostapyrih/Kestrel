@@ -94,13 +94,13 @@ class GroupAnnouncer {
     required this.internet,
     required this.onRole,
     this.onSiblingOnline,
-    this.interval = const Duration(seconds: 10),
-    this.deadAfter = const Duration(seconds: 35),
+    this.interval = const Duration(seconds: 8),
+    this.deadAfter = const Duration(seconds: 25),
     this.clockTolerance = 30,
     this.startupGrace,
     this.reannounceGap = const Duration(seconds: 5),
-    this.presenceAnnounceEvery = const Duration(seconds: 25),
-    this.presenceAnnounceRetry = const Duration(seconds: 10),
+    this.presenceAnnounceEvery = const Duration(seconds: 15),
+    this.presenceAnnounceRetry = const Duration(seconds: 8),
     this.clock,
   });
 

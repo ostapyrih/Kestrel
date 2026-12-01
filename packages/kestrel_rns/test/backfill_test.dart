@@ -121,4 +121,44 @@ void main() {
     expect(backfill.progress.active, isTrue);
     expect(offlineFirst.id, isNot(onlineSecond.id));
   });
+
+  test('stops immediately with noSibling when no sibling is online', () async {
+    final (interface, _) = MemoryInterface.pair();
+    final rns = await Reticulum.start(
+      ReticulumConfig(interfaces: [interface], transport: _transport),
+    );
+    final ownKey = await Identity.generate();
+    final siblingKey = await Identity.generate();
+    final router = await LxmRouter.start(rns, ownKey);
+    final own = GroupDevice.of(ownKey, name: 'own', platform: 'test');
+    final sibling = GroupDevice.of(siblingKey, name: 'sibling', platform: 'test');
+    final state = GroupState.create(own)..devices.put(sibling);
+    final sync = DeviceSync(
+      rns: rns,
+      router: router,
+      deviceKey: ownKey,
+      state: state,
+      store: KestrelSyncStore(MemoryStorage()),
+    );
+    final backfill = DeviceBackfill(
+      sync: sync,
+      storage: MemoryStorage(),
+      sink: _Sink(),
+      isOnline: (_) => false,
+    );
+
+    addTearDown(() async {
+      await backfill.stop();
+      await sync.stop();
+      await router.stop();
+      await rns.stop();
+    });
+
+    await backfill.init();
+    await backfill.start();
+    await backfill.flush();
+
+    expect(backfill.progress.active, isFalse);
+    expect(backfill.progress.issue, BackfillIssue.noSibling);
+  });
 }

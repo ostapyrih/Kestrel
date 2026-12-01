@@ -56,7 +56,7 @@ class GroupRuntime {
     this.onName,
     this.onIdentity,
     this.browser,
-    this.presenceInterval = const Duration(seconds: 10),
+    this.presenceInterval = const Duration(seconds: 8),
   });
 
   final Reticulum rns;
@@ -176,8 +176,8 @@ class GroupRuntime {
         unawaited(_onSiblingOnline(id));
       },
       interval: presenceInterval,
-      startupGrace: const Duration(seconds: 30),
-      deadAfter: presenceInterval * 3 + const Duration(seconds: 5),
+      startupGrace: const Duration(seconds: 20),
+      deadAfter: presenceInterval * 3 + const Duration(seconds: 1),
     );
     await announcer.start();
     _ready = true;
