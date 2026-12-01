@@ -52,7 +52,7 @@ jobs:
         run: flutter build linux --debug
 
   app-windows:
-    runs-on: windows-latest
+    runs-on: windows-2022
     timeout-minutes: 30
     defaults:
       run:
