@@ -12,6 +12,7 @@ import '../identity.dart';
 import '../interfaces/interface.dart';
 import '../msgpack/msgpack.dart';
 import '../packet.dart';
+import '../stamps.dart';
 import '../transport/receipt.dart';
 import '../transport/transport.dart';
 import '../util.dart';
@@ -285,10 +286,29 @@ class Link {
         transport.config.perHopTimeout.inMilliseconds /
             1000 *
             max(1, l.expectedHops!);
-    l._prv = r(32);
-    l.pubBytes = await x25519PublicKey(l._prv!);
     l._sigSeed = r(32);
     l.sigPubBytes = await ed25519PublicKey(l._sigSeed!);
+    // RNS 1.6.2 (Link.py:318): the link key is a stamp over
+    // destination hash + link signing key, at the announced link cost or
+    // LR_COST when none was announced (0 announced = no stamp).
+    final cost = transport.config.stampLinkRequests
+        ? (transport.recall(destination.hash)?.linkCost ??
+            Stamps.defaultLinkCost)
+        : 0.0;
+    if (cost > 0) {
+      final k = await Stamps.generateStampedKey(
+        [...destination.hash, ...l.sigPubBytes!],
+        cost,
+      );
+      if (k == null) {
+        throw StateError('link request stamp generation timed out');
+      }
+      l._prv = k.prv;
+      l.pubBytes = k.pub;
+    } else {
+      l._prv = r(32);
+      l.pubBytes = await x25519PublicKey(l._prv!);
+    }
 
     final nh = transport.nextHopInterface(destination.hash);
     final sigMtu =

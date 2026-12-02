@@ -12,6 +12,7 @@ import 'support/memory_interface.dart';
 const _fast = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
   perHopTimeout: Duration(milliseconds: 300),
 );
 
@@ -163,10 +164,9 @@ void main() {
           ReticulumConfig(interfaces: [ia], transport: _fast));
       final key = await Identity.generate();
       final other = await Identity.generate();
-      final state =
-          GroupState.create(GroupDevice.of(key, name: 'A', platform: 'linux'))
-            ..devices.merge(
-                [GroupDevice.of(other, name: 'B', platform: 'linux')]);
+      final state = GroupState.create(
+          GroupDevice.of(key, name: 'A', platform: 'linux'))
+        ..devices.merge([GroupDevice.of(other, name: 'B', platform: 'linux')]);
       final ann = GroupAnnouncer(
         rns: rns,
         deviceKey: key,
@@ -191,8 +191,7 @@ void main() {
       // first announce went out: next one waits twice as long
       expect(ann.nextPresenceAnnounceGap, const Duration(milliseconds: 200));
       await until(
-        () => ann.nextPresenceAnnounceGap ==
-            const Duration(milliseconds: 400),
+        () => ann.nextPresenceAnnounceGap == const Duration(milliseconds: 400),
         timeout: const Duration(seconds: 5),
       );
       // capped

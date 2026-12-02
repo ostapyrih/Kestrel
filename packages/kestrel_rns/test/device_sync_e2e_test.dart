@@ -8,6 +8,7 @@ import 'support/memory_interface.dart';
 const _transport = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
 );
 
 void main() {

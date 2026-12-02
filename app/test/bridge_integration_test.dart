@@ -67,6 +67,7 @@ class Dev {
       transportConfig: const TransportConfig(
         stampAnnounces: false,
         stampPathRequests: false,
+        stampLinkRequests: false,
       ),
       routerConfig: const LxmRouterConfig(
         processInterval: Duration(milliseconds: 200),

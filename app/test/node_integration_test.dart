@@ -41,6 +41,7 @@ void main() {
       transportConfig: const TransportConfig(
         stampAnnounces: false,
         stampPathRequests: false,
+        stampLinkRequests: false,
       ),
       routerConfig: const LxmRouterConfig(
         processInterval: Duration(milliseconds: 200),

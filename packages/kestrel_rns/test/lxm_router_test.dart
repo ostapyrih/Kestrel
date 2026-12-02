@@ -13,7 +13,7 @@ const _cfg = LxmRouterConfig(
 );
 
 const _noStamps =
-    TransportConfig(stampAnnounces: false, stampPathRequests: false);
+    TransportConfig(stampAnnounces: false, stampPathRequests: false, stampLinkRequests: false);
 
 class _Pair {
   _Pair(this.a, this.b, this.ra, this.rb, this.ia, this.ib);

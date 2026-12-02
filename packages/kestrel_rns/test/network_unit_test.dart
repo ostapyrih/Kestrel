@@ -15,6 +15,7 @@ import 'support/memory_interface.dart';
 const _fast = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
   perHopTimeout: Duration(milliseconds: 300),
 );
 
@@ -159,7 +160,8 @@ void main() {
           a2.recallDestination(d.hash, 'kestrel', ['unit', 'wrong']), isNull);
     });
 
-    test('rememberDestination learns an identity from its public key', () async {
+    test('rememberDestination learns an identity from its public key',
+        () async {
       final (a, b, _, _) = await pair();
       addTearDown(a.stop);
       addTearDown(b.stop);
@@ -396,6 +398,32 @@ void main() {
       expect(rr.response, pseudoRandom(30000, seed: 'u'));
     });
 
+    test('stamped link request (RNS 1.6.2) is accepted and meets the cost',
+        () async {
+      final (a, b, _, _) = await pair(
+        config: const TransportConfig(
+          stampAnnounces: false,
+          stampPathRequests: false,
+          perHopTimeout: Duration(milliseconds: 300),
+        ),
+      );
+      addTearDown(() async {
+        await a.stop();
+        await b.stop();
+      });
+      final d = await serverDest(a);
+      final out = await learn(b, a, d);
+      final link = await Link.initiate(b.transport, out);
+      await link.established.timeout(const Duration(seconds: 60));
+      final cost = b.transport.recall(out.hash)?.linkCost ??
+          Stamps.defaultLinkCost;
+      expect(
+        Stamps.isValid(link.pubBytes!, cost, [...out.hash, ...link.sigPubBytes!]),
+        isTrue,
+      );
+      await link.teardown();
+    }, timeout: const Timeout(Duration(minutes: 2)));
+
     test('link request with no peer times out', () async {
       final (a, b, ia, _) = await pair();
       addTearDown(() async {
@@ -441,6 +469,7 @@ void main() {
         config: const TransportConfig(
           stampAnnounces: false,
           stampPathRequests: false,
+          stampLinkRequests: false,
           maxResourceSize: 100000,
         ),
       );
@@ -595,6 +624,7 @@ void main() {
           stampAnnounces: true,
           announceStampValue: 8,
           stampPathRequests: false,
+          stampLinkRequests: false,
         ),
       ));
       addTearDown(r.stop);
@@ -624,6 +654,7 @@ void main() {
           stampAnnounces: true,
           announceStampValue: 8,
           stampPathRequests: false,
+          stampLinkRequests: false,
         ),
       ));
       final rx = await Reticulum.start(ReticulumConfig(
@@ -658,6 +689,7 @@ void main() {
           stampAnnounces: false,
           enforceAnnounceStamps: true,
           stampPathRequests: false,
+          stampLinkRequests: false,
         ),
       );
       addTearDown(() async {

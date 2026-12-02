@@ -311,7 +311,9 @@ void main() {
         interfaces: [iface],
         storage: storageB,
         transport: const TransportConfig(
-            stampAnnounces: false, stampPathRequests: false),
+            stampAnnounces: false,
+            stampPathRequests: false,
+            stampLinkRequests: false),
       ));
       await waitOnline(iface);
       final lr = await LxmRouter.start(r, idB, displayName: 'B', config: fast);

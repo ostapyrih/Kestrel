@@ -18,6 +18,7 @@ const _fast = LxmRouterConfig(
 const _noStamps = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
 );
 
 Future<void> until(

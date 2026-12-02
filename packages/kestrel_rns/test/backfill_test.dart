@@ -8,6 +8,7 @@ import 'support/memory_interface.dart';
 const _transport = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
 );
 
 class _Sink implements BackfillSink {
@@ -131,7 +132,8 @@ void main() {
     final siblingKey = await Identity.generate();
     final router = await LxmRouter.start(rns, ownKey);
     final own = GroupDevice.of(ownKey, name: 'own', platform: 'test');
-    final sibling = GroupDevice.of(siblingKey, name: 'sibling', platform: 'test');
+    final sibling =
+        GroupDevice.of(siblingKey, name: 'sibling', platform: 'test');
     final state = GroupState.create(own)..devices.put(sibling);
     final sync = DeviceSync(
       rns: rns,

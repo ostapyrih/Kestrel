@@ -12,6 +12,7 @@ import 'support/memory_interface.dart';
 const _fast = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
   perHopTimeout: Duration(milliseconds: 300),
 );
 
@@ -119,6 +120,7 @@ void main() {
       announceStampValue: 8,
       requiredAnnounceStampCost: 8,
       stampPathRequests: false,
+      stampLinkRequests: false,
     );
 
     test('export on one device, import on another, no regeneration', () async {
