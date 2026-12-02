@@ -10,6 +10,7 @@ import 'package:cryptography/cryptography.dart' as cg;
 import 'crypto/hashes.dart';
 import 'crypto/random.dart';
 import 'crypto/sha256_midstate.dart';
+import 'crypto/x25519_walk.dart';
 import 'stamps_table.dart';
 
 /// Proof-of-work stamps as implemented by RNS 1.6.1 (RNS/Stamps.py).
@@ -95,8 +96,8 @@ abstract final class Stamps {
   /// whose public key is a valid stamp for [material] at [cost], i.e.
   /// `SHA256(material || pub) <= target(cost)`. Used for link requests
   /// (material = destination hash + the link's Ed25519 public key): RNS 1.6.2
-  /// nodes reject unstamped link requests. Searched on [workers] isolates in
-  /// parallel; null on timeout.
+  /// nodes reject unstamped link requests. Searched off the calling isolate
+  /// ([workers] in parallel); null on timeout.
   static Future<({Uint8List prv, Uint8List pub})?> generateStampedKey(
     List<int> material,
     double cost, {
@@ -107,7 +108,10 @@ abstract final class Stamps {
       final prv = secureRandomBytes(32);
       return (prv: prv, pub: await _x25519Pub(prv));
     }
-    final n = workers ?? (Platform.numberOfProcessors - 1).clamp(1, 4);
+    // One walking worker finds a cost-12.5 key in ~0.1 s; more only help
+    // for unusually high costs.
+    final n = workers ??
+        (cost > 16 ? (Platform.numberOfProcessors - 1).clamp(1, 4) : 1);
     final m = Uint8List.fromList(material);
     final port = ReceivePort();
     final isolates = <Isolate>[];
@@ -119,7 +123,16 @@ abstract final class Stamps {
       }
       final r = await port.first.timeout(timeout, onTimeout: () => null);
       if (r is! List || r.length != 2) return null;
-      return (prv: r[0] as Uint8List, pub: r[1] as Uint8List);
+      final prv = r[0] as Uint8List;
+      final pub = r[1] as Uint8List;
+      // Belt and braces: the walk must agree with the regular X25519 code.
+      final check = await _x25519Pub(prv);
+      for (var i = 0; i < 32; i++) {
+        if (check[i] != pub[i]) {
+          throw StateError('stamped key walk produced a wrong public key');
+        }
+      }
+      return (prv: prv, pub: pub);
     } finally {
       for (final iso in isolates) {
         iso.kill(priority: Isolate.immediate);
@@ -298,18 +311,23 @@ Future<Uint8List> _x25519Pub(Uint8List prv) async {
   return Uint8List.fromList((await kp.extractPublicKey()).bytes);
 }
 
-/// Isolate entry of [Stamps.generateStampedKey]: draws random keys until one
-/// meets the target, sends `[prv, pub]` and ends.
+/// Isolate entry of [Stamps.generateStampedKey]: walks keys from a random
+/// start (see [X25519Walk]) until one meets the target, sends `[prv, pub]`
+/// and ends.
 Future<void> _stampedKeyWorker(List<Object> args) async {
   final send = args[0] as SendPort;
   final material = args[1] as Uint8List;
   final cost = args[2] as double;
   while (true) {
-    final prv = secureRandomBytes(32);
-    final pub = await _x25519Pub(prv);
-    if (Stamps.isValid(pub, cost, material)) {
-      send.send([prv, pub]);
-      return;
+    final start = X25519Walk.randomStart();
+    final walk = X25519Walk(start, await _x25519Pub(start),
+        await _x25519Pub(X25519Walk.plus8(start)));
+    for (var i = 0; i < 1 << 24; i++) {
+      final k = walk.next();
+      if (Stamps.isValid(k.pub, cost, material)) {
+        send.send([k.prv, k.pub]);
+        return;
+      }
     }
   }
 }
