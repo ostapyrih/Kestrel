@@ -6,7 +6,7 @@ import FlutterMacOS
 import Foundation
 
 import file_picker_darwin
-import flutter_blue_plus
+import flutter_blue_plus_darwin
 import flutter_libserialport
 import flutter_local_notifications
 import flutter_secure_storage_darwin
