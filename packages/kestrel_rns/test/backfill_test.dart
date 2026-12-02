@@ -161,4 +161,59 @@ void main() {
     expect(backfill.progress.active, isFalse);
     expect(backfill.progress.issue, BackfillIssue.noSibling);
   });
+
+  test('a run that stopped by itself resumes later, a cancelled one does not',
+      () async {
+    final (interface, _) = MemoryInterface.pair();
+    final rns = await Reticulum.start(
+      ReticulumConfig(interfaces: [interface], transport: _transport),
+    );
+    final ownKey = await Identity.generate();
+    final siblingKey = await Identity.generate();
+    final router = await LxmRouter.start(rns, ownKey);
+    final own = GroupDevice.of(ownKey, name: 'own', platform: 'test');
+    final sibling =
+        GroupDevice.of(siblingKey, name: 'sibling', platform: 'test');
+    final state = GroupState.create(own)..devices.put(sibling);
+    final sync = DeviceSync(
+      rns: rns,
+      router: router,
+      deviceKey: ownKey,
+      state: state,
+      store: KestrelSyncStore(MemoryStorage()),
+    );
+    final storage = MemoryStorage();
+    DeviceBackfill make() => DeviceBackfill(
+          sync: sync,
+          storage: storage,
+          sink: _Sink(),
+          isOnline: (_) => false,
+        );
+    final backfill = make();
+    addTearDown(() async {
+      await backfill.stop();
+      await sync.stop();
+      await router.stop();
+      await rns.stop();
+    });
+
+    await backfill.init();
+    await backfill.start();
+    await backfill.flush();
+    expect(backfill.progress.issue, BackfillIssue.noSibling);
+    expect(backfill.resumable, isTrue);
+
+    // survives an app restart (same storage)
+    final again = make();
+    await again.init();
+    expect(again.resumable, isTrue);
+    await again.stop();
+
+    await backfill.cancel();
+    expect(backfill.resumable, isFalse);
+    final third = make();
+    await third.init();
+    expect(third.resumable, isFalse);
+    await third.stop();
+  });
 }

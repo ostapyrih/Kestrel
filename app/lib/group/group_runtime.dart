@@ -56,7 +56,7 @@ class GroupRuntime {
     this.onName,
     this.onIdentity,
     this.browser,
-    this.presenceInterval = const Duration(seconds: 8),
+    this.presenceInterval = const Duration(seconds: 10),
   });
 
   final Reticulum rns;
@@ -145,6 +145,7 @@ class GroupRuntime {
       group: groupRouter.destination,
       onIdentity: onIdentity,
       onRecord: _apply,
+      onGapSkipped: _onGapSkipped,
       onStateChanged: () {
         unawaited(group.persist());
         final n = group.state.displayName;
@@ -183,12 +184,23 @@ class GroupRuntime {
     _ready = true;
     _pump = Timer.periodic(const Duration(seconds: 20), (_) => pumpBrowser());
     // Keep the sync address findable: a sibling that pairs (or comes back)
-    // after our startup announce still needs a path to this device.
-    _announceTimer = Timer.periodic(
-      internet() ? const Duration(minutes: 3) : const Duration(minutes: 10),
-      (_) => unawaited(announceDevice(force: false)),
-    );
+    // after our startup announce still needs a path to this device. Rare,
+    // because announces flood the network (E35); siblings also request the
+    // path when they hear our presence. Re-evaluated on every run (E26).
+    _scheduleDeviceAnnounce();
     unawaited(announceDevice());
+  }
+
+  void _scheduleDeviceAnnounce() {
+    _announceTimer?.cancel();
+    if (!_started) return;
+    _announceTimer = Timer(
+      internet() ? const Duration(minutes: 15) : const Duration(minutes: 60),
+      () {
+        unawaited(announceDevice(force: false));
+        _scheduleDeviceAnnounce();
+      },
+    );
   }
 
   /// Announces the device key's LXMF (sync) destination, spaced away from the
@@ -231,8 +243,24 @@ class GroupRuntime {
     }
   }
 
+  DateTime? _lastGapRepull;
+
+  /// Records of [device] were skipped by the gap cap (E10): pull the history
+  /// from it again (idempotent upserts), at most once an hour.
+  void _onGapSkipped(String device, int from, int to) {
+    final now = DateTime.now();
+    final last = _lastGapRepull;
+    if (last != null && now.difference(last) < const Duration(hours: 1)) {
+      return;
+    }
+    if (backfill.progress.active) return;
+    _lastGapRepull = now;
+    unawaited(backfill.restart(from: device).catchError((Object _) {}));
+  }
+
   Future<void> _onSiblingOnline(String id) async {
     if (!_ready) return;
+    sync.resetGapAttempts(id);
     final dev = group.state.devices[id];
     if (dev != null && !dev.removed && !rns.transport.hasPath(dev.lxmfAddress)) {
       unawaited(rns.requestPath(dev.lxmfAddress).catchError((Object _) {}));
@@ -241,10 +269,9 @@ class GroupRuntime {
     unawaited(pumpBrowser());
     unawaited(deviceRouter.syncInbox());
     unawaited(sync.announceHead(ask: true, to: [id]));
-    if (!backfill.progress.done &&
-        backfill.progress.issue == BackfillIssue.noSibling) {
-      unawaited(backfill.start(from: id));
-    }
+    // resume a backfill that stopped by itself (no sibling / no answer),
+    // never one the user cancelled (E19, E32)
+    if (backfill.resumable) unawaited(backfill.start(from: id));
   }
 
   Future<void> stop() async {

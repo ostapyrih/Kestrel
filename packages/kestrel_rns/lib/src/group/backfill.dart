@@ -125,6 +125,14 @@ class DeviceBackfill {
   int _tries = 0;
   BackfillIssue? _issue;
 
+  /// The last run stopped by itself (no sibling online, or no answer after
+  /// [maxRetries]) rather than finishing or being cancelled: it resumes when
+  /// a sibling comes online, also after an app restart (E19, E32).
+  bool _stalled = false;
+
+  /// True when an unfinished backfill should resume once a sibling is online.
+  bool get resumable => sink != null && !_done && !_active && _stalled;
+
   BackfillProgress get progress => BackfillProgress(
         active: _active,
         done: _done,
@@ -142,6 +150,13 @@ class DeviceBackfill {
     if (m != null) {
       _active = m['active'] == true;
       _done = m['done'] == true;
+      // older state files have no 'stalled': an unfinished run that once
+      // started (it has a source) resumes too
+      _stalled = m['stalled'] == true ||
+          (m['stalled'] == null &&
+              m['active'] != true &&
+              m['done'] != true &&
+              m['from'] != null);
       _from = m['from'] as String?;
       _phase = m['p'] as String?;
       _cursor = (m['c'] as int?) ?? 0;
@@ -208,6 +223,7 @@ class DeviceBackfill {
         'c': _cursor,
         'applied': _applied,
         'total': _total,
+        'stalled': _stalled,
       });
 
   void _emit() {
@@ -221,6 +237,7 @@ class DeviceBackfill {
   Future<void> start({String? from}) async {
     if (sink == null || _done) return;
     _active = true;
+    _stalled = false;
     _from = from ?? _from ?? _nextSibling(null);
     _tries = 0;
     _issue = null;
@@ -249,6 +266,7 @@ class DeviceBackfill {
   Future<void> cancel() async {
     _timer?.cancel();
     _active = false;
+    _stalled = false;
     _issue = null;
     await _save();
     _emit();
@@ -300,6 +318,7 @@ class DeviceBackfill {
     if (from == null) {
       _timer?.cancel();
       _active = false;
+      _stalled = true;
       _issue = BackfillIssue.noSibling;
       await _save();
       _emit();
@@ -323,6 +342,7 @@ class DeviceBackfill {
       _tries++;
       if (_tries >= maxRetries) {
         _active = false;
+        _stalled = true;
         _issue = BackfillIssue.noResponse;
         unawaited(_save());
         _emit();
@@ -364,6 +384,7 @@ class DeviceBackfill {
     } else {
       _done = true;
       _active = false;
+      _stalled = false;
       await _save();
       _emit();
     }

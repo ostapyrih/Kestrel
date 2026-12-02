@@ -19,6 +19,7 @@ class SiblingInfo {
     required this.internet,
     required this.announcing,
     this.viaAnnounce = false,
+    this.interval,
   });
   final String id;
 
@@ -36,6 +37,11 @@ class SiblingInfo {
   /// True when the last sign of life came from an announce (flooded, needs no
   /// path) rather than a presence data packet (needs a path to the device).
   final bool viaAnnounce;
+
+  /// The sibling's own presence interval in seconds (`iv`), when it sent one:
+  /// a LoRa-only sibling ticks much slower than a TCP one, so its liveness
+  /// window is derived from its interval, not ours.
+  final int? interval;
 
   /// How far the sibling's clock is ahead of ours (negative = behind).
   int get offset => wall - heardWall;
@@ -99,8 +105,13 @@ class GroupAnnouncer {
     this.clockTolerance = 30,
     this.startupGrace,
     this.reannounceGap = const Duration(seconds: 5),
-    this.presenceAnnounceEvery = const Duration(seconds: 15),
+    this.presenceAnnounceEvery = const Duration(minutes: 10),
     this.presenceAnnounceRetry = const Duration(seconds: 8),
+    this.presenceAnnounceMax = const Duration(minutes: 5),
+    this.loraInterval = const Duration(minutes: 2),
+    this.loraAnnounceRetry = const Duration(minutes: 1),
+    this.loraAnnounceEvery = const Duration(minutes: 30),
+    this.pathRequestGap = const Duration(seconds: 30),
     this.clock,
   });
 
@@ -133,13 +144,34 @@ class GroupAnnouncer {
   /// Minimum time between conflict re-announces.
   final Duration reannounceGap;
 
-  /// How often the presence destination is announced while siblings exist.
-  /// Announces are flooded, so this is what keeps presence (and the data path
-  /// the presence packets need) alive when a data packet cannot be delivered.
+  /// How often the presence destination is re-announced while at least one
+  /// sibling is alive. Announces are flooded through the whole network, so
+  /// this is rare: liveness comes from presence data packets, the announce
+  /// only refreshes discovery and paths (edge case E35).
   final Duration presenceAnnounceEvery;
 
-  /// Faster presence re-announce while no sibling has been heard at all.
+  /// First re-announce delay while no sibling is alive; it doubles after each
+  /// announce up to [presenceAnnounceMax] and starts over when a sibling is
+  /// lost, on [nudge] or when the device list changes.
   final Duration presenceAnnounceRetry;
+
+  /// Cap of the back-off while no sibling is alive.
+  final Duration presenceAnnounceMax;
+
+  /// Presence packet interval while the only path to the network is LoRa
+  /// (replaces [interval] there; airtime is scarce).
+  final Duration loraInterval;
+
+  /// LoRa-only: first re-announce delay while alone (back-off start).
+  final Duration loraAnnounceRetry;
+
+  /// LoRa-only: re-announce period while siblings are alive, and the cap of
+  /// the back-off while alone.
+  final Duration loraAnnounceEvery;
+
+  /// Minimum time between two path requests for the same destination (×10
+  /// on LoRa). Path requests are forwarded by transports, like announces.
+  final Duration pathRequestGap;
 
   /// Wall clock in unix seconds (tests simulate skew).
   int Function()? clock;
@@ -154,6 +186,50 @@ class GroupAnnouncer {
   late DateTime _startedAt;
   DateTime? _lastReannounce;
   DateTime? _lastPresenceAnnounce;
+  Duration? _backoff;
+  String? _devicesKey;
+  final Map<String, DateTime> _pathAsked = {};
+  String? _ownersKey;
+  Map<String, String> _owners = const {};
+
+  bool get _lora => !internet();
+
+  Duration _max(Duration a, Duration b) => a > b ? a : b;
+  Duration _min(Duration a, Duration b) => a < b ? a : b;
+
+  /// Presence packet interval for the current transport.
+  Duration get effectiveInterval =>
+      _lora ? _max(interval, loraInterval) : interval;
+
+  Duration get _effDeadAfter => _lora
+      ? _max(deadAfter, loraInterval * 3 + const Duration(seconds: 10))
+      : deadAfter;
+
+  Duration get _retryStart => _lora
+      ? _max(presenceAnnounceRetry, loraAnnounceRetry)
+      : presenceAnnounceRetry;
+
+  Duration get _retryCap =>
+      _lora ? _max(presenceAnnounceMax, loraAnnounceEvery) : presenceAnnounceMax;
+
+  Duration get _aliveGap => _lora
+      ? _max(presenceAnnounceEvery, loraAnnounceEvery)
+      : presenceAnnounceEvery;
+
+  /// The delay before the next presence announce (diagnostics and tests).
+  Duration get nextPresenceAnnounceGap =>
+      alive.isEmpty ? (_backoff ?? _retryStart) : _aliveGap;
+
+  /// Requests a path, at most once per [pathRequestGap] per destination.
+  void _askPath(Uint8List hash) {
+    final k = toHex(hash);
+    final now = DateTime.now();
+    final gap = _lora ? pathRequestGap * 10 : pathRequestGap;
+    final last = _pathAsked[k];
+    if (last != null && now.difference(last) < gap) return;
+    _pathAsked[k] = now;
+    unawaited(rns.requestPath(hash).catchError((Object _) {}));
+  }
 
   String get ownId => toHex(deviceKey.hash);
   bool get isAnnouncer => _announcing;
@@ -179,13 +255,14 @@ class GroupAnnouncer {
   /// Every sibling ever heard (diagnostics: last sign of life, source).
   Map<String, SiblingInfo> get heard => Map.unmodifiable(_seen);
 
+  /// A sibling heard by presence packet is alive for three of its own
+  /// intervals (at least [deadAfter]); one heard only by announce gets twice
+  /// that, enough for the path request and the first data packets.
   bool _fresh(SiblingInfo s, int now) {
-    final announceWindow = presenceAnnounceEvery.inSeconds + 10;
-    final window = s.viaAnnounce
-        ? (announceWindow > deadAfter.inSeconds
-            ? announceWindow
-            : deadAfter.inSeconds)
-        : deadAfter.inSeconds;
+    var window = _effDeadAfter.inSeconds;
+    final iv = s.interval;
+    if (iv != null && iv > 0 && iv * 3 + 1 > window) window = iv * 3 + 1;
+    if (s.viaAnnounce) window *= 2;
     return now - s.heardAt <= window;
   }
 
@@ -206,6 +283,7 @@ class GroupAnnouncer {
         'net': offline ? false : internet(),
         'ann': offline ? false : _announcing,
         'ep': state.epoch,
+        'iv': effectiveInterval.inSeconds,
         if (offline) 'bye': true,
       });
 
@@ -217,8 +295,20 @@ class GroupAnnouncer {
     presence.defaultAppData = presenceAppData();
     presence.onPacket = (data, _) => _onPacket(data);
     _announces = rns.announces.listen(_onAnnounce);
-    _timer = Timer.periodic(interval, (_) => tick());
     await tick();
+    _scheduleTick();
+  }
+
+  /// Self-rescheduling tick, so the cadence follows the transport (TCP vs
+  /// LoRa-only) without a restart.
+  void _scheduleTick() {
+    _timer?.cancel();
+    if (!_started) return;
+    _timer = Timer(effectiveInterval, () {
+      unawaited(tick()
+          .catchError((Object _) {})
+          .whenComplete(_scheduleTick));
+    });
   }
 
   Future<void> stop() async {
@@ -243,6 +333,7 @@ class GroupAnnouncer {
   Future<void> nudge() async {
     if (!_started) return;
     _lastPresenceAnnounce = DateTime.now();
+    _backoff = null;
     try {
       await announcePresence();
     } on Object {
@@ -260,11 +351,19 @@ class GroupAnnouncer {
   }
 
   /// Maps a sibling's presence destination hash (hex) to its device id.
-  Map<String, String> _presenceOwners() => {
-        for (final d in state.devices.active)
-          if (d.id != ownId)
-            toHex(rns.rememberDestination(d.publicKey, app, aspects)): d.id,
-      };
+  Map<String, String> _presenceOwners() {
+    final devs = [
+      for (final d in state.devices.active)
+        if (d.id != ownId) d,
+    ];
+    final key = devs.map((d) => d.id).join(',');
+    if (key == _ownersKey) return _owners;
+    _ownersKey = key;
+    return _owners = {
+      for (final d in devs)
+        toHex(rns.rememberDestination(d.publicKey, app, aspects)): d.id,
+    };
+  }
 
   /// A sibling announce carries its presence (device id, role, clock) in
   /// app_data; the announce is signed by the device key, so no extra
@@ -291,7 +390,8 @@ class GroupAnnouncer {
     // channel is a different destination, so ask for its path right away
     // if missing or if the sibling just came back online.
     if (!wasOnline || !rns.transport.hasPath(dev.lxmfAddress)) {
-      unawaited(rns.requestPath(dev.lxmfAddress).catchError((Object _) {}));
+      if (!wasOnline) _pathAsked.remove(toHex(dev.lxmfAddress));
+      _askPath(dev.lxmfAddress);
     }
     _seen[id] = SiblingInfo(
       id: id,
@@ -301,6 +401,7 @@ class GroupAnnouncer {
       internet: o['net'] == true,
       announcing: o['ann'] == true,
       viaAnnounce: true,
+      interval: o['iv'] is int ? o['iv']! as int : null,
     );
     unawaited(evaluate());
     if (!wasOnline) {
@@ -322,10 +423,19 @@ class GroupAnnouncer {
     try {
       if (state.devices.active.length > 1) {
         final now = DateTime.now();
-        final gap = alive.isEmpty ? presenceAnnounceRetry : presenceAnnounceEvery;
+        final key = state.devices.active.map((d) => d.id).join(',');
+        if (key != _devicesKey) {
+          // new pairing or removal: discover quickly again
+          _devicesKey = key;
+          _backoff = null;
+        }
+        final lonely = alive.isEmpty;
+        if (!lonely) _backoff = null;
+        final gap = lonely ? (_backoff ?? _retryStart) : _aliveGap;
         if (_lastPresenceAnnounce == null ||
             now.difference(_lastPresenceAnnounce!) >= gap) {
           _lastPresenceAnnounce = now;
+          if (lonely) _backoff = _min(gap * 2, _retryCap);
           unawaited(Future<void>.delayed(
             // Spaced away from the sync-destination announce at startup.
             const Duration(seconds: 3),
@@ -359,8 +469,8 @@ class GroupAnnouncer {
           (!rns.transport.hasPath(dest.hash) ||
               _seen[d.id]?.viaAnnounce == true)) {
         // No path (or only heard via flooded announce): ask for a fresh path
-        // while still sending so data packets can reach the sibling.
-        unawaited(rns.requestPath(dest.hash).catchError((Object _) {}));
+        // (throttled) while still sending so data packets can reach it.
+        _askPath(dest.hash);
       }
       try {
         await rns.transport.sendData(dest, packet, createReceipt: false);
@@ -408,6 +518,7 @@ class GroupAnnouncer {
         heardWall: now,
         internet: b['net'] == true,
         announcing: b['ann'] == true,
+        interval: b['iv'] is int ? b['iv']! as int : null,
       );
       await evaluate();
       if (!wasOnline) {
@@ -476,11 +587,12 @@ class GroupAnnouncer {
         }
       }
       if (!_announcing) {
-        final grace = startupGrace ?? interval * 2;
+        final iv = effectiveInterval;
+        final grace = startupGrace ?? iv * 2;
         // Stagger promotion by election rank so the winner promotes first and
         // the others hear it before promoting themselves.
         final wait =
-            grace + Duration(milliseconds: interval.inMilliseconds * _rank);
+            grace + Duration(milliseconds: iv.inMilliseconds * _rank);
         final waiting = state.devices.active.length > 1 &&
             (alive.isEmpty || betterRecent) &&
             DateTime.now().difference(_startedAt) < wait;
@@ -496,8 +608,16 @@ class GroupAnnouncer {
     }
   }
 
+  /// Role change; rolled back if [onRole] fails, so `ann` in presence never
+  /// claims a role this device does not hold (edge case E3). The next tick
+  /// retries.
   Future<void> _setRole(bool on) async {
+    final prev = _announcing;
     _announcing = on;
-    await onRole(on);
+    try {
+      await onRole(on);
+    } on Object {
+      _announcing = prev;
+    }
   }
 }

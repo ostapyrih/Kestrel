@@ -67,6 +67,10 @@ class Strings {
     'sync_group_history_started': 'Запит історії надіслано іншим пристроям',
     'export_identity': 'Експортувати ключ (RNS / MeshChatX / rettui)',
     'export_identity_done': 'Ключ збережено',
+    'export_identity_warn_title': 'Експортувати приватний ключ?',
+    'export_identity_warn_body':
+        'Файл містить приватний ключ вашої адреси без шифрування. Хто має цей файл, може читати ваші повідомлення і писати від вашого імені. Зберігайте його лише в надійному місці й нікому не надсилайте.',
+    'export_identity_warn_ok': 'Зрозуміло, експортувати',
     'import_identity': 'Імпортувати ключ',
     'import_identity_title': 'Імпортувати основний ключ',
     'import_identity_body': 'Нова адреса:\n{address}\n\nЦей ключ замінить поточну основну адресу на цьому та всіх спарених пристроях групи. Старі чати залишаться.',
@@ -354,6 +358,10 @@ class Strings {
     'sync_group_history_started': 'History request sent to other devices',
     'export_identity': 'Export key (RNS / MeshChatX / rettui)',
     'export_identity_done': 'Key exported',
+    'export_identity_warn_title': 'Export the private key?',
+    'export_identity_warn_body':
+        'The file holds the private key of your address, unencrypted. Anyone with this file can read your messages and send as you. Keep it somewhere safe and never send it to anyone.',
+    'export_identity_warn_ok': 'I understand, export',
     'import_identity': 'Import key',
     'import_identity_title': 'Import main identity key',
     'import_identity_body': 'New address:\n{address}\n\nThis key will replace the main address on this and all paired devices in the group. Old chats are kept.',

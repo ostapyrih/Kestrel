@@ -160,7 +160,8 @@ class DeviceSync {
     this.onIdentity,
     this.onRecord,
     this.gapDelay = const Duration(seconds: 3),
-    this.headInterval = const Duration(seconds: 45),
+    this.headInterval = const Duration(minutes: 5),
+    this.onGapSkipped,
     RandomBytes? random,
   }) : _random = random ?? secureRandomBytes;
 
@@ -187,6 +188,21 @@ class DeviceSync {
   /// in-order record, ensuring SQLite persistence completes before `seen`
   /// advances.
   final Future<void> Function(SyncRecord record)? onRecord;
+
+  /// Called when the gap cap gave up on records `from..to` of a device (they
+  /// could not be recovered, e.g. pruned by the sender). The app can pull
+  /// the history again so the content is not lost silently (edge case E10).
+  final void Function(String device, int from, int to)? onGapSkipped;
+
+  /// Records skipped by the gap cap per origin device (diagnostics).
+  final Map<String, int> skippedRecords = {};
+
+  /// A sibling came back online: its gap retries start from zero again, so
+  /// attempts made while it was unreachable do not trip the cap (E12).
+  void resetGapAttempts(String device) {
+    _gapAttempts.remove(device);
+    _lastGapAskMs.remove(device);
+  }
 
   /// Called after built-in records changed [state] (persist it).
   final void Function()? onStateChanged;
@@ -221,7 +237,9 @@ class DeviceSync {
     if (headInterval > Duration.zero) {
       _headTimer = Timer.periodic(
         headInterval,
-        (_) => _enqueue(() => announceHead(ask: true)),
+        // every device sends its own head, so the periodic one needs no
+        // answer (ask) — that only doubled the traffic (E35)
+        (_) => _enqueue(() => announceHead()),
       );
     }
     unawaited(_enqueueFuture(() => announceHead(ask: true)));
@@ -561,7 +579,14 @@ class DeviceSync {
     final attempts = (_gapAttempts[dev] ?? 0) + 1;
     if (attempts > 5) {
       // Missing seq(s) could not be recovered (e.g. pruned by sender): unblock
-      // newer queued records so real-time sync does not stall forever.
+      // newer queued records so real-time sync does not stall forever, and
+      // report the skipped range instead of dropping it silently.
+      skippedRecords[dev] = (skippedRecords[dev] ?? 0) + (lowest - 1 - seen);
+      try {
+        onGapSkipped?.call(dev, seen + 1, lowest - 1);
+      } on Object {
+        // diagnostics only
+      }
       await store.setSeen(dev, lowest - 1);
       _gapAttempts.remove(dev);
       final next = pend.remove(lowest);
