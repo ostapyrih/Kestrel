@@ -185,6 +185,12 @@ class NomadBrowserScreen extends StatelessWidget {
         },
         child: Scaffold(
           appBar: AppBar(
+            // the app bar arrow leaves the browser; page history has its own
+            // arrows in the toolbar (the system back still steps back)
+            leading: BackButton(
+              key: const ValueKey('nn-close'),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
             title: Text(
               controller.title.isEmpty
                   ? nt(context, 'nn_title')

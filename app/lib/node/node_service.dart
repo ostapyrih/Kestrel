@@ -1049,7 +1049,7 @@ class NodeService {
         unawaited(
           _runtime?.publishDelete(
                 d.peerHash!,
-                d.lastTsMs ?? DateTime.now().millisecondsSinceEpoch,
+                DateTime.now().millisecondsSinceEpoch,
               ) ??
               Future<void>.value(),
         );
@@ -1175,6 +1175,13 @@ class NodeService {
     final hash = toHex(m.hash!);
     if (await repo.hasMessageHash('B', hash)) return;
     final peerHex = toHex(m.sourceHash);
+    final tsMs =
+        ((m.timestamp ?? DateTime.now().millisecondsSinceEpoch / 1000) * 1000)
+            .round();
+    // a late copy of a message from a chat the user deleted (an offline
+    // sibling or the propagation node catching up) stays deleted
+    final cut = await repo.groupTombstone(peerHex);
+    if (cut != null && tsMs <= cut) return;
     final peer = router.peer(m.sourceHash);
     final chatId = await repo.findOrCreateChat(
       'B',
@@ -1187,10 +1194,7 @@ class NodeService {
       lxmfHash: hash,
       text: m.contentAsString,
       title: m.title.isEmpty ? null : m.titleAsString,
-      ts: DateTime.fromMillisecondsSinceEpoch(
-        ((m.timestamp ?? DateTime.now().millisecondsSinceEpoch / 1000) * 1000)
-            .round(),
-      ),
+      ts: DateTime.fromMillisecondsSinceEpoch(tsMs),
       route: _routeName(r.method),
       transport: transportOf(r.interface),
       signatureValid: m.signatureValidated,

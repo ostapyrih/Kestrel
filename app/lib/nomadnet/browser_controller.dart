@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 import 'package:reticulum/reticulum.dart';
@@ -202,7 +203,9 @@ class BrowserController extends ChangeNotifier {
       final hit = await cache.get(url.text);
       if (my != _seq) return;
       if (hit != null) {
-        _show(url, hit, history, fromCache: true);
+        final doc = await _parse(utf8.decode(hit, allowMalformed: true));
+        if (my != _seq) return;
+        _show(url, hit, history, fromCache: true, parsed: doc);
         return;
       }
     }
@@ -234,9 +237,16 @@ class BrowserController extends ChangeNotifier {
       identify: node?.identify ?? false,
     );
     _active = f;
+    // progress can tick per part; repaint at most ~10 times a second
+    var lastPaint = DateTime.fromMillisecondsSinceEpoch(0);
     final sub = f.progress.listen((p) {
       if (my != _seq) return;
       progress = p;
+      final now = DateTime.now();
+      if (now.difference(lastPaint) < const Duration(milliseconds: 100)) {
+        return;
+      }
+      lastPaint = now;
       notifyListeners();
     });
     try {
@@ -256,7 +266,8 @@ class BrowserController extends ChangeNotifier {
         return;
       }
       final text = r.text;
-      final doc = parseMicron(text, dark: dark);
+      final doc = await _parse(text);
+      if (my != _seq) return;
       if (requestData == null) {
         await cache.put(url.text, r.data, doc.cacheSeconds);
       }
@@ -304,6 +315,17 @@ class BrowserController extends ChangeNotifier {
     unawaited(store.addHistory(url.text, title));
     notifyListeners();
   }
+
+  /// Parses on a background isolate for large pages so the UI thread
+  /// (and Android's input watchdog) never waits on a big Micron document.
+  Future<MicronDocument> _parse(String text) {
+    if (text.length < _backgroundParseChars) {
+      return Future.value(parseMicron(text, dark: dark));
+    }
+    return _parseOffIsolate(text, dark);
+  }
+
+  static const _backgroundParseChars = 8 * 1024;
 
   static String _titleOf(MicronDocument doc, NomadUrl url) {
     for (final b in doc.blocks) {
@@ -370,3 +392,8 @@ String _safeFileName(String name) {
   final clean = base.replaceAll(RegExp(r'[\x00-\x1f:*?"<>|]'), '_').trim();
   return (clean.isEmpty || clean == '.' || clean == '..') ? 'download' : clean;
 }
+
+/// Top-level so the isolate closure captures only the text, never the
+/// controller.
+Future<MicronDocument> _parseOffIsolate(String text, bool dark) =>
+    Isolate.run(() => parseMicron(text, dark: dark));

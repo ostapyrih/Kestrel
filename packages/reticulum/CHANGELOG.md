@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (1.6.2+1)
+
+- Resources larger than 16 KiB are decrypted, decompressed and hashed on a background
+  isolate, so receiving a large page or file no longer blocks the caller's isolate
+  (Flutter UI thread).
+
 ## 1.6.2
 
 First release on pub.dev, implementing **RNS 1.6.2** and **LXMF 1.3.2**. The version of this

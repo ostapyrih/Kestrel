@@ -118,6 +118,37 @@ void main() {
       expect(await count(adb, 'messages', "sender_identity = 'B'"), 1);
     });
 
+    test('a late synced copy of a deleted B chat does not bring it back; '
+        'a newer message does', () async {
+      await addIn('B', peer, 'a1' * 16, t0);
+      final chat = await repo.findChatId('B', peer);
+      await repo.deleteChats([chat!]);
+      // an offline sibling forwards an old message of the chat later
+      expect(
+        await repo.applySyncedMessage({
+          'hash': 'a2' * 16,
+          'peer': peer,
+          'incoming': true,
+          'text': 'old',
+          'ts': t0 + 1,
+        }),
+        isFalse,
+      );
+      expect(await repo.findChatId('B', peer), isNull);
+      expect(await repo.groupTombstone(peer), isNotNull);
+      final now = DateTime.now().millisecondsSinceEpoch;
+      expect(
+        await repo.applySyncedMessage({
+          'hash': 'a3' * 16,
+          'peer': peer,
+          'incoming': true,
+          'text': 'new',
+          'ts': now + 60000,
+        }),
+        isTrue,
+      );
+    });
+
     test('an A chat is deleted by its own account id only', () async {
       await addIn('A', peer, 'a1', t0);
       await addIn('B', peer, 'b1', t0);
