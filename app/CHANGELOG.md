@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.5](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.4...app-v0.16.5) (2026-12-02)
+
+
+### Bug Fixes
+
+* **sync:** unblock permanently missing gap seqs and batch backfill SQLite writes ([0cc0145](https://github.com/ostapyrih/Kestrel/commit/0cc014533d0c222f99301d9f179ab9d8e3dc98ca))
+
 ## [0.16.4](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.3...app-v0.16.4) (2026-12-01)
 
 
