@@ -5,7 +5,7 @@ The *installed* Python ``RNS`` and ``LXMF`` packages are the specification.
 This script drives them with fixed private keys and monkey-patched randomness
 (ephemeral X25519 keys, AES IVs, announce random hashes, wall-clock time) so the
 output is byte-for-byte reproducible, then writes hex-encoded JSON vectors to
-``packages/kestrel_rns/test/vectors/``.
+``packages/reticulum/test/vectors/ (vault.json: packages/kestrel_core/test/vectors/)``.
 
 Run (from the repo root, inside ``tools/.venv``)::
 
@@ -35,7 +35,8 @@ from LXMF import LXMessage
 from RNS.Interfaces.TCPInterface import HDLC
 from RNS.Interfaces.RNodeInterface import KISS
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "packages" / "kestrel_rns" / "test" / "vectors"
+OUT_DIR = Path(__file__).resolve().parent.parent / "packages" / "reticulum" / "test" / "vectors"
+CORE_OUT_DIR = Path(__file__).resolve().parent.parent / "packages" / "kestrel_core" / "test" / "vectors"
 
 IM = sys.modules["RNS.Identity"]  # the module (RNS.Identity the name is the class)
 TOKEN_MOD = sys.modules["RNS.Cryptography.Token"]
@@ -149,13 +150,14 @@ def dest_in(identity, *name):
 # --------------------------------------------------------------------------
 # JSON writer
 # --------------------------------------------------------------------------
-def write(name, obj):
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / name
+def write(name, obj, out_dir=None):
+    out_dir = out_dir or OUT_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / name
     with open(path, "w", newline="\n", encoding="utf-8") as f:
         json.dump(obj, f, indent=2, sort_keys=False, ensure_ascii=False)
         f.write("\n")
-    print(f"wrote {path.relative_to(OUT_DIR.parent.parent.parent.parent)}")
+    print(f"wrote {path.relative_to(out_dir.parent.parent.parent.parent)}")
 
 
 # ==========================================================================
@@ -396,7 +398,7 @@ def gen_vault():
     with deterministic(iv=biv):
         mism = Token(vault_epoch_key(gk1, 1)).encrypt(vault_blob_plain(blob_id, device_id, 5, 1, "messages", 1.0, {}))
 
-    write("vault.json", {
+    write("vault.json", out_dir=CORE_OUT_DIR, obj={
         "_note": "Test-only keys derived from 'kestrel-test-only/...'. Never use for real traffic.",
         "recipient": "bob",
         "group_keys": {"1": hx(gk1), "2": hx(gk2)},

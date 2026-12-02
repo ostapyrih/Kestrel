@@ -6,7 +6,7 @@ import 'package:kestrel/l10n/strings.dart';
 import 'package:kestrel/screens/bridge_widgets.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/fake_bridge_api.dart';

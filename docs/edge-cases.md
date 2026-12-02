@@ -78,7 +78,7 @@ progress wording, E5/E11 memory hygiene.
 
 ## How to verify a row
 
-`packages/kestrel_rns/test/group_announcer_test.dart` (announces-only link) and
+`packages/kestrel_core/test/group_announcer_test.dart` (announces-only link) and
 `test/device_sync_e2e_test.dart` are the hooks for presence/sync rows; the app
 rows are covered by `app/test/history_backfill_test.dart`,
 `app/test/group_test.dart` and `app/test/node_service_test.dart`. Anything marked

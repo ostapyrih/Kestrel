@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:kestrel_core/kestrel_core.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 

@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:kestrel_core/kestrel_core.dart';
+import 'package:reticulum/reticulum.dart';
 
 import '../node/identity_store.dart';
 import '../storage/database.dart';

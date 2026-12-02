@@ -1,4 +1,4 @@
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:kestrel_core/kestrel_core.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../nomadnet/browser_sync.dart';

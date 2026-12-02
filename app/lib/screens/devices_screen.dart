@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kestrel_rns/kestrel_rns.dart' show fromHex, toHex, Identity;
+import 'package:reticulum/reticulum.dart' show fromHex, toHex, Identity;
 import 'package:material_ui/material_ui.dart';
 
 import '../bridge/codec.dart';

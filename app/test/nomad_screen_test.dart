@@ -10,7 +10,7 @@ import 'package:kestrel/nomadnet/nomad_store.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/main.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

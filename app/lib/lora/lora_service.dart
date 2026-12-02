@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 
 import '../node/node_service.dart';
 import 'lora_model.dart';

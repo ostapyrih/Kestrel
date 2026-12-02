@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:kestrel_core/kestrel_core.dart';
+import 'package:reticulum/reticulum.dart';
 
 import '../nomadnet/browser_sync.dart';
 import 'history_backfill.dart';
@@ -65,7 +66,7 @@ class GroupRuntime {
 
   /// The router of the group identity G.
   final LxmRouter groupRouter;
-  final KestrelStorage storage;
+  final RnsStorage storage;
   final LxmRouterConfig routerConfig;
 
   /// True while this device reaches the internet (a TCP interface is online).

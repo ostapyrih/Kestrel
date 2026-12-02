@@ -181,7 +181,8 @@ group chats, AutoInterface (local Wi-Fi discovery), IFAC closed networks. The fu
 
 ```
 app/                    Flutter app (UI, storage, device group, LoRa, NomadNet browser)
-packages/kestrel_rns/   pure-Dart Reticulum + LXMF (no Flutter), tested against Python RNS/LXMF
+packages/reticulum/     pure-Dart Reticulum + LXMF (no Flutter), on pub.dev as `reticulum`
+packages/kestrel_core/  device group sync and bridge vault crypto
 bridge/                 kestrel-bridge sidecar (Python, Docker)
 tools/                  golden-vector generators, release and AltStore tools
 docs/                   plan, device sync design, bridge protocol, edge cases
@@ -196,12 +197,18 @@ flutter analyze
 flutter test
 ```
 
-Reticulum core:
+Reticulum core and Kestrel's device-group package:
 
 ```
-cd packages/kestrel_rns
+cd packages/reticulum
+dart test
+cd ../kestrel_core
 dart test
 ```
+
+`packages/reticulum` is published on pub.dev as [`reticulum`](https://pub.dev/packages/reticulum) for
+anyone building on Reticulum in Dart or Flutter; its version follows the Python RNS release it
+implements.
 
 Bridge (Python 3.11+):
 

@@ -25,7 +25,9 @@ Full plan and phase status: [docs/PLAN.md](docs/PLAN.md). **Read it at the start
 ```
 app/       Flutter app (lib/rns, lib/lxmf, lib/bridge, lib/storage, lib/screens)
 bridge/    kestrel-bridge sidecar (Python): Dockerfile, kestrel_bridge/, tests/, config.example.toml
-packages/kestrel_rns/  pure-Dart RNS + LXMF (no Flutter, `dart test`), used by app/
+packages/reticulum/    pure-Dart RNS + LXMF + NomadNet + RNode, published to pub.dev as `reticulum`
+                       (version = the Python RNS release it implements, e.g. 1.6.2; own fixes 1.6.2+1)
+packages/kestrel_core/ device group (pairing, election, sync, backfill) + bridge vault crypto (not published)
 tools/     golden-vector generators (Python RNS/LXMF → JSON for Dart tests)
 docs/      PLAN.md, bridge protocol, ADRs; docs/private/ is not in git
 .github/   workflows, release-please config
@@ -34,7 +36,7 @@ docs/      PLAN.md, bridge protocol, ADRs; docs/private/ is not in git
 ## Conventions
 - **Conventional Commits** are mandatory (`feat(app):`, `fix(bridge):`, `docs:`, `ci:`, `chore:`;
   `!` or `BREAKING CHANGE:` for breaking changes). The automatic changelog is built from them.
-- Scopes: `app`, `bridge`, `rns`, `lxmf`, `bridge`, `ci`, `docs`.
+- Scopes: `app`, `bridge`, `rns`, `lxmf`, `core`, `ci`, `docs`.
 - Changes to the bridge protocol → update `docs/bridge-protocol.md` and bump `protocol_version`,
   because the app and the bridge must check compatibility.
 - Branches: `main` is always green; work happens in `feat/...`, `fix/...`; PRs come with a description.
@@ -45,6 +47,10 @@ docs/      PLAN.md, bridge protocol, ADRs; docs/private/ is not in git
 - **release-please** (manifest, monorepo): two components with independent versions and tags:
   - `app` → tag `app-vX.Y.Z`, version in `app/pubspec.yaml` (`X.Y.Z+build`), `app/CHANGELOG.md`
   - `bridge` → tag `bridge-vX.Y.Z`, version in `bridge/pyproject.toml`, `bridge/CHANGELOG.md`
+- `packages/reticulum` is **not** managed by release-please: its version is the Python RNS release it
+  implements (`1.6.2`; own fixes between RNS releases `1.6.2+1`, ...). Bump `pubspec.yaml` and
+  `CHANGELOG.md` by hand when following a new RNS/LXMF release, then push tag `reticulum-v<version>`;
+  `publish-reticulum.yml` publishes it to pub.dev. `tools/requirements.txt` pins the same RNS/LXMF.
 - SemVer; `0.x` until the protocol is stable.
 - **Never release `1.0.0` (app or bridge) without the owner's explicit approval.** Before 1.0.0 there is a long testing period.
 - Release pace: batch merged work into fewer releases and leave the owner time to test; merge the release-please PR only when the owner asks or after a batch worth testing.

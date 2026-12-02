@@ -7,7 +7,7 @@ import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/screens/chat_screen.dart';
 import 'package:kestrel/screens/settings_screen.dart';
 import 'package:kestrel/storage/repo.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

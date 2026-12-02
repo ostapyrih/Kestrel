@@ -8,7 +8,7 @@ import 'package:kestrel/bridge/codec.dart';
 import 'package:kestrel/platform.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/fake_bridge_api.dart';

@@ -180,11 +180,11 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  kestrel_rns:
+  packages:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: packages/kestrel_rns
+        working-directory: packages/reticulum
     steps:
       - uses: actions/checkout@v4
       - uses: dart-lang/setup-dart@v1
@@ -208,10 +208,18 @@ jobs:
         working-directory: .
         run: |
           tools/.venv/bin/python tools/gen_vectors.py
-          git diff --exit-code -- packages/kestrel_rns/test/vectors
+          git diff --exit-code -- packages/reticulum/test/vectors packages/kestrel_core/test/vectors
       - name: Unit and golden-vector tests
         run: dart test -x integration
       - name: Cross-check Dart output with Python reference
         run: dart test -t python
       - name: Integration tests (live Python RNS reference peer over loopback TCP)
         run: dart test -t integration
+      - name: Publish dry run (pub.dev)
+        run: dart pub publish --dry-run
+      - name: kestrel_core analyze
+        working-directory: packages/kestrel_core
+        run: dart pub get && dart analyze --fatal-infos
+      - name: kestrel_core tests (unit, python cross-check, integration)
+        working-directory: packages/kestrel_core
+        run: dart test

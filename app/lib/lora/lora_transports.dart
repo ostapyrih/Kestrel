@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 
 import 'ble_link.dart';
 import 'lora_model.dart';

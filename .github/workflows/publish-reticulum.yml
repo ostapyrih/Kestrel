@@ -1,0 +1,19 @@
+name: Publish reticulum
+
+# Publishes packages/reticulum to pub.dev when a tag like reticulum-v1.6.2 or
+# reticulum-v1.6.2+1 is pushed. The version follows the Python RNS release it
+# implements (see packages/reticulum/README.md), so it is set by hand, not by
+# release-please. Needs automated publishing enabled on pub.dev for this
+# repository with the tag pattern `reticulum-v{{version}}`.
+on:
+  push:
+    tags:
+      - 'reticulum-v[0-9]+.[0-9]+.[0-9]+*'
+
+jobs:
+  publish:
+    permissions:
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      working-directory: packages/reticulum

@@ -2,7 +2,7 @@
 
 Python scripts using the reference `rns` / `lxmf` packages (pinned in `requirements.txt`).
 
-- `gen_vectors.py` - deterministic golden vectors -> `packages/kestrel_rns/test/vectors/*.json`
+- `gen_vectors.py` - deterministic golden vectors -> `packages/reticulum/test/vectors/ (vault.json: packages/kestrel_core/test/vectors/)*.json`
   (CI regenerates them and fails on any diff).
 - `it/rns_peer.py` - scriptable reference Reticulum peer (TCPServerInterface on loopback, JSON-lines
   stdin/stdout protocol) used by the Dart `integration` tests; see the module docstring.

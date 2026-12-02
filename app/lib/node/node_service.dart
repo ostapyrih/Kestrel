@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:kestrel_core/kestrel_core.dart';
+import 'package:reticulum/reticulum.dart';
 
 import '../bridge/bridge_connection.dart';
 import '../bridge/bridge_service.dart';
@@ -126,7 +127,7 @@ class NodeService {
     this.routerConfig = const LxmRouterConfig(),
     this.announceOnConnect = true,
     this.groupSync = true,
-    KestrelStorage? rnsStorage,
+    RnsStorage? rnsStorage,
   }) : _rnsStorage = rnsStorage ?? MemoryStorage() {
     group = GroupService(repo: repo, secrets: secrets);
   }
@@ -145,7 +146,7 @@ class NodeService {
   /// background check: the foreground instance owns the group role, so the
   /// background one stays silent and does not touch G's propagation inbox).
   final bool groupSync;
-  final KestrelStorage _rnsStorage;
+  final RnsStorage _rnsStorage;
 
   /// The device group: keys of G and of this device, device list, key chain.
   late final GroupService group;
