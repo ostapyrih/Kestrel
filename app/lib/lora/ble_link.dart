@@ -53,10 +53,15 @@ Stream<List<LoraDevice>> scanBleRNodes({
 /// bond is requested explicitly; iOS pairs on first access to the encrypted
 /// characteristics.
 class BleRNodeLink implements RNodeLink {
-  BleRNodeLink._(this._device, this._rx);
+  BleRNodeLink._(this._device, this._rx)
+      : _noResponse = _rx.properties.writeWithoutResponse;
 
   final BluetoothDevice _device;
   final BluetoothCharacteristic _rx;
+
+  /// RNode firmwares differ: some UART RX characteristics only allow writes
+  /// with response (Android and iOS refuse the other kind outright).
+  final bool _noResponse;
   final _data = StreamController<Uint8List>();
   final _closed = Completer<void>();
   StreamSubscription<Object?>? _valueSub;
@@ -175,7 +180,7 @@ class BleRNodeLink implements RNodeLink {
     final chunk = (_device.mtuNow - 3).clamp(20, 512);
     for (var i = 0; i < bytes.length; i += chunk) {
       final end = i + chunk > bytes.length ? bytes.length : i + chunk;
-      await _rx.write(bytes.sublist(i, end), withoutResponse: true);
+      await _rx.write(bytes.sublist(i, end), withoutResponse: _noResponse);
     }
   }
 

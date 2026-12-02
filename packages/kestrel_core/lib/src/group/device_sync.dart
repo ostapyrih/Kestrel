@@ -407,14 +407,16 @@ class DeviceSync {
   }
 
   /// Sends a control message to [d] directly (never via the propagation
-  /// node), replacing a still-queued one of the same [type].
+  /// node), replacing a still-queued one in the same [slot] (default: the
+  /// [type]).
   Future<void> _sendControl(
     GroupDevice d,
     String type,
-    Uint8List payload,
-  ) async {
+    Uint8List payload, {
+    String? slot,
+  }) async {
     rns.rememberDestination(d.publicKey, 'lxmf', const ['delivery']);
-    final key = '${d.id}|$type';
+    final key = '${d.id}|${slot ?? type}';
     final prev = _control.remove(key);
     if (prev != null && !prev.state.terminal) {
       await router.cancel(prev.hash);
@@ -624,7 +626,10 @@ class DeviceSync {
     for (final d in state.devices.active) {
       if (d.id == ownId) continue;
       if (targets != null && !targets.contains(d.id)) continue;
-      await _sendControl(d, syncTypeHead, payload);
+      // A plain head (the reply to an asking one) must not cancel a queued
+      // asking head: then the sibling would never send its own head back.
+      await _sendControl(d, syncTypeHead, payload,
+          slot: ask ? '$syncTypeHead?' : syncTypeHead);
     }
   }
 

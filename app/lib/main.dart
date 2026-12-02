@@ -177,6 +177,9 @@ Future<void> main() async {
       if (Platform.isIOS) unawaited(scheduleIosInboxCheck());
     },
     onPause: () => unawaited(bridge.vault.flushHistory()),
+    // back from the background (or the tray): fetch what arrived meanwhile
+    // and exchange heads with the other devices
+    onResume: () => unawaited(node.catchUp()),
   );
   if (isDesktop) {
     // exits the platform asks for (Cmd+Q, session end) close the database too
