@@ -31,6 +31,9 @@ from RNS.Interfaces.TCPInterface import HDLC
 
 RNS.loglevel = RNS.LOG_CRITICAL
 RNS.Transport.register_destination = staticmethod(lambda d: None)
+# This script checks byte formats and signatures; announce stamps (enforced
+# since RNS 1.6.2) are covered by the integration tests.
+RNS.Transport.STAMPS_ENFORCED = False
 
 failures = []
 checks = 0

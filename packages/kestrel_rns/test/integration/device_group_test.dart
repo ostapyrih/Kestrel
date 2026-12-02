@@ -119,7 +119,6 @@ void main() {
       announceStampValue: 8,
       requiredAnnounceStampCost: 8,
       stampPathRequests: false,
-      stampLinkRequests: false,
     );
     peer = await PythonPeer.start(stamps: false, destCost: 8);
     final x = await dartNode(peer!.port, config: cfg);

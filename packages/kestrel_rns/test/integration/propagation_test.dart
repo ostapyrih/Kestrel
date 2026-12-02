@@ -312,8 +312,7 @@ void main() {
         storage: storageB,
         transport: const TransportConfig(
             stampAnnounces: false,
-            stampPathRequests: false,
-            stampLinkRequests: false),
+            stampPathRequests: false),
       ));
       await waitOnline(iface);
       final lr = await LxmRouter.start(r, idB, displayName: 'B', config: fast);
@@ -324,6 +323,11 @@ void main() {
     await lB.announce();
     await until(() => router.peer(lB.address) != null);
     final addrB = lB.address;
+    // B must know the node before going offline, so that it can fetch its
+    // mail when it comes back (RNS 1.6.2 spreads repeated announces out in
+    // time, so B cannot rely on catching the ones sent before it joined).
+    pn.send({'cmd': 'announce_node'});
+    await until(() => lB.propagationNodes.isNotEmpty);
     await lB.stop();
     await rB.stop();
 

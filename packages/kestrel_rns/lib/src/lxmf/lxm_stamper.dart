@@ -8,16 +8,23 @@ import '../stamps.dart';
 /// LXMF message stamps (LXMF/LXStamper.py on top of RNS/Stamps.py).
 ///
 /// A stamp is a 32 byte value such that `SHA256(workblock || stamp)` is below
-/// the target for the receiver's required cost. For message stamps the
-/// workblock is `WORKBLOCK_EXPAND_ROUNDS` (3000) HKDF chunks of 256 bytes
-/// derived from the message id (a 768 kB buffer), so generation and
-/// validation run on a background isolate.
+/// the target for the receiver's required cost. Since LXMF 1.3.2 the
+/// workblock is the material itself (`WORKBLOCK_EXPAND_ROUNDS = 0`); stamps
+/// made over the older expanded workblock (HKDF chunks of 256 bytes, 3000
+/// rounds for messages, 1000 for propagation nodes) are still accepted.
+/// LXMF 1.3.1 already accepts non-expanded stamps, so Kestrel only makes
+/// those. Generation and validation run on a background isolate.
 abstract final class LxmStamper {
-  static const int workblockExpandRounds = 3000;
+  /// `WORKBLOCK_EXPAND_ROUNDS` (LXMF 1.3.2): stamps are made over the bare
+  /// material.
+  static const int workblockExpandRounds = 0;
 
-  /// `WORKBLOCK_EXPAND_ROUNDS_PN`: propagation-node stamps use a smaller
-  /// workblock than message stamps.
-  static const int workblockExpandRoundsPn = 1000;
+  /// `WORKBLOCK_EXPAND_ROUNDS_LEGACY`: message stamps from LXMF < 1.3.2.
+  static const int workblockExpandRoundsLegacy = 3000;
+
+  /// `WORKBLOCK_EXPAND_ROUNDS_PN_LEGACY`: propagation stamps from LXMF
+  /// < 1.3.2.
+  static const int workblockExpandRoundsPnLegacy = 1000;
   static const int expandChunk = 256;
   static const int stampSize = 32;
 
@@ -38,9 +45,8 @@ abstract final class LxmStamper {
     return out.toBytes();
   }
 
-  /// Synchronous validity check: first the non-expanded workblock
-  /// (transitional mechanism in LXMessage.validate_stamp), then the expanded
-  /// one. Returns the stamp value, or null if the stamp does not reach [cost].
+  /// Synchronous validity check: first the non-expanded workblock, then the
+  /// legacy expanded one (LXMessage.validate_stamp). Returns the stamp value, or null if the stamp does not reach [cost].
   static double? validateSync(
     List<int> stamp,
     double cost,
@@ -49,7 +55,7 @@ abstract final class LxmStamper {
     if (Stamps.isValid(stamp, cost, messageId)) {
       return Stamps.value(messageId, stamp);
     }
-    final wb = workblock(messageId);
+    final wb = workblock(messageId, expandRounds: workblockExpandRoundsLegacy);
     if (Stamps.isValid(stamp, cost, wb)) return Stamps.value(wb, stamp);
     return null;
   }
@@ -89,7 +95,8 @@ abstract final class LxmStamper {
       truncatedHash([...ticket, ...messageId]);
 
   /// Validity of a propagation-node stamp (`LXStamper.validate_pn_stamp`):
-  /// transient id with the non-expanded workblock first, then 1000 rounds.
+  /// transient id with the non-expanded workblock first, then the legacy
+  /// 1000 rounds.
   static double? validatePnSync(
     List<int> stamp,
     double cost,
@@ -98,7 +105,8 @@ abstract final class LxmStamper {
     if (Stamps.isValid(stamp, cost, transientId)) {
       return Stamps.value(transientId, stamp);
     }
-    final wb = workblock(transientId, expandRounds: workblockExpandRoundsPn);
+    final wb =
+        workblock(transientId, expandRounds: workblockExpandRoundsPnLegacy);
     if (Stamps.isValid(stamp, cost, wb)) return Stamps.value(wb, stamp);
     return null;
   }
@@ -109,7 +117,7 @@ abstract final class LxmStamper {
     List<int> transientId,
     double cost,
   ) {
-    final wb = workblock(transientId, expandRounds: workblockExpandRoundsPn);
+    final wb = workblock(transientId);
     final s = Stamps.generate(wb, cost, size: stampSize)!;
     return (stamp: s, value: Stamps.value(wb, s));
   }

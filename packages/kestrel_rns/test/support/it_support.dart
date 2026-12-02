@@ -19,8 +19,7 @@ Future<Reticulum> node(
     transport: config ??
         const TransportConfig(
             stampAnnounces: false,
-            stampPathRequests: false,
-            stampLinkRequests: false),
+            stampPathRequests: false),
   ));
   await waitOnline(iface);
   return r;

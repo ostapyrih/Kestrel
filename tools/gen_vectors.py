@@ -45,6 +45,7 @@ TOKEN_MOD = sys.modules["RNS.Cryptography.Token"]
 # --------------------------------------------------------------------------
 RNS.Transport.register_destination = staticmethod(lambda d: None)
 RNS.Transport.STAMP_DESTINATIONS = False  # announces without PoW stamp (see README)
+RNS.Transport.STAMPS_ENFORCED = False  # RNS 1.6.2 default; the stamped vectors below turn it on
 RNS.loglevel = RNS.LOG_CRITICAL
 
 
@@ -1229,6 +1230,7 @@ def gen_network():
     saved_val = RNS.Transport.DESTINATION_VALUE
     RNS.Transport.DESTINATION_VALUE = 8.0
     RNS.Transport.STAMP_DESTINATIONS = True
+    RNS.Transport.STAMPS_ENFORCED = True
     try:
         random_hash = det("netann/rh", 16)
         now = 1700001234
@@ -1257,6 +1259,7 @@ def gen_network():
     finally:
         RNS.Transport.DESTINATION_VALUE = saved_val
         RNS.Transport.STAMP_DESTINATIONS = False
+        RNS.Transport.STAMPS_ENFORCED = False
 
     # ---- link key agreement ----
     bob = IDENTITIES["bob"]

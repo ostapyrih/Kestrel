@@ -116,9 +116,9 @@ class PropagationNodeData {
     bool enabled = true,
     int transferLimitKb = 256,
     int syncLimitKb = 256 * 40,
-    double stampCost = 16,
+    double stampCost = 22.5,
     double stampCostFlexibility = 3,
-    double peeringCost = 18,
+    double peeringCost = 23.2,
     String? name,
   }) {
     final md = <Object?, Object?>{

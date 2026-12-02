@@ -313,7 +313,6 @@ void main() {
         config: const TransportConfig(
           stampAnnounces: false,
           stampPathRequests: false,
-          stampLinkRequests: false,
           linkMtuDiscovery: false,
         ),
       );
