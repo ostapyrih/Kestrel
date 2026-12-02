@@ -100,7 +100,7 @@ void main() {
       final a = _node(1, name: 'Near node', hops: 1);
       final b = _node(2, name: 'Far node', hops: 5);
       final node = FakeNode()..view = _view(nodes: [a, b], active: a.hash);
-      await show(tester, const SettingsScreen(), node: node);
+      await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-section');
       expect(find.text('Зараз: Near node'), findsOneWidget);
       expect(find.textContaining('стрибків: 1'), findsOneWidget);
@@ -111,7 +111,7 @@ void main() {
     });
 
     testWidgets('no node found yet', (tester) async {
-      await show(tester, const SettingsScreen(), node: FakeNode());
+      await show(tester, const NetworkSettingsScreen(), node: FakeNode());
       await reveal(tester, 'mail-section');
       expect(find.text('Вузол ще не знайдено'), findsOneWidget);
     });
@@ -122,7 +122,7 @@ void main() {
       final def = Uint8List.fromList(List.filled(16, 0xBC));
       final node = FakeNode()
         ..view = _view(active: def, defaultNode: def, usingDefault: true);
-      await show(tester, const SettingsScreen(), node: node);
+      await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-section');
       expect(find.textContaining('(типовий)'), findsOneWidget);
       expect(find.text('ще не чути'), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
       final b = _node(2, name: 'Far node', hops: 5);
       final node = FakeNode()
         ..view = _view(nodes: [b], active: b.hash, pinned: b.hash);
-      await show(tester, const SettingsScreen(), node: node);
+      await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-section');
       expect(find.text('Зараз: Far node (закріплений)'), findsOneWidget);
     });
@@ -171,7 +171,7 @@ void main() {
             defaultNode: def.hash,
             usingDefault: usingDefault,
           );
-        await show(tester, const SettingsScreen(), node: node);
+        await show(tester, const NetworkSettingsScreen(), node: node);
         await reveal(tester, 'mail-change');
         await tester.ensureVisible(find.byKey(const ValueKey('mail-change')));
         await tester.tap(find.byKey(const ValueKey('mail-change')));
@@ -254,7 +254,7 @@ void main() {
         final d = Uint8List.fromList(List.filled(16, 0xBC));
         final node = FakeNode()
           ..view = _view(pinned: p, active: p, defaultNode: d);
-        await show(tester, const SettingsScreen(), node: node);
+        await show(tester, const NetworkSettingsScreen(), node: node);
         await reveal(tester, 'mail-change');
         await tester.ensureVisible(find.byKey(const ValueKey('mail-change')));
         await tester.tap(find.byKey(const ValueKey('mail-change')));
@@ -274,7 +274,7 @@ void main() {
           );
         await show(
           tester,
-          const SettingsScreen(),
+          const NetworkSettingsScreen(),
           node: node,
           locale: const Locale('en'),
         );
@@ -291,7 +291,7 @@ void main() {
 
     testWidgets('interval and fallback toggle are applied', (tester) async {
       final node = FakeNode();
-      await show(tester, const SettingsScreen(), node: node);
+      await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-interval');
       await tester.tap(find.byKey(const ValueKey('mail-interval')));
       await tester.pumpAndSettle();
@@ -309,7 +309,7 @@ void main() {
       tester,
     ) async {
       final node = FakeNode();
-      await show(tester, const SettingsScreen(), node: node);
+      await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-check-now');
       await tester.ensureVisible(find.byKey(const ValueKey('mail-check-now')));
       await tester.tap(find.byKey(const ValueKey('mail-check-now')));
@@ -341,7 +341,7 @@ void main() {
             delivered: 3,
           ),
         );
-      await show(tester, const SettingsScreen(), node: node);
+      await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-last');
       expect(find.textContaining('нових листів: 3'), findsOneWidget);
       node.view = _view(
@@ -368,7 +368,7 @@ void main() {
         );
       await show(
         tester,
-        const SettingsScreen(),
+        const NetworkSettingsScreen(),
         node: node,
         locale: const Locale('en'),
       );

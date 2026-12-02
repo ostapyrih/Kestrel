@@ -8,6 +8,7 @@ import '../bridge/codec.dart';
 import '../l10n/strings.dart';
 import '../notifications/notification_providers.dart';
 import '../notifications/notification_strings.dart';
+import '../platform.dart';
 import '../providers.dart';
 import '../storage/chat_target.dart';
 import '../storage/repo.dart';
@@ -231,10 +232,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: Row(
           children: [
             Flexible(
-              child: Text(
-                chat?.displayTitle ?? _draftTitle(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              child: InkWell(
+                key: const ValueKey('chat-title'),
+                onTap: chat?.peerHash == null
+                    ? null
+                    : () => showContactSheet(
+                          context,
+                          chat!.displayTitle,
+                          chat.peerHash!,
+                        ),
+                child: Text(
+                  chat?.displayTitle ?? _draftTitle(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             if (bridgeMode) ...[
@@ -414,12 +425,20 @@ class MessageBubble extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () => showMessageDetails(context, m),
+            onLongPress: () => copyWithSnack(context, m.text),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(m.text),
+                  // desktop: select with the mouse; phones: long press copies
+                  if (isDesktop)
+                    SelectableText(
+                      m.text,
+                      onTap: () => showMessageDetails(context, m),
+                    )
+                  else
+                    Text(m.text),
                   const SizedBox(height: 4),
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -597,10 +616,16 @@ class MessageDetails extends ConsumerWidget {
                             ],
                           ),
                         ),
+                      TextButton.icon(
+                        key: const ValueKey('detail-copy-text'),
+                        icon: const Icon(Icons.copy, size: 16),
+                        label: Text(s.t('copy_text')),
+                        onPressed: () => copyWithSnack(context, m.text),
+                      ),
                       if (m.lxmfHash != null)
                         TextButton.icon(
                           icon: const Icon(Icons.copy, size: 16),
-                          label: Text(s.t('copy')),
+                          label: Text(s.t('copy_hash')),
                           onPressed: () => Clipboard.setData(
                             ClipboardData(text: m.lxmfHash!),
                           ),
@@ -656,3 +681,53 @@ class _MuteButton extends ConsumerWidget {
     );
   }
 }
+
+/// Copies [text] and confirms with a snack bar.
+Future<void> copyWithSnack(BuildContext context, String text) async {
+  await Clipboard.setData(ClipboardData(text: text));
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(Strings.of(context).t('copied'))),
+  );
+}
+
+/// The contact's name and full address, selectable and copyable.
+Future<void> showContactSheet(
+  BuildContext context,
+  String name,
+  String address,
+) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final s = Strings.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: Theme.of(ctx).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(s.t('contact_address'),
+                    style: Theme.of(ctx).textTheme.labelMedium),
+                SelectableText(
+                  address,
+                  key: const ValueKey('contact-address'),
+                  style: const TextStyle(fontFamily: 'monospace'),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  key: const ValueKey('contact-copy'),
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: Text(s.t('copy_address')),
+                  onPressed: () => copyWithSnack(ctx, address),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );

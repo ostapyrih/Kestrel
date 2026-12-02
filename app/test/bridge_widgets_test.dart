@@ -13,6 +13,7 @@ import 'package:kestrel/screens/chat_screen.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/screens/devices_screen.dart';
 import 'package:kestrel/screens/rooms_screen.dart';
+import 'package:kestrel/screens/profile_screen.dart';
 import 'package:kestrel/screens/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -292,12 +293,14 @@ void main() {
     testWidgets('settings: your address / your public key, no devices', (
       tester,
     ) async {
-      await show(tester, const SettingsScreen(), enabled: false);
+      await show(tester, const ProfileScreen(), enabled: false);
       await tester.pump();
       expect(find.text('Ваша адреса'), findsOneWidget);
       expect(find.text('Ваш публічний ключ'), findsOneWidget);
       expect(find.textContaining('Ідентичність B'), findsNothing);
       expect(find.textContaining('(цей пристрій)'), findsNothing);
+      await show(tester, const BridgeSettingsScreen(), enabled: false);
+      await tester.pump();
       expect(find.byKey(const ValueKey('bridge-switch')), findsOneWidget);
       expect(find.byKey(const ValueKey('bridge-setup')), findsOneWidget);
       expect(find.byKey(const ValueKey('my-devices')), findsNothing);
@@ -337,7 +340,7 @@ void main() {
   group('turning the bridge off asks first', () {
     Future<void> open(WidgetTester tester, {required int queued}) async {
       bridge.queuedUnsent = queued;
-      await show(tester, const SettingsScreen(), enabled: true);
+      await show(tester, const BridgeSettingsScreen(), enabled: true);
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('bridge-switch')));
       await tester.pumpAndSettle();
