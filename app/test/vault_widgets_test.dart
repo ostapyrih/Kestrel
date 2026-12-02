@@ -206,7 +206,7 @@ void main() {
     testWidgets('sync status section', (tester) async {
       await show(
         tester,
-        const SettingsScreen(),
+        const BridgeSettingsScreen(),
         vault: VaultStatus(
           state: VaultState.idle,
           lastSync: DateTime(2026, 11, 25, 12, 30),
@@ -231,7 +231,7 @@ void main() {
     ) async {
       await show(
         tester,
-        const SettingsScreen(),
+        const BridgeSettingsScreen(),
         vault: const VaultStatus(state: VaultState.needsKey),
       );
       await tester.scrollUntilVisible(
