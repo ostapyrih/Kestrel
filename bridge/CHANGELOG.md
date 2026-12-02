@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/ostapyrih/Kestrel/compare/bridge-v0.7.0...bridge-v0.7.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* UI/tray freezes, presence announce flood, sync recovery ([#77](https://github.com/ostapyrih/Kestrel/issues/77)) ([6108f89](https://github.com/ostapyrih/Kestrel/commit/6108f895aa07a560af2e571bc0934dd81826d7a4))
+
 ## [0.7.0](https://github.com/ostapyrih/kestrel/compare/bridge-v0.6.0...bridge-v0.7.0) (2026-11-27)
 
 
