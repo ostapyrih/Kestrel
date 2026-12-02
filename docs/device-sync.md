@@ -89,14 +89,14 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   (restart resumes), ignores answers for positions it has passed, re-asks after 20 s and shows "Syncing history..." on the chat
   list. Request, application, and serving failures are logged and exposed in the sync status; failed client requests retry and keep
   rotating siblings. Batches travel directly when the sibling is online (large ones upgrade to a link/resource), otherwise via the propagation node.
-* **Presence and election** (`GroupAnnouncer`): every 10 s each device sends every sibling a signed presence packet
+* **Presence and election** (`GroupAnnouncer`): every 8 s each device sends every sibling a signed presence packet
   `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep}`) to `kestrel.group.presence`. The same
   body is the `app_data` of the presence destination's announce, and the announcer listens to `Reticulum.announces`: a data packet
   needs a path to the sibling, an announce is flooded by every transport, so presence works before any path exists and each announce
-  creates the path the data needs. The presence destination is announced every 45 s while siblings exist (every 15 s while none has
-  been heard at all), and hearing a sibling announce requests the path to its LXMF (sync) destination immediately instead of waiting
-  for the next periodic announce. A sibling last heard by data packet is out after 35 s; one heard only by announce stays alive for
-  three announce periods (135 s), so a missing path never turns a live sibling into an absent one. `electAnnouncer`: candidates are
+  creates the path the data needs. The presence destination is announced every 15 s while siblings exist (every 8 s while none has
+  been heard at all; both on every transport, LoRa included, see edge case E35), and hearing a sibling announce requests the path to its LXMF (sync) destination immediately instead of waiting
+  for the next periodic announce. A sibling last heard by data packet is out after 25 s; one heard only by announce stays alive for
+  one announce period plus 10 s (25 s), so a missing path never turns a live sibling into an absent one. `electAnnouncer`: candidates are
   the live siblings plus this device; a candidate whose clock is more than 30 s ahead of the group median is excluded (a clock far
   behind is harmless with the timebase); devices with a TCP path precede LoRa-only ones; then the lowest device id. The elected device
   starts announcing at once (immediate announce, after sharing a due ratchet rotation) and the others stagger their promotion by
@@ -120,6 +120,10 @@ forwarding to siblings, a message sent on a sibling, `delete_chat` and `browser`
 cutting off a removed device, no duplicates, change address on one device moving all, backfill to a newly paired device).
 
 ### Known gaps
+
+Known edge cases and risks of the whole device-sync path (presence, election,
+`DeviceSync`, backfill, group runtime, network layer) are listed with priority
+and test coverage in [edge-cases.md](edge-cases.md).
 * The bridge vault is not yet wired as a `SyncTransport` (the interface and `ingest` dedupe exist); the vault keeps uploading the
   old per-device history semantics (`kSyncSemanticsVersion` stays 2: no new vault blob kind).
 * A sibling that is offline during "Change address" receives the `identity` record when it is next reachable (propagation node or
