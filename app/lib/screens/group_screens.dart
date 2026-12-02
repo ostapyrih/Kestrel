@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:kestrel_core/kestrel_core.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -225,15 +226,16 @@ class MyDevicesScreen extends ConsumerWidget {
           ),
           if (g.isGroup)
             ListTile(
-              key: const ValueKey('group-pull-history'),
+              key: const ValueKey('group-sync-now'),
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.sync),
-              title: Text(s.t('sync_group_history')),
+              title: Text(s.t('group_sync_now')),
+              subtitle: Text(s.t('group_sync_now_hint')),
               onTap: () async {
-                await node.pullGroupHistory();
+                await node.catchUp(force: true);
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(s.t('sync_group_history_started'))),
+                    SnackBar(content: Text(s.t('group_sync_now_started'))),
                   );
                 }
               },

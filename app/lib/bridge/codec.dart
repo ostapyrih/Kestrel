@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 
 /// Wire shapes of the Kestrel bridge protocol v2 (docs/bridge-protocol.md).
 ///

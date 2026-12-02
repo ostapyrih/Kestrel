@@ -81,6 +81,9 @@ class Peer:
         self.write_config()
         if not args.stamps:
             RNS.Transport.STAMP_DESTINATIONS = False
+            # RNS 1.6.2 enforces announce and path request stamps; the Dart side of
+            # most tests skips them for speed. Link request stamps stay enforced.
+            RNS.Transport.STAMPS_ENFORCED = False
         if args.dest_cost is not None:
             RNS.Transport.DESTINATION_COST = args.dest_cost
         self.reticulum = RNS.Reticulum(configdir=self.configdir, loglevel=RNS.LOG_WARNING)

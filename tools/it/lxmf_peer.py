@@ -92,6 +92,9 @@ class Peer:
         self.port = args.port or free_port()
         self.write_config()
         RNS.Transport.STAMP_DESTINATIONS = False
+        # RNS 1.6.2 enforces announce and path request stamps; the Dart side of
+        # most tests skips them for speed. Link request stamps stay enforced.
+        RNS.Transport.STAMPS_ENFORCED = False
         self.reticulum = RNS.Reticulum(configdir=self.configdir, loglevel=int(os.environ.get("KESTREL_PY_LOGLEVEL", RNS.LOG_WARNING)))
         self.identity = RNS.Identity()
         self.router = LXMF.LXMRouter(

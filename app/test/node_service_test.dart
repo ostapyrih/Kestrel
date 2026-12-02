@@ -5,7 +5,7 @@ import 'package:kestrel/node/identity_store.dart';
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/memory_interface.dart';

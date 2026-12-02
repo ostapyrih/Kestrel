@@ -114,6 +114,9 @@ class Node:
         with open(os.path.join(self.filesdir, "big.bin"), "wb") as f:
             f.write(big_file)
         RNS.Transport.STAMP_DESTINATIONS = False
+        # RNS 1.6.2 enforces announce and path request stamps; the Dart side of
+        # most tests skips them for speed. Link request stamps stay enforced.
+        RNS.Transport.STAMPS_ENFORCED = False
         self.reticulum = RNS.Reticulum(configdir=self.configdir, loglevel=RNS.LOG_WARNING)
         self.identity = RNS.Identity()
         self.dest = RNS.Destination(self.identity, RNS.Destination.IN, RNS.Destination.SINGLE, "nomadnetwork", "node")

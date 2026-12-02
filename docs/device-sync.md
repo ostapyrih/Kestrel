@@ -4,7 +4,7 @@ Protocol and primitives for several Kestrel devices sharing one main identity (G
 bridge. Design and rationale: `docs/PLAN.md` ("Device group mode without the bridge") and
 `docs/spikes/device-group.md`. This document is versioned by `kDeviceSyncVersion` (currently 1).
 
-## Part 1 - `kestrel_rns` primitives (S1)
+## Part 1 - device group primitives in `packages/kestrel_core` (S1)
 
 All of these live in the pure-Dart core; they change nothing for a single-device install.
 

@@ -5,7 +5,7 @@ import 'package:kestrel/nomadnet/browser_controller.dart';
 import 'package:kestrel/nomadnet/nomad_store.dart';
 import 'package:kestrel/nomadnet/page_cache.dart';
 import 'package:kestrel/storage/database.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/nomad_fakes.dart';

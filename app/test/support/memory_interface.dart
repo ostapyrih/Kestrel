@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 
 /// In-memory [RnsInterface] pair for tests without sockets or Python.
 class MemoryInterface implements RnsInterface {

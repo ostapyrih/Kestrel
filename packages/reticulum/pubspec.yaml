@@ -1,0 +1,28 @@
+name: reticulum
+description: >-
+  Pure-Dart Reticulum (RNS) and LXMF: identities, links, resources, LXMF
+  messaging, propagation nodes, NomadNet and RNode (LoRa), byte-compatible
+  with the Python reference implementation.
+# The version follows the Python RNS release this package implements; our own
+# fixes between RNS releases are build numbers (1.6.2+1, 1.6.2+2, ...).
+version: 1.6.2
+repository: https://github.com/ostapyrih/Kestrel/tree/main/packages/reticulum
+issue_tracker: https://github.com/ostapyrih/Kestrel/issues
+topics:
+  - reticulum
+  - lxmf
+  - mesh
+  - lora
+  - cryptography
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  cryptography: ^2.7.0
+  crypto: ^3.0.3
+  archive: ^4.7.1
+
+dev_dependencies:
+  lints: ^6.1.0
+  test: ^1.25.0

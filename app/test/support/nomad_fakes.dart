@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:kestrel/nomadnet/browser_controller.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 
 class FakeFetch implements NomadFetch {
   FakeFetch(this.path, this.data, this.identify);

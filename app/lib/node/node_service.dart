@@ -2,7 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:kestrel_core/kestrel_core.dart';
+import 'package:reticulum/reticulum.dart';
 
 import '../bridge/bridge_connection.dart';
 import '../bridge/bridge_service.dart';
@@ -126,7 +127,7 @@ class NodeService {
     this.routerConfig = const LxmRouterConfig(),
     this.announceOnConnect = true,
     this.groupSync = true,
-    KestrelStorage? rnsStorage,
+    RnsStorage? rnsStorage,
   }) : _rnsStorage = rnsStorage ?? MemoryStorage() {
     group = GroupService(repo: repo, secrets: secrets);
   }
@@ -145,7 +146,7 @@ class NodeService {
   /// background check: the foreground instance owns the group role, so the
   /// background one stays silent and does not touch G's propagation inbox).
   final bool groupSync;
-  final KestrelStorage _rnsStorage;
+  final RnsStorage _rnsStorage;
 
   /// The device group: keys of G and of this device, device list, key chain.
   late final GroupService group;
@@ -764,22 +765,41 @@ class NodeService {
     return group.removeDevice(id);
   }
 
-  /// Re-requests the group's existing history from a sibling device.
-  Future<void> pullGroupHistory() async {
+  DateTime? _lastCatchUp;
+
+  /// Catches up with the other devices of the group in both directions:
+  /// fresh paths, our device announce and presence, the device and group
+  /// inboxes on the propagation node, and a head exchange with every sibling
+  /// (each side then asks the other for the records it misses). Cheap: no
+  /// history is re-sent. Runs on "Sync now" and when the app returns to the
+  /// foreground (a phone misses everything while suspended, and its socket
+  /// may have died without an offline event). At most every 15 s unless
+  /// [force].
+  Future<void> catchUp({bool force = false}) async {
     await ready;
     final rt = _runtime;
-    if (rt == null) return;
-    // Announce our device key and presence immediately before syncing so all
-    // siblings have a fresh path back when replying.
+    if (rt == null) {
+      unawaited(router.syncInbox());
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastCatchUp;
+    if (!force &&
+        last != null &&
+        now.difference(last) < const Duration(seconds: 15)) {
+      return;
+    }
+    _lastCatchUp = now;
     await rt.announceDevice(immediate: true);
     unawaited(rt.announcer.nudge());
-    // A request to a sibling we have no path to is dropped in transit; ask
-    // for the paths first so the sync starts on a working link.
     await rt.ensureSiblingPaths();
     unawaited(rt.pumpBrowser());
     unawaited(rt.deviceRouter.syncInbox());
+    // only the elected device may fetch the group inbox (the node deletes a
+    // message after the first download)
+    if (rt.isAnnouncer) unawaited(router.syncInbox());
     unawaited(rt.sync.announceHead(ask: true));
-    await rt.backfill.restart();
+    rt.sync.rememberSiblings();
   }
 
   /// Raw 64-byte RNS private key of the main identity G (compatible with

@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'micron_layout.dart';

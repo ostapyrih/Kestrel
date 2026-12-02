@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
+import '../storage/database.dart';
 import '../storage/repo.dart';
 import 'background_service.dart';
 import 'local_notification_sink.dart';
@@ -43,7 +44,10 @@ final notificationPrefsProvider = StreamProvider<NotificationPrefs>((
     yield const NotificationPrefs();
     return;
   }
-  yield* repo.watch(NotificationPrefsStore(repo).load);
+  yield* repo.watch(
+    NotificationPrefsStore(repo).load,
+    on: DbTopics.onlySettings,
+  );
 });
 
 /// "Run in background" (default on).
@@ -55,5 +59,8 @@ final runInBackgroundProvider = StreamProvider<bool>((ref) async* {
     yield true;
     return;
   }
-  yield* repo.watch(NotificationPrefsStore(repo).backgroundOn);
+  yield* repo.watch(
+    NotificationPrefsStore(repo).backgroundOn,
+    on: DbTopics.onlySettings,
+  );
 });

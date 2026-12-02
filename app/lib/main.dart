@@ -4,7 +4,7 @@ import 'dart:ui' show AppExitResponse, AppExitType;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nativeapi/nativeapi.dart' as napi;
 import 'package:path/path.dart' as p;
@@ -177,6 +177,9 @@ Future<void> main() async {
       if (Platform.isIOS) unawaited(scheduleIosInboxCheck());
     },
     onPause: () => unawaited(bridge.vault.flushHistory()),
+    // back from the background (or the tray): fetch what arrived meanwhile
+    // and exchange heads with the other devices
+    onResume: () => unawaited(node.catchUp()),
   );
   if (isDesktop) {
     // exits the platform asks for (Cmd+Q, session end) close the database too

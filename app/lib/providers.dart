@@ -118,7 +118,7 @@ final peersProvider = StreamProvider<List<PeerRow>>((ref) {
 
 final settingProvider = StreamProvider.family<String?, String>((ref, key) {
   final repo = ref.watch(repoProvider);
-  return repo.watch(() => repo.getSetting(key));
+  return repo.watch(() => repo.getSetting(key), on: DbTopics.onlySettings);
 });
 
 /// The name of this device (Settings -> device name, platform default
@@ -130,7 +130,7 @@ final ownDeviceNameProvider = Provider<String>((ref) {
 
 final bridgeEnabledProvider = StreamProvider<bool>((ref) {
   final repo = ref.watch(repoProvider);
-  return repo.watch(repo.bridgeEnabled);
+  return repo.watch(repo.bridgeEnabled, on: DbTopics.onlySettings);
 });
 
 /// The single source of truth for the UI: true when the bridge mode is on.

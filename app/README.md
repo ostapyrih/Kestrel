@@ -6,7 +6,7 @@ data model that is ready for the bridge (Phase 4).
 * `lib/storage` - SQLite schema per `docs/PLAN.md` section 4 with a migrations list. Switching
   `settings.bridge_enabled` never deletes chats or messages (tested, and no delete path exists).
 * `lib/node` - `NodeService`: Reticulum over `TcpClientInterface` (default `rns.ostapyrih.com:4242`,
-  editable in settings), the `LxmRouter` from `packages/kestrel_rns`, every state transition written
+  editable in settings), the `LxmRouter` from `packages/reticulum`, every state transition written
   to `messages` + `delivery_log`. Identity B's private key lives only in the platform keystore.
 * `lib/screens` - chats list (account chips, identity badges, connection indicator), chat detail
   (sender / route / transport / status per message, details sheet with timeline), new chat,

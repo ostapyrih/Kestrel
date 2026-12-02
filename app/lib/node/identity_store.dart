@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:kestrel_rns/kestrel_rns.dart';
+import 'package:reticulum/reticulum.dart';
 
 /// Where secrets live. The production implementation is the platform keystore
 /// (`flutter_secure_storage`); tests use [MemorySecretStore].

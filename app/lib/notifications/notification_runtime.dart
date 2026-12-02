@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+import '../storage/database.dart';
 import '../storage/repo.dart';
 import 'notification_coordinator.dart';
 import 'notification_models.dart';
@@ -93,7 +94,7 @@ class NotificationRuntime {
             .listen((u) => unawaited(coordinator.onUnread(u))),
       )
       ..add(
-        repo.watch(store.load).listen((p) async {
+        repo.watch(store.load, on: DbTopics.onlySettings).listen((p) async {
           final keys = <int, String>{};
           for (final c in await repo.chats()) {
             keys[c.id] = muteKey(c.accountIdentity, c.peerHash);

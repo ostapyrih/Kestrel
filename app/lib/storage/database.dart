@@ -439,19 +439,102 @@ abstract final class SettingKeys {
 const defaultServerHost = 'rns.ostapyrih.com';
 const defaultServerPort = 4242;
 
+/// Change topics for [AppDatabase.notify] and [AppDatabase.watch].
+abstract final class DbTopics {
+  /// The `settings` table.
+  static const settings = 'settings';
+
+  /// NomadNet nodes, bookmarks, history and page cache.
+  static const nomad = 'nomad';
+
+  static const Set<String> onlySettings = {settings};
+  static const Set<String> onlyNomad = {nomad};
+}
+
 /// The app database: opens, migrates and notifies listeners about changes.
 class AppDatabase {
   AppDatabase._(this.db);
 
   final Database db;
-  final _changes = StreamController<void>.broadcast();
+  final _changes = StreamController<Set<String>?>.broadcast();
 
-  /// Emits after every write through [Repo]-level helpers ([notify]).
-  Stream<void> get changes => _changes.stream;
+  /// Emits after every write through [Repo]-level helpers ([notify]): the
+  /// topics written, or null for "anything may have changed".
+  Stream<Set<String>?> get changes => _changes.stream;
 
-  void notify() {
-    if (!_changes.isClosed) _changes.add(null);
+  /// Announces a write. [topics] narrows it (see [DbTopics]) so watchers of
+  /// other data stay idle; without it every watcher re-runs.
+  void notify([Set<String>? topics]) {
+    if (!_changes.isClosed) _changes.add(topics);
   }
+
+  /// Emits [query] now and again after database changes. Changes are
+  /// coalesced: a burst of writes (sync, backfill, announces) runs the query
+  /// once after [watchCoalesce], and a change that arrives while the query
+  /// runs schedules exactly one more run instead of queueing one per write.
+  /// With [on], only changes to those topics (or unscoped ones) count. An
+  /// unchanged scalar result (int, String, bool, null) is not re-emitted.
+  Stream<T> watch<T>(Future<T> Function() query, {Set<String>? on}) {
+    late final StreamController<T> c;
+    StreamSubscription<Set<String>?>? sub;
+    Timer? timer;
+    var running = false;
+    var dirty = false;
+    var hasLast = false;
+    T? last;
+
+    Future<void> run() async {
+      if (running) {
+        dirty = true;
+        return;
+      }
+      running = true;
+      try {
+        do {
+          dirty = false;
+          final v = await query();
+          if (c.isClosed) return;
+          final scalar = v == null || v is num || v is String || v is bool;
+          if (scalar && hasLast && v == last) continue;
+          hasLast = true;
+          last = v;
+          c.add(v);
+        } while (dirty && !c.isClosed);
+      } on Object catch (e, st) {
+        if (!c.isClosed) c.addError(e, st);
+      } finally {
+        running = false;
+      }
+    }
+
+    c = StreamController<T>(
+      onListen: () {
+        sub = changes.listen((topics) {
+          if (on != null && topics != null && !topics.any(on.contains)) {
+            return;
+          }
+          if (running) {
+            dirty = true;
+            return;
+          }
+          timer ??= Timer(watchCoalesce, () {
+            timer = null;
+            unawaited(run());
+          });
+        });
+        unawaited(run());
+      },
+      onCancel: () async {
+        timer?.cancel();
+        await sub?.cancel();
+        await c.close();
+      },
+    );
+    return c.stream;
+  }
+
+  /// How long [watch] waits to coalesce a burst of database changes.
+  static Duration watchCoalesce = const Duration(milliseconds: 120);
 
   /// Opens (and migrates) the database at [path] with [factory]; use
   /// `inMemoryDatabasePath` for tests.
