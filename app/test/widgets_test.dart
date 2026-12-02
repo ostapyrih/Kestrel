@@ -10,6 +10,7 @@ import 'package:kestrel/screens/bridge_setup_screen.dart';
 import 'package:kestrel/screens/chat_screen.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/screens/new_chat_screen.dart';
+import 'package:kestrel/screens/profile_screen.dart';
 import 'package:kestrel/screens/settings_screen.dart';
 import 'package:kestrel/screens/widgets.dart';
 import 'package:kestrel/storage/repo.dart';
@@ -325,8 +326,25 @@ void main() {
   });
 
   group('settings', () {
-    testWidgets('shows a platform default device name', (tester) async {
+    testWidgets('the settings hub lists each area', (tester) async {
       await show(tester, const SettingsScreen());
+      await tester.pump();
+      for (final k in [
+        'settings-profile',
+        'group-devices',
+        'settings-network',
+        'settings-notifications',
+        'settings-bridge',
+      ]) {
+        expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+      }
+      await tester.tap(find.byKey(const ValueKey('settings-network')));
+      await tester.pumpAndSettle();
+      expect(find.byType(NetworkSettingsScreen), findsOneWidget);
+    });
+
+    testWidgets('shows a platform default device name', (tester) async {
+      await show(tester, const Scaffold(body: DeviceNameField()));
       await tester.pump();
       final f = tester.widget<TextField>(
         find.byKey(const ValueKey('device-name')),
@@ -338,7 +356,7 @@ void main() {
     testWidgets('shows address, public key, QR and server defaults', (
       tester,
     ) async {
-      await show(tester, const SettingsScreen());
+      await show(tester, const ProfileScreen());
       await tester.pump();
       expect(find.byKey(const ValueKey('lxmf-address')), findsOneWidget);
       expect(find.text(fakeAddress), findsOneWidget);
@@ -349,6 +367,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.byType(QrImageView), findsOneWidget);
+      await show(tester, const NetworkSettingsScreen());
+      await tester.pump();
       final host = tester.widget<TextField>(
         find.byKey(const ValueKey('server-host')),
       );
@@ -363,7 +383,7 @@ void main() {
       tester,
     ) async {
       final node = FakeNode();
-      await show(tester, const SettingsScreen(), node: node);
+      await show(tester, const ProfileScreen(), node: node);
       await tester.enterText(
         find.byKey(const ValueKey('display-name')),
         'Мій вузол',
@@ -371,6 +391,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('save-name')));
       await tester.pump();
       expect(node.names, ['Мій вузол']);
+
+      await show(tester, const NetworkSettingsScreen(), node: node);
+      await tester.pump();
 
       await tester.enterText(
         find.byKey(const ValueKey('server-host')),
@@ -387,7 +410,7 @@ void main() {
       tester,
     ) async {
       final bridge = FakeBridge();
-      await show(tester, const SettingsScreen(), bridge: bridge);
+      await show(tester, const BridgeSettingsScreen(), bridge: bridge);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('bridge-switch')),
         200,
@@ -444,7 +467,11 @@ void main() {
       tester,
     ) async {
       final bridge = FakeBridge();
-      await show(tester, const SettingsScreen(), bridge: bridge);
+      await show(
+        tester,
+        const Scaffold(body: DeviceNameField()),
+        bridge: bridge,
+      );
       await tester.pump();
       await tester.enterText(
         find.byKey(const ValueKey('device-name')),
@@ -461,7 +488,7 @@ void main() {
       final bridge = FakeBridge();
       await show(
         tester,
-        const SettingsScreen(),
+        const BridgeSettingsScreen(),
         bridge: bridge,
         bridgeConfigured: true,
         bridgeEnabled: false,
@@ -501,10 +528,40 @@ void main() {
         null,
       ),
     );
-    await show(tester, const SettingsScreen());
+    await show(tester, const ProfileScreen());
     await tester.pump();
     await tester.tap(find.byIcon(Icons.copy).first);
     await tester.pump();
     expect(copied, fakeAddress);
+  });
+
+  testWidgets('chat title shows the contact address, copyable', (tester) async {
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await show(tester, const ChatScreen(chatId: 1));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('chat-title')));
+    await tester.pumpAndSettle();
+    final addr = tester.widget<SelectableText>(
+      find.byKey(const ValueKey('contact-address')),
+    );
+    expect(addr.data, hasLength(32));
+    await tester.tap(find.byKey(const ValueKey('contact-copy')));
+    await tester.pump();
+    expect(copied, addr.data);
   });
 }

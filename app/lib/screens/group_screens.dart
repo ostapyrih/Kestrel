@@ -1,20 +1,18 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kestrel_core/kestrel_core.dart';
-import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../group/group_runtime.dart';
 import '../l10n/strings.dart';
-import '../node/node_service.dart';
 import '../providers.dart';
 import '../storage/repo.dart' show shortHash;
 import 'bridge_setup_screen.dart';
+import 'profile_screen.dart';
+import 'settings_screen.dart' show DeviceNameField;
 
 /// Progress of the history backfill on a freshly paired device (null while
 /// no backfill runs). Polled: the runtime starts and stops with the router.
@@ -97,6 +95,8 @@ class MyDevicesScreen extends ConsumerWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Text(s.t('group_devices_hint')),
+          const SizedBox(height: 16),
+          const DeviceNameField(),
           Consumer(
             builder: (context, ref, _) {
               final bf = ref.watch(historyBackfillProvider).value;
@@ -215,15 +215,6 @@ class MyDevicesScreen extends ConsumerWidget {
               MaterialPageRoute<void>(builder: (_) => const JoinGroupScreen()),
             ),
           ),
-          ListTile(
-            key: const ValueKey('group-address'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.alternate_email),
-            title: Text(s.t('my_address')),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const MyAddressScreen()),
-            ),
-          ),
           if (g.isGroup)
             ListTile(
               key: const ValueKey('group-sync-now'),
@@ -309,7 +300,7 @@ class MyDevicesScreen extends ConsumerWidget {
     if (!context.mounted) return;
     // the honest limit: the removed device still holds the address key
     await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const MyAddressScreen()));
+        .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
   }
 }
 
@@ -559,207 +550,3 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
 }
 
 /// "My address": the group identity, the one synced name, "Change address".
-class MyAddressScreen extends ConsumerStatefulWidget {
-  const MyAddressScreen({super.key});
-
-  @override
-  ConsumerState<MyAddressScreen> createState() => _AddressState();
-}
-
-class _AddressState extends ConsumerState<MyAddressScreen> {
-  late final TextEditingController _name;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _name = TextEditingController(
-      text: ref.read(nodeProvider).group.displayName,
-    );
-  }
-
-  Future<void> _change() async {
-    final s = Strings.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.t('change_address')),
-        content: Text(s.t('change_address_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(s.t('cancel')),
-          ),
-          FilledButton(
-            key: const ValueKey('change-address-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s.t('change_address')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      final n = await ref.read(nodeProvider).changeAddress();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.t('change_address_done', {'n': '$n'}))),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _exportKey() async {
-    final s = Strings.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        icon: const Icon(Icons.warning_amber_rounded),
-        title: Text(s.t('export_identity_warn_title')),
-        content: Text(s.t('export_identity_warn_body')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
-          ),
-          FilledButton(
-            key: const ValueKey('export-identity-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s.t('export_identity_warn_ok')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    final node = ref.read(nodeProvider);
-    final bytes = node.exportGroupKeyBytes();
-    final saved = await FilePicker.saveFile(
-      fileName: 'kestrel-${shortHash(node.addressHex)}.rns',
-      bytes: bytes,
-    );
-    if (saved != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(s.t('export_identity_done'))),
-      );
-    }
-  }
-
-  Future<void> _importKey() async {
-    final s = Strings.of(context);
-    final picked = await FilePicker.pickFiles();
-    if (picked.isEmpty) return;
-    final f = picked.first;
-    final raw = f.path != null ? await File(f.path!).readAsBytes() : null;
-    if (raw == null) return;
-    final Identity imported;
-    try {
-      imported = await NodeService.parseImportedKey(raw);
-    } on Object {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.t('import_identity_invalid'))),
-        );
-      }
-      return;
-    }
-    if (!mounted) return;
-    final newAddr = toHex(LXMessage.deliveryHash(imported));
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.t('import_identity_title')),
-        content: Text(s.t('import_identity_body', {'address': newAddr})),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(s.t('cancel')),
-          ),
-          FilledButton(
-            key: const ValueKey('import-identity-confirm'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(s.t('import_identity')),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    setState(() => _busy = true);
-    try {
-      await ref.read(nodeProvider).importGroupIdentity(imported);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(s.t('import_identity_done', {'address': shortHash(newAddr)}))),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Strings.of(context);
-    ref.watch(groupChangesProvider);
-    final node = ref.watch(nodeProvider);
-    final address = node.isRunning ? node.addressHex : '';
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('my_address'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(s.t('my_address_hint')),
-          const SizedBox(height: 12),
-          SelectableText(
-            address,
-            key: const ValueKey('group-address-text'),
-            style: const TextStyle(fontFamily: 'monospace'),
-          ),
-          TextButton(
-            onPressed: () => Clipboard.setData(ClipboardData(text: address)),
-            child: Text(s.t('copy')),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('group-name'),
-            controller: _name,
-            decoration: InputDecoration(
-              labelText: s.t('group_name'),
-              border: const OutlineInputBorder(),
-            ),
-            onSubmitted: (v) => node.setDisplayName(v),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => node.setDisplayName(_name.text),
-              child: Text(s.t('apply')),
-            ),
-          ),
-          const Divider(height: 32),
-          OutlinedButton.icon(
-            key: const ValueKey('export-identity'),
-            onPressed: _busy ? null : _exportKey,
-            icon: const Icon(Icons.upload_file),
-            label: Text(s.t('export_identity')),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const ValueKey('import-identity'),
-            onPressed: _busy ? null : _importKey,
-            icon: const Icon(Icons.download),
-            label: Text(s.t('import_identity')),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.tonal(
-            key: const ValueKey('change-address'),
-            onPressed: _busy ? null : _change,
-            child: Text(s.t('change_address')),
-          ),
-        ],
-      ),
-    );
-  }
-}

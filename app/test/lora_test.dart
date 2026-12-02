@@ -558,7 +558,7 @@ void main() {
           ...fixtureOverrides(conn: NodeConnection.online, node: FakeNode()),
           loraControllerProvider.overrideWithValue(FakeLora()),
         ],
-        child: const KestrelApp(home: SettingsScreen()),
+        child: const KestrelApp(home: NetworkSettingsScreen()),
       ),
     );
     await tester.pump();
