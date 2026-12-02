@@ -206,6 +206,8 @@ class RNodeStatus {
     this.channelLoadLong,
     this.noiseFloor,
     this.batteryPercent,
+    this.batteryState,
+    this.batteryDrainPerHour,
     this.temperature,
     this.txBytes = 0,
     this.rxBytes = 0,
@@ -244,6 +246,14 @@ class RNodeStatus {
   final double? channelLoadLong;
   final int? noiseFloor;
   final int? batteryPercent;
+
+  /// `discharging`, `charging` or `charged` (CMD_STAT_BAT byte 0), null when
+  /// the board does not report it.
+  final String? batteryState;
+
+  /// Measured discharge rate, % per hour, once the level has dropped while
+  /// discharging (the firmware reports no voltage or current).
+  final double? batteryDrainPerHour;
   final int? temperature;
   final int txBytes;
   final int rxBytes;
@@ -274,6 +284,8 @@ class RNodeStatus {
     Object? channelLoadLong = _keep,
     Object? noiseFloor = _keep,
     Object? batteryPercent = _keep,
+    Object? batteryState = _keep,
+    Object? batteryDrainPerHour = _keep,
     Object? temperature = _keep,
     int? txBytes,
     int? rxBytes,
@@ -303,6 +315,9 @@ class RNodeStatus {
       channelLoadLong: pick<double>(channelLoadLong, this.channelLoadLong),
       noiseFloor: pick<int>(noiseFloor, this.noiseFloor),
       batteryPercent: pick<int>(batteryPercent, this.batteryPercent),
+      batteryState: pick<String>(batteryState, this.batteryState),
+      batteryDrainPerHour:
+          pick<double>(batteryDrainPerHour, this.batteryDrainPerHour),
       temperature: pick<int>(temperature, this.temperature),
       txBytes: txBytes ?? this.txBytes,
       rxBytes: rxBytes ?? this.rxBytes,
@@ -770,7 +785,7 @@ class RNodeInterface implements RnsInterface {
       case Kiss.cmdStatPhyprm when d.length >= 12:
         _preambleSymbols = u16(4);
       case Kiss.cmdStatBat when d.length >= 2:
-        _setStatus(_status.copyWith(batteryPercent: d[1].clamp(0, 100)));
+        _onBattery(d[0], d[1].clamp(0, 100));
       case Kiss.cmdStatTemp when d.isNotEmpty:
         final t = d[0] - 120;
         _setStatus(
@@ -796,6 +811,43 @@ class RNodeInterface implements RnsInterface {
       case Kiss.cmdError when d.isNotEmpty:
         _onError(d[0]);
     }
+  }
+
+  // discharge tracking: level and time when discharging started
+  int? _drainFromPercent;
+  DateTime? _drainFromAt;
+
+  void _onBattery(int state, int percent) {
+    final st = switch (state) {
+      0x01 => 'discharging',
+      0x02 => 'charging',
+      0x03 => 'charged',
+      _ => null,
+    };
+    double? drain = _status.batteryDrainPerHour;
+    if (st == 'discharging') {
+      final now = DateTime.now();
+      if (_drainFromPercent == null || percent > _drainFromPercent!) {
+        _drainFromPercent = percent;
+        _drainFromAt = now;
+      } else {
+        final dropped = _drainFromPercent! - percent;
+        final hours = now.difference(_drainFromAt!).inSeconds / 3600;
+        // at least 2 % and 10 min, so one noisy reading is not a rate
+        if (dropped >= 2 && hours >= 1 / 6) drain = dropped / hours;
+      }
+    } else {
+      _drainFromPercent = null;
+      _drainFromAt = null;
+      drain = null;
+    }
+    _setStatus(
+      _status.copyWith(
+        batteryPercent: percent,
+        batteryState: st,
+        batteryDrainPerHour: drain,
+      ),
+    );
   }
 
   void _onFirmware(int maj, int min) {

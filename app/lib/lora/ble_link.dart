@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:kestrel_rns/kestrel_rns.dart';
 
@@ -22,6 +23,7 @@ Stream<List<LoraDevice>> scanBleRNodes({
     yield const [];
     return;
   }
+  await waitForBluetooth();
   await FlutterBluePlus.startScan(withServices: [nusService], timeout: timeout);
   try {
     await for (final results in FlutterBluePlus.scanResults) {
@@ -61,7 +63,22 @@ class BleRNodeLink implements RNodeLink {
   StreamSubscription<BluetoothConnectionState>? _stateSub;
 
   static Future<RNodeLink> open(String remoteId, String name) async {
-    final device = BluetoothDevice.fromId(remoteId);
+    try {
+      return await _open(remoteId);
+    } on FlutterBluePlusException catch (e) {
+      // its toString hides the useful part behind "code: null | null"
+      throw StateError(describeBleError(e.function, e.code, e.description));
+    } on PlatformException catch (e) {
+      throw StateError(describeBleError(e.code, null, e.message));
+    }
+  }
+
+  static Future<RNodeLink> _open(String remoteId) async {
+    // iOS reports "unknown" right after launch: connecting then fails as if
+    // Bluetooth were off.
+    await waitForBluetooth();
+    var device = BluetoothDevice.fromId(remoteId);
+    if (Platform.isIOS) device = await _rediscover(device);
     await device.connect(timeout: const Duration(seconds: 15), mtu: 247);
     try {
       if (Platform.isAndroid) {
@@ -86,11 +103,58 @@ class BleRNodeLink implements RNodeLink {
       link._stateSub = device.connectionState.listen((s) {
         if (s == BluetoothConnectionState.disconnected) link._finish();
       });
-      await tx.setNotifyValue(true);
+      await _enableNotify(tx);
       return link;
     } on Object {
       await device.disconnect();
       rethrow;
+    }
+  }
+
+  /// The RNode's UART is encrypted: the first access makes iOS show the PIN
+  /// dialog and fails while the user types it. Retry for up to a minute.
+  static Future<void> _enableNotify(BluetoothCharacteristic tx) async {
+    Object? last;
+    for (var i = 0; i < 12; i++) {
+      try {
+        await tx.setNotifyValue(true);
+        return;
+      } on Object catch (e) {
+        last = e;
+        if (tx.device.isDisconnected) break;
+        await Future<void>.delayed(const Duration(seconds: 5));
+      }
+    }
+    throw last ?? StateError('could not subscribe to the RNode');
+  }
+
+  /// iOS only connects to peripherals it has seen in this app session; after
+  /// a restart the saved id must be found by a short scan first.
+  static Future<BluetoothDevice> _rediscover(BluetoothDevice device) async {
+    if (device.isConnected) return device;
+    final id = device.remoteId.str;
+    final found = Completer<BluetoothDevice>();
+    final sub = FlutterBluePlus.scanResults.listen((results) {
+      for (final r in results) {
+        if (r.device.remoteId.str == id && !found.isCompleted) {
+          found.complete(r.device);
+        }
+      }
+    });
+    try {
+      await FlutterBluePlus.startScan(
+        withRemoteIds: [id],
+        timeout: const Duration(seconds: 8),
+      );
+      return await found.future.timeout(
+        const Duration(seconds: 9),
+        onTimeout: () => throw StateError(
+          'RNode not found nearby: is it on and in range?',
+        ),
+      );
+    } finally {
+      await sub.cancel();
+      await FlutterBluePlus.stopScan();
     }
   }
 
@@ -132,4 +196,30 @@ class BleRNodeLink implements RNodeLink {
     }
     _finish();
   }
+}
+
+/// Waits until the Bluetooth adapter is on (iOS starts in "unknown").
+Future<void> waitForBluetooth() async {
+  final state = await FlutterBluePlus.adapterState
+      .where((s) => s != BluetoothAdapterState.unknown)
+      .first
+      .timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => BluetoothAdapterState.unknown,
+      );
+  if (state == BluetoothAdapterState.on) return;
+  throw StateError(switch (state) {
+    BluetoothAdapterState.unauthorized =>
+      'Bluetooth access is not allowed for Kestrel (Settings > Kestrel)',
+    BluetoothAdapterState.unavailable => 'Bluetooth is not available',
+    _ => 'Bluetooth is off',
+  });
+}
+
+/// A readable BLE error ("connect: Peripheral not found (code 3)").
+String describeBleError(String function, int? code, String? description) {
+  final what = (description == null || description.isEmpty)
+      ? 'failed'
+      : description;
+  return 'BLE $function: $what${code == null ? '' : ' (code $code)'}';
 }

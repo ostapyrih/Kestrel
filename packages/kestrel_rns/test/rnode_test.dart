@@ -337,6 +337,20 @@ void main() {
       expect(emu.opens, 2);
     });
 
+    test('battery level and charge state are reported', () async {
+      emu = EmulatedRNode();
+      i = _iface(emu);
+      await i.start();
+      await _until(() => i.online);
+      emu.emit(Kiss.cmdStatBat, [0x02, 87]);
+      await _until(() => i.status.batteryPercent == 87);
+      expect(i.status.batteryState, 'charging');
+      expect(i.status.batteryDrainPerHour, isNull);
+      emu.emit(Kiss.cmdStatBat, [0x01, 86]);
+      await _until(() => i.status.batteryState == 'discharging');
+      expect(i.status.batteryPercent, 86);
+    });
+
     test('reconnects after the device is unplugged', () async {
       emu = EmulatedRNode();
       i = _iface(emu);
