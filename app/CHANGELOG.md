@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.6](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.5...app-v0.16.6) (2026-12-02)
+
+
+### Bug Fixes
+
+* UI/tray freezes, presence announce flood, sync recovery ([#77](https://github.com/ostapyrih/Kestrel/issues/77)) ([6108f89](https://github.com/ostapyrih/Kestrel/commit/6108f895aa07a560af2e571bc0934dd81826d7a4))
+
+
+### Documentation
+
+* audit device sync docs, add edge-cases inventory, update phase status ([#75](https://github.com/ostapyrih/Kestrel/issues/75)) ([144b029](https://github.com/ostapyrih/Kestrel/commit/144b029336bdc04accef2fcc2bba04393e06b9e8))
+
 ## [0.16.5](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.4...app-v0.16.5) (2026-12-02)
 
 
