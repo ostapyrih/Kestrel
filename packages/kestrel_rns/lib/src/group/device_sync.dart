@@ -515,6 +515,8 @@ class DeviceSync {
         content: '',
         fields: {syncFieldType: syncTypeAck, syncFieldData: packb({'seq': seq})},
         method: LxmfMethod.opportunistic,
+        // control message: worthless later, never via the propagation node
+        fallback: false,
       );
     } on Object {
       // best effort; head check also reconciles
@@ -558,6 +560,8 @@ class DeviceSync {
           syncFieldData: packb({'from': fromSeq, 'to': toSeq}),
         },
         method: LxmfMethod.opportunistic,
+        // control message: worthless later, never via the propagation node
+        fallback: false,
       );
     } on Object {
       // retried on next head or out-of-order record
@@ -615,6 +619,8 @@ class DeviceSync {
           content: '',
           fields: {syncFieldType: syncTypeHead, syncFieldData: payload},
           method: LxmfMethod.opportunistic,
+        // control message: worthless later, never via the propagation node
+        fallback: false,
         );
       } on Object {
         // best effort

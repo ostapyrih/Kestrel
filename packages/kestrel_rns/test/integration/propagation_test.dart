@@ -382,6 +382,33 @@ void main() {
     expect(o.method, isNot(LxmfMethod.propagated));
   });
 
+  test('a message sent with fallback: false never goes via the node',
+      () async {
+    await start(
+      withClient: false,
+      config: const LxmRouterConfig(
+        processInterval: Duration(milliseconds: 200),
+        deliveryRetryWait: Duration(seconds: 1),
+        pathRequestWait: Duration(seconds: 1),
+        maxDeliveryAttempts: 2,
+        fallbackToPropagation: true,
+        autoSync: false,
+        propagationSyncInterval: null,
+      ),
+    );
+    final idB = await Identity.generate();
+    final destB = LXMessage.deliveryHash(idB);
+    dart.rememberDestination(idB.publicKey, 'lxmf', const ['delivery']);
+    final o = await router.send(
+      destinationHash: destB,
+      content: 'control',
+      fallback: false,
+    );
+    await o.done.timeout(const Duration(seconds: 60));
+    expect(o.state, LxmState.failed);
+    expect(o.method, isNot(LxmfMethod.propagated));
+  });
+
   test('pinned node wins over automatic selection', () async {
     await start(withClient: false);
     final other = Uint8List.fromList(List.filled(16, 7));
