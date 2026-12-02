@@ -250,70 +250,13 @@ class Repo {
     );
   }
 
-  /// Runs [query] now and again after every database change.
-  /// Emits [query] now and again after database changes. Changes are
-  /// coalesced: a burst of writes (sync, backfill, settings) runs the query
-  /// once after [watchCoalesce], and a change that arrives while the query
-  /// runs schedules exactly one more run instead of queueing one per write.
-  /// An unchanged scalar result (int, String, bool, null) is not re-emitted.
-  Stream<T> watch<T>(Future<T> Function() query) {
-    late final StreamController<T> c;
-    StreamSubscription<void>? sub;
-    Timer? timer;
-    var running = false;
-    var dirty = false;
-    var hasLast = false;
-    T? last;
-
-    Future<void> run() async {
-      if (running) {
-        dirty = true;
-        return;
-      }
-      running = true;
-      try {
-        do {
-          dirty = false;
-          final v = await query();
-          if (c.isClosed) return;
-          final scalar = v == null || v is num || v is String || v is bool;
-          if (scalar && hasLast && v == last) continue;
-          hasLast = true;
-          last = v;
-          c.add(v);
-        } while (dirty && !c.isClosed);
-      } on Object catch (e, st) {
-        if (!c.isClosed) c.addError(e, st);
-      } finally {
-        running = false;
-      }
-    }
-
-    c = StreamController<T>(
-      onListen: () {
-        sub = adb.changes.listen((_) {
-          if (running) {
-            dirty = true;
-            return;
-          }
-          timer ??= Timer(watchCoalesce, () {
-            timer = null;
-            unawaited(run());
-          });
-        });
-        unawaited(run());
-      },
-      onCancel: () async {
-        timer?.cancel();
-        await sub?.cancel();
-        await c.close();
-      },
-    );
-    return c.stream;
-  }
+  /// See [AppDatabase.watch].
+  Stream<T> watch<T>(Future<T> Function() query, {Set<String>? on}) =>
+      adb.watch(query, on: on);
 
   /// How long [watch] waits to coalesce a burst of database changes.
-  static Duration watchCoalesce = const Duration(milliseconds: 120);
+  static Duration get watchCoalesce => AppDatabase.watchCoalesce;
+  static set watchCoalesce(Duration d) => AppDatabase.watchCoalesce = d;
 
   // ----------------------------------------------------------------- settings
 
@@ -334,7 +277,7 @@ class Repo {
       'key': key,
       'value': value,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
-    adb.notify();
+    adb.notify(DbTopics.onlySettings);
   }
 
   Future<bool> bridgeEnabled() async =>

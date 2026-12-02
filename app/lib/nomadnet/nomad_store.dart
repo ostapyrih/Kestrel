@@ -78,13 +78,10 @@ class NomadStore implements PageCacheStore {
   final AppDatabase adb;
   Database get _db => adb.db;
 
-  /// Runs [query] now and after every database change.
-  Stream<T> watch<T>(Future<T> Function() query) async* {
-    yield await query();
-    await for (final _ in adb.changes) {
-      yield await query();
-    }
-  }
+  /// Runs [query] now and after NomadNet data changes (coalesced, see
+  /// [AppDatabase.watch]).
+  Stream<T> watch<T>(Future<T> Function() query) =>
+      adb.watch(query, on: DbTopics.onlyNomad);
 
   // -------------------------------------------------------------------- nodes
 
@@ -108,7 +105,7 @@ class NomadStore implements PageCacheStore {
       'announced = 1',
       [hash, name, hops, now, now],
     );
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   /// Makes sure a row exists for a node visited by address.
@@ -119,7 +116,7 @@ class NomadStore implements PageCacheStore {
       'first_seen': now,
       'last_seen': now,
     }, conflictAlgorithm: ConflictAlgorithm.ignore);
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   Future<NomadNodeRow?> node(String hash) async {
@@ -178,7 +175,7 @@ class NomadStore implements PageCacheStore {
             v ? BrowserOps.favPut(hash, name, ts) : BrowserOps.favDel(hash, ts),
       );
     });
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   Future<void> setIdentify(String hash, bool v) async {
@@ -196,7 +193,7 @@ class NomadStore implements PageCacheStore {
         (ts) => BrowserOps.settingPut(hash, 'identify', v, ts),
       );
     });
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   /// Saves the page zoom and "wrap long lines" of a node.
@@ -237,7 +234,7 @@ class NomadStore implements PageCacheStore {
         );
       }
     });
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   /// Removes the node row. Its favourite flag and settings go back to the
@@ -277,7 +274,7 @@ class NomadStore implements PageCacheStore {
       }
       await t.delete('nomad_nodes', where: 'hash = ?', whereArgs: [hash]);
     });
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   // ---------------------------------------------------------------- bookmarks
@@ -297,7 +294,7 @@ class NomadStore implements PageCacheStore {
         nowMs: nowMs,
       );
     });
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   Future<void> removeBookmark(String url) async {
@@ -309,7 +306,7 @@ class NomadStore implements PageCacheStore {
         (ts) => BrowserOps.bookmarkDel(url, ts),
       );
     });
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   Future<bool> isBookmarked(String url) async =>
@@ -362,7 +359,7 @@ class NomadStore implements PageCacheStore {
       });
       await BrowserSyncStore.prune(_db);
     }
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   Future<List<NomadHistoryEntry>> history({int limit = 200}) async {
@@ -387,7 +384,7 @@ class NomadStore implements PageCacheStore {
       await t.delete('nomad_history');
       await BrowserSyncStore.markHistoryCleared(t);
     });
-    adb.notify();
+    adb.notify(DbTopics.onlyNomad);
   }
 
   // -------------------------------------------------------------- page cache
