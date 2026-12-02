@@ -184,13 +184,20 @@ class AppBackfillSink implements BackfillSink {
         }
       case BackfillPhase.messages:
         var changed = false;
-        for (final m in items) {
-          if (m is Map) {
-            if (await repo.applySyncedMessage(m, history: true, notify: false)) {
-              changed = true;
+        await repo.adb.db.transaction((txn) async {
+          for (final m in items) {
+            if (m is Map) {
+              if (await repo.applySyncedMessage(
+                m,
+                history: true,
+                notify: false,
+                db: txn,
+              )) {
+                changed = true;
+              }
             }
           }
-        }
+        });
         if (changed) repo.adb.notify();
       case BackfillPhase.read:
         for (final m in items) {

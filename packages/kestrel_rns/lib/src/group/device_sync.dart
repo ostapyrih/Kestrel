@@ -554,7 +554,21 @@ class DeviceSync {
     if (lowest <= seen + 1) return;
     final d = state.devices[dev];
     if (d == null || d.removed) return;
-    _gapAttempts[dev] = (_gapAttempts[dev] ?? 0) + 1;
+    if (!rns.interfaces.any((i) => i.online)) {
+      _scheduleGap(dev);
+      return;
+    }
+    final attempts = (_gapAttempts[dev] ?? 0) + 1;
+    if (attempts > 5) {
+      // Missing seq(s) could not be recovered (e.g. pruned by sender): unblock
+      // newer queued records so real-time sync does not stall forever.
+      await store.setSeen(dev, lowest - 1);
+      _gapAttempts.remove(dev);
+      final next = pend.remove(lowest);
+      if (next != null) await _applySequenced(next);
+      return;
+    }
+    _gapAttempts[dev] = attempts;
     await _sendGapRequest(d, seen + 1, lowest - 1);
     _scheduleGap(dev);
   }

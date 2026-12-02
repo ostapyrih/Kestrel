@@ -751,8 +751,8 @@ class Repo {
 
   // ----------------------------------------------------------------- accounts
 
-  Future<int> accountId(String identity) async {
-    final r = await _db.query(
+  Future<int> accountId(String identity, {DatabaseExecutor? db}) async {
+    final r = await (db ?? _db).query(
       'accounts',
       columns: ['id'],
       where: 'identity = ?',
@@ -821,9 +821,12 @@ FROM chats c JOIN accounts a ON a.id = c.account_id''';
     String identity,
     String peerHash, {
     String? title,
+    DatabaseExecutor? db,
+    bool notify = true,
   }) async {
-    final acc = await accountId(identity);
-    final ex = await _db.query(
+    final exec = db ?? _db;
+    final acc = await accountId(identity, db: exec);
+    final ex = await exec.query(
       'chats',
       where: "account_id = ? AND kind = 'lxmf' AND peer_hash = ?",
       whereArgs: [acc, peerHash],
@@ -833,23 +836,23 @@ FROM chats c JOIN accounts a ON a.id = c.account_id''';
       if (title != null &&
           title.isNotEmpty &&
           (ex.first['title'] as String?)?.isNotEmpty != true) {
-        await _db.update(
+        await exec.update(
           'chats',
           {'title': title},
           where: 'id = ?',
           whereArgs: [id],
         );
-        adb.notify();
+        if (notify) adb.notify();
       }
       return id;
     }
-    final id = await _db.insert('chats', {
+    final id = await exec.insert('chats', {
       'account_id': acc,
       'kind': 'lxmf',
       'peer_hash': peerHash,
       'title': title,
     });
-    adb.notify();
+    if (notify) adb.notify();
     return id;
   }
 
@@ -990,8 +993,8 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
   static const groupTombstoneId = 'group';
 
   /// Cut-off (ms) of a group-wide chat deletion for [peerHash], or null.
-  Future<int?> groupTombstone(String peerHash) async {
-    final t = await _db.query(
+  Future<int?> groupTombstone(String peerHash, {DatabaseExecutor? db}) async {
+    final t = await (db ?? _db).query(
       'vault_tombstones',
       columns: ['before_ts'],
       where: 'device_id = ? AND peer_hash = ?',
@@ -1012,7 +1015,9 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     Map<Object?, Object?> d, {
     bool history = false,
     bool notify = true,
+    DatabaseExecutor? db,
   }) async {
+    final exec = db ?? _db;
     final hash = d['hash'];
     final peer = d['peer'];
     final text = d['text'];
@@ -1027,7 +1032,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     final tsMs = d['ts'] is num
         ? (d['ts']! as num).toInt()
         : DateTime.now().millisecondsSinceEpoch;
-    final cut = await groupTombstone(peer);
+    final cut = await groupTombstone(peer, db: exec);
     if (cut != null && tsMs <= cut) return false;
     final state = d['state'] is String ? d['state']! as String : null;
     const rank = {
@@ -1037,7 +1042,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       MsgStatus.sent: 3,
       MsgStatus.delivered: 4,
     };
-    final existing = await _db.rawQuery(
+    final existing = await exec.rawQuery(
       'SELECT m.id, m.status FROM messages m JOIN accounts a ON a.id = '
       "m.account_id WHERE a.identity = 'B' AND m.lxmf_hash = ? LIMIT 1",
       [hash],
@@ -1047,7 +1052,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       if (!incoming &&
           state != null &&
           (rank[state] ?? -1) > (rank[cur] ?? -1)) {
-        await _db.update(
+        await exec.update(
           'messages',
           {'status': state},
           where: 'id = ?',
@@ -1062,11 +1067,13 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       'B',
       peer,
       title: d['peer_name'] is String ? d['peer_name']! as String : null,
+      db: exec,
+      notify: notify,
     );
-    final acc = await accountId('B');
+    final acc = await accountId('B', db: exec);
     const routes = {'direct', 'opportunistic', 'propagated'};
     final route = routes.contains(d['route']) ? d['route']! as String : null;
-    final id = await _db.insert('messages', {
+    final id = await exec.insert('messages', {
       'account_id': acc,
       'chat_id': chatId,
       'direction': incoming ? 'in' : 'out',
@@ -1084,12 +1091,17 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
                 : MsgStatus.sent),
       'signature_valid': incoming ? 1 : null,
     });
-    await _db.rawUpdate(
+    await exec.rawUpdate(
       'UPDATE chats SET last_ts = MAX(COALESCE(last_ts, 0), ?)'
       '${incoming && !history ? ', unread = unread + 1' : ''} WHERE id = ?',
       [tsMs, chatId],
     );
-    await addLog(id, incoming ? 'synced_in' : 'synced_out');
+    await addLog(
+      id,
+      incoming ? 'synced_in' : 'synced_out',
+      db: exec,
+      notify: notify,
+    );
     if (notify) adb.notify();
     if (incoming && !history) {
       await announceIncoming(
@@ -1273,14 +1285,16 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     String stage, {
     String? detail,
     DateTime? at,
+    DatabaseExecutor? db,
+    bool notify = true,
   }) async {
-    await _db.insert('delivery_log', {
+    await (db ?? _db).insert('delivery_log', {
       'message_id': messageId,
       'stage': stage,
       'ts': (at ?? DateTime.now()).millisecondsSinceEpoch,
       'detail': detail,
     });
-    adb.notify();
+    if (notify) adb.notify();
   }
 
   Future<List<LogRow>> log(int messageId) async {
