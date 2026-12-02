@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -807,19 +808,25 @@ class Resource {
       for (final p in _rparts) {
         stream.add(p!);
       }
-      final Uint8List? plain =
-          encrypted ? await link.decrypt(stream.toBytes()) : stream.toBytes();
+      final assembled = stream.toBytes();
+      // Large resources (NomadNet pages, files) are decrypted, decompressed
+      // and hashed off this isolate: in pure Dart that takes seconds on a
+      // phone, long enough for Android to report the app as not responding.
+      final big = assembled.length > _backgroundAssembleBytes;
+      final Uint8List? plain = !encrypted
+          ? assembled
+          : big
+              ? await link.decryptInBackground(assembled)
+              : await link.decrypt(assembled);
       if (plain == null) throw StateError('decrypt failed');
-      var body = Uint8List.sublistView(plain, randomHashSize);
-      if (compressed) {
-        body = BZip2Decoder().decodeBytes(
-          body,
-          verify: true,
-          throwOnError: true,
-          maxOutputSize: max(_maxSize, totalSize) + 1,
-        );
-      }
-      final calc = sha256([...body, ...randomHash]);
+      final maxOut = max(_maxSize, totalSize) + 1;
+      final rh = Uint8List.fromList(randomHash);
+      final unpacked = big
+          ? await _unpackInBackground(
+              plain, randomHashSize, compressed, maxOut, rh)
+          : _unpackResource(plain, randomHashSize, compressed, maxOut, rh);
+      final body = unpacked.body;
+      final calc = unpacked.hash;
       if (!constantTimeEquals(calc, hash)) {
         status = ResourceStatus.corrupt;
       } else {
@@ -1036,4 +1043,49 @@ class Resource {
     await link.sendPacket(Packet.resourceRcl, hash);
     await link.teardown();
   }
+}
+
+/// Resources larger than this are assembled on a background isolate.
+const int _backgroundAssembleBytes = 16 * 1024;
+
+/// [_unpackResource] on a background isolate. Top-level so the closure
+/// captures only its arguments, never the resource or its link.
+Future<({Uint8List body, Uint8List hash})> _unpackInBackground(
+  Uint8List plain,
+  int randomHashSize,
+  bool compressed,
+  int maxOutputSize,
+  Uint8List randomHash,
+) => Isolate.run(
+  () => _unpackResource(
+    plain,
+    randomHashSize,
+    compressed,
+    maxOutputSize,
+    randomHash,
+  ),
+);
+
+/// Strips the random prefix, decompresses (bz2) and hashes an assembled
+/// resource: `sha256(body || random_hash)` (Resource.py).
+({Uint8List body, Uint8List hash}) _unpackResource(
+  Uint8List plain,
+  int randomHashSize,
+  bool compressed,
+  int maxOutputSize,
+  Uint8List randomHash,
+) {
+  var body = Uint8List.sublistView(plain, randomHashSize);
+  if (compressed) {
+    body = BZip2Decoder().decodeBytes(
+      body,
+      verify: true,
+      throwOnError: true,
+      maxOutputSize: maxOutputSize,
+    );
+  }
+  final material = Uint8List(body.length + randomHash.length)
+    ..setAll(0, body)
+    ..setAll(body.length, randomHash);
+  return (body: body, hash: sha256(material));
 }

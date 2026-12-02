@@ -74,6 +74,24 @@ void main() {
     expect(c.lastHops, 2);
   });
 
+  test(
+    'a large page is parsed off the UI isolate, then from the cache',
+    () async {
+      final body = List.filled(
+        800,
+        '`F00fcolored `!bold`! text `[link`:/page/b.mu]',
+      ).join('\n');
+      await load('$hash:/page/big.mu', '>Big\n$body');
+      expect(c.phase, BrowserPhase.loaded);
+      expect(c.title, 'Big');
+      expect(c.document!.blocks.length, greaterThan(100));
+      await c.open('$hash:/page/big.mu');
+      await settle();
+      expect(c.fromCache, isTrue);
+      expect(c.title, 'Big');
+    },
+  );
+
   test('a bare hash opens the default page', () async {
     await load(hash, 'x');
     expect(requests.single.path, '/page/index.mu');

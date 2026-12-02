@@ -382,6 +382,17 @@ class Repo {
         final peer = r.first['peer_hash'] as String?;
         final d = await _deleteChatRows(txn, id, accId, null);
         gone.addAll(d.messageIds);
+        if (identity == 'B' && peer != null) {
+          // everything up to now stays deleted here too: a sibling that was
+          // offline may still forward (or a propagation node re-deliver)
+          // messages of this chat, which must not bring it back
+          await _upsertTombstone(
+            txn,
+            groupTombstoneId,
+            peer,
+            DateTime.now().millisecondsSinceEpoch,
+          );
+        }
         out.add(
           DeletedChat(
             chatId: id,

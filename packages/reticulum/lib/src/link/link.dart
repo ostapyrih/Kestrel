@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -501,6 +502,14 @@ class Link {
     } on Object {
       return null;
     }
+  }
+
+  /// [decrypt] on a background isolate, for large payloads (assembled
+  /// resources) that would otherwise block the caller's isolate.
+  Future<Uint8List?> decryptInBackground(Uint8List ciphertext) async {
+    final key = _derivedKey;
+    if (key == null) return null;
+    return _decryptOffIsolate(key, ciphertext);
   }
 
   Future<Uint8List> sign(List<int> message) => ed25519Sign(_sigSeed!, message);
@@ -1154,3 +1163,13 @@ class Link {
   @override
   String toString() => '<Link ${toHex(linkId)}>';
 }
+
+/// Top-level so the isolate closure captures only the key and the data.
+Future<Uint8List?> _decryptOffIsolate(Uint8List key, Uint8List ciphertext) =>
+    Isolate.run(() async {
+      try {
+        return await Token(key).decrypt(ciphertext);
+      } on Object {
+        return null;
+      }
+    });
