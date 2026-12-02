@@ -212,6 +212,18 @@ class DeviceSync {
   final _records = StreamController<SyncRecord>.broadcast();
   StreamSubscription<LxmReceived>? _sub;
   final Map<String, Map<int, SyncRecord>> _pending = {};
+
+  /// Out-of-order records already applied (see [_orderFree]), by origin.
+  final Map<String, Set<int>> _preApplied = {};
+
+  /// Kinds whose effect does not depend on the order of records: a message
+  /// is an upsert by hash that honours deletion cut-offs, a chat deletion
+  /// carries its own cut-off time. They are applied as soon as they arrive,
+  /// so one lost record does not hold back the messages behind it.
+  static const Set<String> _orderFree = {
+    SyncKind.messages,
+    SyncKind.deleteChat
+  };
   final Map<String, Timer> _gapTimers = {};
   final Map<String, int> _gapAttempts = {};
   final Map<String, int> _lastGapAskMs = {};
@@ -518,8 +530,23 @@ class DeviceSync {
     final seen = await store.seen(dev);
     if (seq <= seen) return false; // duplicate
     if (seq > seen + 1) {
-      (_pending[dev] ??= {})[seq] = rec;
-      _scheduleGap(dev);
+      final pend = _pending[dev] ??= {};
+      if (pend.containsKey(seq)) return false; // duplicate
+      pend[seq] = rec;
+      if (_orderFree.contains(rec.kind)) {
+        await _apply(rec);
+        (_preApplied[dev] ??= {}).add(seq);
+      }
+      // The sibling is evidently reachable: ask for the gap now (throttled)
+      // instead of waiting for the backoff, and never push an armed timer
+      // further out.
+      final lastAsk = _lastGapAskMs[dev] ?? 0;
+      if (DateTime.now().millisecondsSinceEpoch - lastAsk >
+          const Duration(seconds: 10).inMilliseconds) {
+        _enqueue(() => _requestGap(dev));
+      } else if (!(_gapTimers[dev]?.isActive ?? false)) {
+        _scheduleGap(dev);
+      }
       return true;
     }
     await _applySequenced(rec);
@@ -530,7 +557,9 @@ class DeviceSync {
     var rec = first;
     var lastSeq = first.seq;
     while (true) {
-      await _apply(rec);
+      if (!(_preApplied[rec.origin]?.remove(rec.seq) ?? false)) {
+        await _apply(rec);
+      }
       await store.setSeen(rec.origin, rec.seq);
       lastSeq = rec.seq;
       _gapAttempts.remove(rec.origin);
@@ -565,7 +594,7 @@ class DeviceSync {
     final attempt = _gapAttempts[dev] ?? 0;
     final mult = 1 << attempt.clamp(0, 6);
     var wait = Duration(milliseconds: gapDelay.inMilliseconds * mult);
-    const maxWait = Duration(minutes: 5);
+    const maxWait = Duration(minutes: 1);
     if (wait > maxWait) wait = maxWait;
     _gapTimers[dev] = Timer(wait, () => _enqueue(() => _requestGap(dev)));
   }
