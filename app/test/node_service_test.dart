@@ -220,8 +220,14 @@ void main() {
     () async {
       await exchangeAnnounces();
       final target = await node.openChat(toHex(peer.address));
-      final chat = (await node.sendToPeer(target, 'one')).chatId;
-      await until(() async => (await repo.messages(chat)).isNotEmpty);
+      final sent = await node.sendToPeer(target, 'one');
+      final chat = sent.chatId;
+      // snapshot once delivery settled, so only the toggle could change rows
+      await until(
+        () async =>
+            (await repo.message(sent.messageId))!.status ==
+            MsgStatus.delivered,
+      );
       final before = await adb.db.query('messages');
       await repo.setBridgeEnabled(true);
       await repo.setBridgeEnabled(false);
