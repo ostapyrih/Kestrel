@@ -27,6 +27,9 @@ const String syncTypeGap = 'kestrel.sync.gap.v1';
 const String syncTypeHead = 'kestrel.sync.head.v1';
 const String syncTypeAck = 'kestrel.sync.ack.v1';
 
+/// Several packed envelopes in one message (answer to a gap request).
+const String syncTypeBatch = 'kestrel.sync.batch.v1';
+
 /// Record kinds with built-in handling; the app adds its own (`messages`,
 /// `delete_chat`, `browser`, `read`, ...).
 abstract final class SyncKind {
@@ -160,7 +163,8 @@ class DeviceSync {
     this.onIdentity,
     this.onRecord,
     this.gapDelay = const Duration(seconds: 3),
-    this.headInterval = const Duration(seconds: 45),
+    this.headInterval = const Duration(minutes: 5),
+    this.onGapSkipped,
     RandomBytes? random,
   }) : _random = random ?? secureRandomBytes;
 
@@ -188,6 +192,21 @@ class DeviceSync {
   /// advances.
   final Future<void> Function(SyncRecord record)? onRecord;
 
+  /// Called when the gap cap gave up on records `from..to` of a device (they
+  /// could not be recovered, e.g. pruned by the sender). The app can pull
+  /// the history again so the content is not lost silently (edge case E10).
+  final void Function(String device, int from, int to)? onGapSkipped;
+
+  /// Records skipped by the gap cap per origin device (diagnostics).
+  final Map<String, int> skippedRecords = {};
+
+  /// A sibling came back online: its gap retries start from zero again, so
+  /// attempts made while it was unreachable do not trip the cap (E12).
+  void resetGapAttempts(String device) {
+    _gapAttempts.remove(device);
+    _lastGapAskMs.remove(device);
+  }
+
   /// Called after built-in records changed [state] (persist it).
   final void Function()? onStateChanged;
   final Duration gapDelay;
@@ -205,6 +224,11 @@ class DeviceSync {
   final Map<String, Timer> _gapTimers = {};
   final Map<String, int> _gapAttempts = {};
   final Map<String, int> _lastGapAskMs = {};
+
+  /// The one queued control message (head, gap request, ack) per sibling and
+  /// type: a newer one replaces it, so an offline sibling never piles up a
+  /// queue of stale control messages.
+  final Map<String, LxmOutbound> _control = {};
   Timer? _headTimer;
   Future<void> _tail = Future.value();
   int _ownSeq = 0;
@@ -221,7 +245,9 @@ class DeviceSync {
     if (headInterval > Duration.zero) {
       _headTimer = Timer.periodic(
         headInterval,
-        (_) => _enqueue(() => announceHead(ask: true)),
+        // every device sends its own head, so the periodic one needs no
+        // answer (ask) — that only doubled the traffic (E35)
+        (_) => _enqueue(() => announceHead()),
       );
     }
     unawaited(_enqueueFuture(() => announceHead(ask: true)));
@@ -389,6 +415,32 @@ class DeviceSync {
     }
   }
 
+  /// Sends a control message to [d] directly (never via the propagation
+  /// node), replacing a still-queued one of the same [type].
+  Future<void> _sendControl(
+    GroupDevice d,
+    String type,
+    Uint8List payload,
+  ) async {
+    rns.rememberDestination(d.publicKey, 'lxmf', const ['delivery']);
+    final key = '${d.id}|$type';
+    final prev = _control.remove(key);
+    if (prev != null && !prev.state.terminal) {
+      await router.cancel(prev.hash);
+    }
+    try {
+      _control[key] = await router.send(
+        destinationHash: d.lxmfAddress,
+        content: '',
+        fields: {syncFieldType: type, syncFieldData: payload},
+        method: LxmfMethod.opportunistic,
+        fallback: false,
+      );
+    } on Object {
+      // best effort: heads and gap requests are repeated
+    }
+  }
+
   // ---------------------------------------------------------------- receive
 
   Future<void> _onMessage(LxmReceived rx) async {
@@ -407,6 +459,17 @@ class DeviceSync {
       await _onHead(from, data);
     } else if (type == syncTypeAck) {
       await _onAck(from, data);
+    } else if (type == syncTypeBatch) {
+      final Object? list;
+      try {
+        list = unpackb(data);
+      } on Object {
+        return;
+      }
+      if (list is! List) return;
+      for (final e in list) {
+        if (e is Uint8List) await ingest(e, from: from.id);
+      }
     }
   }
 
@@ -491,16 +554,7 @@ class DeviceSync {
   Future<void> _sendAck(String deviceId, int seq) async {
     final d = state.devices[deviceId];
     if (d == null || d.removed) return;
-    try {
-      await router.send(
-        destinationHash: d.lxmfAddress,
-        content: '',
-        fields: {syncFieldType: syncTypeAck, syncFieldData: packb({'seq': seq})},
-        method: LxmfMethod.opportunistic,
-      );
-    } on Object {
-      // best effort; head check also reconciles
-    }
+    await _sendControl(d, syncTypeAck, packb({'seq': seq}));
   }
 
   Future<void> _onAck(GroupDevice from, Uint8List data) async {
@@ -528,22 +582,11 @@ class DeviceSync {
     final last = _lastGapAskMs[d.id] ?? 0;
     if (now - last < gapDelay.inMilliseconds) return;
     _lastGapAskMs[d.id] = now;
-    if (!rns.transport.hasPath(d.lxmfAddress)) {
-      unawaited(rns.requestPath(d.lxmfAddress).catchError((_) {}));
-    }
-    try {
-      await router.send(
-        destinationHash: d.lxmfAddress,
-        content: '',
-        fields: {
-          syncFieldType: syncTypeGap,
-          syncFieldData: packb({'from': fromSeq, 'to': toSeq}),
-        },
-        method: LxmfMethod.opportunistic,
-      );
-    } on Object {
-      // retried on next head or out-of-order record
-    }
+    await _sendControl(
+      d,
+      syncTypeGap,
+      packb({'from': fromSeq, 'to': toSeq}),
+    );
   }
 
   Future<void> _requestGap(String dev) async {
@@ -561,7 +604,14 @@ class DeviceSync {
     final attempts = (_gapAttempts[dev] ?? 0) + 1;
     if (attempts > 5) {
       // Missing seq(s) could not be recovered (e.g. pruned by sender): unblock
-      // newer queued records so real-time sync does not stall forever.
+      // newer queued records so real-time sync does not stall forever, and
+      // report the skipped range instead of dropping it silently.
+      skippedRecords[dev] = (skippedRecords[dev] ?? 0) + (lowest - 1 - seen);
+      try {
+        onGapSkipped?.call(dev, seen + 1, lowest - 1);
+      } on Object {
+        // diagnostics only
+      }
       await store.setSeen(dev, lowest - 1);
       _gapAttempts.remove(dev);
       final next = pend.remove(lowest);
@@ -583,17 +633,7 @@ class DeviceSync {
     for (final d in state.devices.active) {
       if (d.id == ownId) continue;
       if (targets != null && !targets.contains(d.id)) continue;
-      rns.rememberDestination(d.publicKey, 'lxmf', const ['delivery']);
-      try {
-        await router.send(
-          destinationHash: d.lxmfAddress,
-          content: '',
-          fields: {syncFieldType: syncTypeHead, syncFieldData: payload},
-          method: LxmfMethod.opportunistic,
-        );
-      } on Object {
-        // best effort
-      }
+      await _sendControl(d, syncTypeHead, payload);
     }
   }
 
@@ -619,11 +659,38 @@ class DeviceSync {
     if (a < 1) a = 1;
     if (b > _ownSeq) b = _ownSeq;
     if (b - a > 200) b = a + 200;
+    // The asker is online right now: answer directly (never via the node) and
+    // in few messages, not one LXMF message per record.
+    final batch = <Uint8List>[];
+    var size = 0;
+    Future<void> flushBatch() async {
+      if (batch.isEmpty) return;
+      final payload = packb([...batch]);
+      batch.clear();
+      size = 0;
+      rns.rememberDestination(from.publicKey, 'lxmf', const ['delivery']);
+      try {
+        await router.send(
+          destinationHash: from.lxmfAddress,
+          content: '',
+          fields: {syncFieldType: syncTypeBatch, syncFieldData: payload},
+          method: LxmfMethod.opportunistic,
+          fallback: false,
+        );
+      } on Object {
+        // the asker repeats the gap request
+      }
+    }
+
     for (var s = a; s <= b; s++) {
       final packed = await store.record(s);
       if (packed == null) continue;
-      await _send(from, await _envelope(s, packed, state.epoch));
+      final env = packb(await _envelope(s, packed, state.epoch));
+      batch.add(env);
+      size += env.length;
+      if (batch.length >= 50 || size >= 32 * 1024) await flushBatch();
     }
+    await flushBatch();
   }
 
   // ------------------------------------------------------------ built-ins

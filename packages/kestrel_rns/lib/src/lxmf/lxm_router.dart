@@ -261,6 +261,7 @@ class _Out {
   _PnPayload? pn;
   bool pnPreparing = false;
   bool fellBack = false;
+  bool noFallback = false;
   DateTime queuedAt = DateTime.now();
   LXMessage get msg => handle.message;
 }
@@ -670,6 +671,11 @@ class LxmRouter {
     int method = LxmfMethod.opportunistic,
     String? tag,
     double? stampCost,
+
+    /// False: never re-route this message to the propagation node when
+    /// direct/opportunistic delivery gives up (control messages that are
+    /// worthless later; each propagated message costs a PoW stamp).
+    bool fallback = true,
   }) async {
     if (method != LxmfMethod.opportunistic &&
         method != LxmfMethod.direct &&
@@ -696,7 +702,7 @@ class LxmRouter {
       createdAt: DateTime.now(),
       tag: tag,
     );
-    final o = _Out(handle, rec);
+    final o = _Out(handle, rec)..noFallback = !fallback;
     _emit(o, LxmState.generating, 'queued');
     unawaited(_prepare(o, stampCost));
     return handle;
@@ -830,9 +836,15 @@ class LxmRouter {
     try {
       do {
         _again = false;
+        // Yield to the event loop: every step below can complete without
+        // real I/O, and a round that keeps re-running on microtasks alone
+        // starves timers, input and frames (the UI freezes).
+        await Future<void>.delayed(Duration.zero);
         final online = _anyOnline;
+        var n = 0;
         for (final o in [..._pending]) {
           if (_stopped) return;
+          if (++n % 20 == 0) await Future<void>.delayed(Duration.zero);
           if (!online && !_isSelfDelivery(o)) continue;
           try {
             await _processOne(o);
@@ -1120,8 +1132,20 @@ class LxmRouter {
   /// The node currently used for uploads and syncs: the pinned node, else
   /// the sticky automatic choice (fewest hops among recently heard, enabled,
   /// reachable nodes).
+  /// When [activeNode] was last computed: the selection walks every known
+  /// node (path lookups, hashes), so it is reused for a moment instead of
+  /// being recomputed for every queued message.
+  DateTime? _activeAt;
+
+  void _invalidateActive() => _activeAt = null;
+
   Uint8List? get activeNode {
     final now = DateTime.now();
+    final at = _activeAt;
+    if (at != null && now.difference(at) < const Duration(seconds: 2)) {
+      return _currentNode;
+    }
+    _activeAt = now;
     _nodeUnreachable.removeWhere((_, t) => t.isBefore(now));
     final nodes = [for (final n in _nodes.values) _fresh(n)];
     var n = PropagationNodeSelector.select(
@@ -1164,6 +1188,7 @@ class LxmRouter {
   /// has not been heard yet.
   void setDefaultNode(List<int>? hash) {
     _defaultNode = hash == null ? null : Uint8List.fromList(hash);
+    _invalidateActive();
     _currentNode = null;
     if (_defaultNode != null &&
         _pinnedNode == null &&
@@ -1178,6 +1203,7 @@ class LxmRouter {
   /// Pins [hash] as the propagation node (null = automatic selection).
   void setPinnedNode(List<int>? hash) {
     _pinnedNode = hash == null ? null : Uint8List.fromList(hash);
+    _invalidateActive();
     _currentNode = null;
     final l = _pnLink;
     if (l != null &&
@@ -1206,6 +1232,7 @@ class LxmRouter {
     final d = PropagationNodeData.parse(appData);
     if (d == null) return;
     final k = toHex(hash);
+    _invalidateActive();
     _nodes[k] = LxmPropagationNode(
       hash: Uint8List.fromList(hash),
       data: d,
@@ -1223,6 +1250,7 @@ class LxmRouter {
   }
 
   void _noteNode(String key, bool ok) {
+    _invalidateActive();
     if (ok) {
       _nodeFailures.remove(key);
       _nodeUnreachable.remove(key);
@@ -1246,7 +1274,7 @@ class LxmRouter {
   /// Re-routes a message whose direct/opportunistic delivery gave up to the
   /// propagation node (once).
   bool _tryFallback(_Out o, String error) {
-    if (!fallbackToPropagation || o.fellBack) return false;
+    if (!fallbackToPropagation || o.fellBack || o.noFallback) return false;
     if (o.msg.desiredMethod == LxmfMethod.propagated) return false;
     if (activeNode == null) return false;
     // Encrypting for the node needs the recipient's public key.
@@ -1312,6 +1340,9 @@ class LxmRouter {
         _fail(o, 'propagation node is not accepting messages');
         return;
       }
+      // One propagation stamp at a time: each is a PoW on its own isolate,
+      // and a queue of them in parallel starves every core (and the UI).
+      if (_pnPreparingCount > 0) return;
       unawaited(_preparePn(o, data, nk));
       return;
     }
@@ -1409,12 +1440,15 @@ class LxmRouter {
   static const int _errNoAccess = 0xf1;
   static const int _errInvalidStamp = 0xf5;
 
+  int _pnPreparingCount = 0;
+
   Future<void> _preparePn(
     _Out o,
     PropagationNodeData data,
     String nodeKey,
   ) async {
     o.pnPreparing = true;
+    _pnPreparingCount++;
     try {
       final dest = o.msg.destinationHash;
       final recipient = rns.transport.recallIdentity(dest);
@@ -1454,6 +1488,7 @@ class LxmRouter {
       _fail(o, 'propagation preparation failed: $e');
     } finally {
       o.pnPreparing = false;
+      _pnPreparingCount--;
       _kick();
     }
   }

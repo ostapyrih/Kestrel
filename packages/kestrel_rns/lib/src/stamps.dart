@@ -1,8 +1,11 @@
+import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart' as c;
+import 'package:cryptography/cryptography.dart' as cg;
 
 import 'crypto/hashes.dart';
 import 'crypto/random.dart';
@@ -86,6 +89,43 @@ abstract final class Stamps {
       if (hash[i] != target[i]) return hash[i] < target[i];
     }
     return true;
+  }
+
+  /// `generate_stamped_key` (Stamps.py:394, RNS 1.6.2): an X25519 key pair
+  /// whose public key is a valid stamp for [material] at [cost], i.e.
+  /// `SHA256(material || pub) <= target(cost)`. Used for link requests
+  /// (material = destination hash + the link's Ed25519 public key): RNS 1.6.2
+  /// nodes reject unstamped link requests. Searched on [workers] isolates in
+  /// parallel; null on timeout.
+  static Future<({Uint8List prv, Uint8List pub})?> generateStampedKey(
+    List<int> material,
+    double cost, {
+    int? workers,
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    if (cost <= 0) {
+      final prv = secureRandomBytes(32);
+      return (prv: prv, pub: await _x25519Pub(prv));
+    }
+    final n = workers ?? (Platform.numberOfProcessors - 1).clamp(1, 4);
+    final m = Uint8List.fromList(material);
+    final port = ReceivePort();
+    final isolates = <Isolate>[];
+    try {
+      for (var i = 0; i < n; i++) {
+        isolates.add(
+          await Isolate.spawn(_stampedKeyWorker, [port.sendPort, m, cost]),
+        );
+      }
+      final r = await port.first.timeout(timeout, onTimeout: () => null);
+      if (r is! List || r.length != 2) return null;
+      return (prv: r[0] as Uint8List, pub: r[1] as Uint8List);
+    } finally {
+      for (final iso in isolates) {
+        iso.kill(priority: Isolate.immediate);
+      }
+      port.close();
+    }
   }
 
   /// `stamp_valid` (Stamps.py:268).
@@ -249,4 +289,27 @@ abstract final class Stamps {
   static Uint8List pathRequestMaterial(
           List<int> destinationHash, List<int> tag) =>
       Uint8List.fromList([...destinationHash, ...tag]);
+}
+
+final cg.X25519 _stampX25519 = cg.X25519();
+
+Future<Uint8List> _x25519Pub(Uint8List prv) async {
+  final kp = await _stampX25519.newKeyPairFromSeed(prv);
+  return Uint8List.fromList((await kp.extractPublicKey()).bytes);
+}
+
+/// Isolate entry of [Stamps.generateStampedKey]: draws random keys until one
+/// meets the target, sends `[prv, pub]` and ends.
+Future<void> _stampedKeyWorker(List<Object> args) async {
+  final send = args[0] as SendPort;
+  final material = args[1] as Uint8List;
+  final cost = args[2] as double;
+  while (true) {
+    final prv = secureRandomBytes(32);
+    final pub = await _x25519Pub(prv);
+    if (Stamps.isValid(pub, cost, material)) {
+      send.send([prv, pub]);
+      return;
+    }
+  }
 }

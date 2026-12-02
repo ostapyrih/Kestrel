@@ -139,6 +139,7 @@ void main() {
           stampAnnounces: true,
           announceStampValue: 9,
           stampPathRequests: false,
+          stampLinkRequests: false,
         ),
       );
       addTearDown(() async {
@@ -163,6 +164,7 @@ void main() {
         config: const TransportConfig(
           stampAnnounces: false,
           stampPathRequests: false,
+          stampLinkRequests: false,
           requiredAnnounceStampCost: 20,
         ),
       );

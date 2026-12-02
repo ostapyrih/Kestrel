@@ -27,6 +27,7 @@ class TransportConfig {
     this.enforceAnnounceStamps = false,
     this.stampPathRequests = true,
     this.pathRequestStampValue = Stamps.defaultPathRequestValue,
+    this.stampLinkRequests = true,
     this.implicitProofs = true,
     this.maxResourceSize = 16 * 1024 * 1024,
   });
@@ -56,6 +57,12 @@ class TransportConfig {
   /// Transport.STAMP_PRS: attach a PoW stamp to outgoing path requests.
   final bool stampPathRequests;
   final double pathRequestStampValue;
+
+  /// Transport.STAMP_LRS / ALWAYS_STAMP_LRS (RNS 1.6.2): link requests carry
+  /// a stamped key at the destination's announced link cost, or
+  /// [Stamps.defaultLinkCost] when none was announced. RNS 1.6.2 nodes reject
+  /// unstamped link requests by default.
+  final bool stampLinkRequests;
 
   /// Reticulum.should_use_implicit_proof().
   final bool implicitProofs;

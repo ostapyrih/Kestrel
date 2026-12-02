@@ -612,6 +612,26 @@ class _AddressState extends ConsumerState<MyAddressScreen> {
 
   Future<void> _exportKey() async {
     final s = Strings.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.warning_amber_rounded),
+        title: Text(s.t('export_identity_warn_title')),
+        content: Text(s.t('export_identity_warn_body')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const ValueKey('export-identity-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.t('export_identity_warn_ok')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     final node = ref.read(nodeProvider);
     final bytes = node.exportGroupKeyBytes();
     final saved = await FilePicker.saveFile(

@@ -8,6 +8,7 @@ import 'support/memory_interface.dart';
 const _transport = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
 );
 
 void main() {
@@ -86,6 +87,88 @@ void main() {
     expect(receivedRecordsB, isNotEmpty);
     expect(receivedRecordsB.first.kind, SyncKind.messages);
     expect((receivedRecordsB.first.data as Map)['text'], 'hello world');
+  });
+
+  test('missed records are pulled in one batch after a head', () async {
+    final (ia, ib) = MemoryInterface.pair();
+    final rnsA = await Reticulum.start(
+      ReticulumConfig(interfaces: [ia], transport: _transport),
+    );
+    final rnsB = await Reticulum.start(
+      ReticulumConfig(interfaces: [ib], transport: _transport),
+    );
+
+    final keyA = await Identity.generate();
+    final keyB = await Identity.generate();
+
+    final routerA = await LxmRouter.start(rnsA, keyA);
+    final routerB = await LxmRouter.start(rnsB, keyB);
+
+    final devA = GroupDevice.of(keyA, name: 'deviceA', platform: 'test');
+    final devB = GroupDevice.of(keyB, name: 'deviceB', platform: 'test');
+
+    final stateA = GroupState.create(devA)..devices.put(devB);
+    final stateB = GroupState.create(devA)..devices.put(devB);
+    final sharedKey = stateA.currentKey;
+    stateB.chain[1] = sharedKey;
+
+    final receivedRecordsB = <SyncRecord>[];
+    final syncA = DeviceSync(
+      rns: rnsA,
+      router: routerA,
+      deviceKey: keyA,
+      state: stateA,
+      store: KestrelSyncStore(MemoryStorage()),
+    );
+    final syncB = DeviceSync(
+      rns: rnsB,
+      router: routerB,
+      deviceKey: keyB,
+      state: stateB,
+      store: KestrelSyncStore(MemoryStorage()),
+      onRecord: (r) async {
+        receivedRecordsB.add(r);
+      },
+    );
+
+    addTearDown(() async {
+      await syncA.stop();
+      await syncB.stop();
+      await routerA.stop();
+      await routerB.stop();
+      await rnsA.stop();
+      await rnsB.stop();
+    });
+
+    await syncA.start();
+    await syncB.start();
+
+    syncA.rememberSiblings();
+    syncB.rememberSiblings();
+
+    await routerA.announce();
+    await routerB.announce();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(rnsA.transport.hasPath(devB.lxmfAddress), isTrue);
+    expect(rnsB.transport.hasPath(devA.lxmfAddress), isTrue);
+
+    // Three records B never receives (sent to nobody), then A's head.
+    for (var i = 1; i <= 3; i++) {
+      await syncA.publish(SyncKind.messages, {'text': 'm$i'}, to: const []);
+    }
+    expect(receivedRecordsB, isEmpty);
+    await syncA.announceHead();
+
+    for (var i = 0; i < 100; i++) {
+      if (receivedRecordsB.length >= 3) break;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    expect(
+      [for (final r in receivedRecordsB) (r.data as Map)['text']],
+      ['m1', 'm2', 'm3'],
+    );
+    expect([for (final r in receivedRecordsB) r.seq], [1, 2, 3]);
   });
 
   test('sync without pre-existing path recovers and delivers', () async {

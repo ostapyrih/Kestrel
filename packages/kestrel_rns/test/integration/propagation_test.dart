@@ -311,7 +311,9 @@ void main() {
         interfaces: [iface],
         storage: storageB,
         transport: const TransportConfig(
-            stampAnnounces: false, stampPathRequests: false),
+            stampAnnounces: false,
+            stampPathRequests: false,
+            stampLinkRequests: false),
       ));
       await waitOnline(iface);
       final lr = await LxmRouter.start(r, idB, displayName: 'B', config: fast);
@@ -377,6 +379,33 @@ void main() {
     // B is only known by key (never reachable).
     dart.rememberDestination(idB.publicKey, 'lxmf', const ['delivery']);
     final o = await router.send(destinationHash: destB, content: 'nowhere');
+    await o.done.timeout(const Duration(seconds: 60));
+    expect(o.state, LxmState.failed);
+    expect(o.method, isNot(LxmfMethod.propagated));
+  });
+
+  test('a message sent with fallback: false never goes via the node',
+      () async {
+    await start(
+      withClient: false,
+      config: const LxmRouterConfig(
+        processInterval: Duration(milliseconds: 200),
+        deliveryRetryWait: Duration(seconds: 1),
+        pathRequestWait: Duration(seconds: 1),
+        maxDeliveryAttempts: 2,
+        fallbackToPropagation: true,
+        autoSync: false,
+        propagationSyncInterval: null,
+      ),
+    );
+    final idB = await Identity.generate();
+    final destB = LXMessage.deliveryHash(idB);
+    dart.rememberDestination(idB.publicKey, 'lxmf', const ['delivery']);
+    final o = await router.send(
+      destinationHash: destB,
+      content: 'control',
+      fallback: false,
+    );
     await o.done.timeout(const Duration(seconds: 60));
     expect(o.state, LxmState.failed);
     expect(o.method, isNot(LxmfMethod.propagated));

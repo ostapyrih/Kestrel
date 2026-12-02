@@ -12,6 +12,7 @@ import 'support/memory_interface.dart';
 const _fast = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
   perHopTimeout: Duration(milliseconds: 300),
 );
 
@@ -154,5 +155,60 @@ void main() {
     expect(survivor.isAnnouncer, isTrue);
     // Sanity: the ids really did differ.
     expect(idA, isNot(idB));
+  });
+
+  group('presence announce cadence (E35)', () {
+    Future<(GroupAnnouncer, Reticulum)> lonely({required bool net}) async {
+      final (ia, _) = MemoryInterface.pair();
+      final rns = await Reticulum.start(
+          ReticulumConfig(interfaces: [ia], transport: _fast));
+      final key = await Identity.generate();
+      final other = await Identity.generate();
+      final state = GroupState.create(
+          GroupDevice.of(key, name: 'A', platform: 'linux'))
+        ..devices.merge([GroupDevice.of(other, name: 'B', platform: 'linux')]);
+      final ann = GroupAnnouncer(
+        rns: rns,
+        deviceKey: key,
+        state: state,
+        internet: () => net,
+        interval: const Duration(milliseconds: 200),
+        presenceAnnounceRetry: const Duration(milliseconds: 100),
+        presenceAnnounceMax: const Duration(milliseconds: 400),
+        loraInterval: const Duration(seconds: 3),
+        loraAnnounceRetry: const Duration(seconds: 2),
+        loraAnnounceEvery: const Duration(seconds: 20),
+        onRole: (_) {},
+      );
+      return (ann, rns);
+    }
+
+    test('backs off while alone, capped, and nudge starts over', () async {
+      final (ann, rns) = await lonely(net: true);
+      addTearDown(rns.stop);
+      addTearDown(ann.stop);
+      await ann.start();
+      // first announce went out: next one waits twice as long
+      expect(ann.nextPresenceAnnounceGap, const Duration(milliseconds: 200));
+      await until(
+        () => ann.nextPresenceAnnounceGap == const Duration(milliseconds: 400),
+        timeout: const Duration(seconds: 5),
+      );
+      // capped
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      expect(ann.nextPresenceAnnounceGap, const Duration(milliseconds: 400));
+      await ann.nudge();
+      expect(ann.nextPresenceAnnounceGap, const Duration(milliseconds: 100));
+    });
+
+    test('LoRa-only uses the slow cadence and advertises its interval',
+        () async {
+      final (ann, rns) = await lonely(net: false);
+      addTearDown(rns.stop);
+      expect(ann.effectiveInterval, const Duration(seconds: 3));
+      expect(ann.nextPresenceAnnounceGap, const Duration(seconds: 2));
+      final body = unpackb(ann.presenceAppData()) as Map;
+      expect(body['iv'], 3);
+    });
   });
 }

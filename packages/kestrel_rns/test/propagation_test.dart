@@ -8,7 +8,7 @@ import 'support/it_support.dart' show until;
 import 'support/memory_interface.dart';
 
 const _noStamps =
-    TransportConfig(stampAnnounces: false, stampPathRequests: false);
+    TransportConfig(stampAnnounces: false, stampPathRequests: false, stampLinkRequests: false);
 
 // App data produced by LXMF 1.3.1 `get_propagation_node_app_data` (name
 // "Golden PN", cost 14, flexibility 2, 128 kB / 2048 kB limits).

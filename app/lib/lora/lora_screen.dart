@@ -20,6 +20,7 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
   final _freq = TextEditingController();
   final _bw = TextEditingController();
   final _txp = TextEditingController();
+  final _duty = TextEditingController();
   int _sf = 8;
   int _cr = 5;
   bool _flow = false;
@@ -32,6 +33,7 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
     _freq.dispose();
     _bw.dispose();
     _txp.dispose();
+    _duty.dispose();
     super.dispose();
   }
 
@@ -47,6 +49,7 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
     _freq.text = _mhz(s.frequency);
     _bw.text = _khz(s.bandwidth);
     _txp.text = '${s.txPower}';
+    _duty.text = _trim(s.airtimeLimit);
     _sf = s.spreadingFactor;
     _cr = s.codingRate;
     _flow = s.flowControl;
@@ -60,6 +63,8 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
     final f = double.tryParse(_freq.text.trim().replaceAll(',', '.'));
     final b = double.tryParse(_bw.text.trim().replaceAll(',', '.'));
     final p = int.tryParse(_txp.text.trim());
+    final dc = double.tryParse(_duty.text.trim().replaceAll(',', '.'));
+    if (dc == null) errors['longAirtimeLimit'] = ltFor(lang, 'lora_err_number');
     if (f == null) errors['frequency'] = ltFor(lang, 'lora_err_number');
     if (b == null) errors['bandwidth'] = ltFor(lang, 'lora_err_number');
     if (p == null) errors['txPower'] = ltFor(lang, 'lora_err_number');
@@ -67,6 +72,7 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
       frequency: f == null ? null : (f * 1e6).round(),
       bandwidth: b == null ? null : (b * 1e3).round(),
       txPower: p,
+      airtimeLimit: dc,
       spreadingFactor: _sf,
       codingRate: _cr,
       flowControl: _flow,
@@ -299,6 +305,7 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
           ),
           const SizedBox(height: 12),
           _field('lora-txpower', 'lora_txpower', _txp, 'txPower'),
+          _field('lora-duty', 'lora_duty', _duty, 'longAirtimeLimit'),
           SwitchListTile(
             key: const ValueKey('lora-flow'),
             contentPadding: EdgeInsets.zero,
@@ -404,6 +411,44 @@ class _StatusCard extends StatelessWidget {
             'short': st.airtimeShort!.toStringAsFixed(1),
             'long': (st.airtimeLong ?? 0).toStringAsFixed(1),
           }),
+        ));
+      }
+      if (st.channelLoadShort != null) {
+        // like a load average: short and long window
+        rows.add((
+          lt(context, 'lora_channel_load'),
+          lt(context, 'lora_airtime_used_value', {
+            'short': st.channelLoadShort!.toStringAsFixed(1),
+            'long': (st.channelLoadLong ?? 0).toStringAsFixed(1),
+          }),
+        ));
+      }
+      if (st.noiseFloor != null) {
+        rows.add((
+          lt(context, 'lora_noise_floor'),
+          lt(context, 'lora_dbm', {'v': '${st.noiseFloor}'}),
+        ));
+      }
+      if (st.batteryPercent != null) {
+        final state = st.batteryState;
+        final drain = st.batteryDrainPerHour;
+        final parts = <String>[
+          '${st.batteryPercent} %',
+          if (state != null) lt(context, 'lora_battery_$state'),
+          if (drain != null)
+            lt(context, 'lora_battery_drain', {
+              'v': drain.toStringAsFixed(1),
+              'h': drain > 0
+                  ? (st.batteryPercent! / drain).toStringAsFixed(1)
+                  : '–',
+            }),
+        ];
+        rows.add((lt(context, 'lora_battery'), parts.join(' · ')));
+      }
+      if (st.temperature != null) {
+        rows.add((
+          lt(context, 'lora_temperature'),
+          lt(context, 'lora_celsius', {'v': '${st.temperature}'}),
         ));
       }
       rows.add((

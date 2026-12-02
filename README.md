@@ -1,36 +1,97 @@
 # Kestrel
 
-Kestrel is a [Reticulum](https://reticulum.network/) / LXMF messenger for Android, iOS, Windows, macOS and Linux,
-written in Flutter, plus a server-side sidecar (`kestrel-bridge`) that lets the phone
-act on behalf of a MeshChatX identity.
+**A private messenger that keeps working without the internet.**
 
-**Status: early development.** Nothing here is usable yet.
+Kestrel is a messenger for [Reticulum](https://reticulum.network/), the cryptographic mesh network, and its
+messaging protocol LXMF. There are no accounts, phone numbers or central servers: your address is a key that
+lives on your device, every message is end-to-end encrypted, and messages travel over whatever link is
+available. That can be the internet (TCP), or a LoRa radio (an RNode) when there is no internet at all.
 
-## Two modes
+It runs on Android, iOS, Windows, macOS and Linux, talks to other Reticulum apps (Sideband, MeshChatX,
+NomadNet, rettui) and is written in Flutter with a pure-Dart Reticulum implementation verified byte for byte
+against the Python reference.
 
-- **Standalone** - the phone has its own identity and talks LXMF directly over TCP
-  (`rns.ostapyrih.com:4242`) or, later, BLE to an RNode (LoRa).
-- **Bridge** - in addition, the phone talks to the `kestrel-bridge` sidecar next to
-  MeshChatX, which sends and receives on behalf of the MeshChatX identity. Switching modes
-  never deletes data.
+> **Status: beta (0.x).** Kestrel is used daily by its author, but expect rough edges and breaking changes
+> before 1.0. Bug reports are welcome.
 
-See [docs/PLAN.md](docs/PLAN.md) for the full plan and phase status, and
-[docs/bridge-protocol.md](docs/bridge-protocol.md) for the bridge protocol.
+## What you can do
 
-## Platforms
+- **Chat with anyone on Reticulum.** Send and receive LXMF messages with Kestrel, Sideband, MeshChatX,
+  NomadNet and any other LXMF client. Delivery is shown per message: queued, sent, delivered, failed, and
+  over which route (direct, link, via a node) and transport (internet, LoRa).
+- **Get messages while you are offline.** Messages for you wait on a *propagation node* and are fetched when
+  you come back. Kestrel picks a node automatically or uses the one you choose.
+- **Use it without the internet.** Pair an [RNode](https://unsigned.io/rnode/) LoRa radio over Bluetooth
+  (phones) or USB (desktop) and messages go over the air. The default channel is the EU 869.525 MHz
+  sub-band with a 10 % duty cycle; every radio parameter can be changed. Battery, channel load and signal
+  are shown while connected.
+- **One address on all your devices.** Pair your phone, laptop and desktop into a *device group*: they share
+  one address and one name, decide among themselves which device answers for the address, and keep chats,
+  read state, deletions and browser data in sync, directly over Reticulum and end-to-end encrypted.
+  A newly paired device pulls the history from the others.
+- **Browse NomadNet.** Open pages hosted on NomadNet nodes (Micron markup, links, forms, file downloads),
+  with bookmarks and history. It works over LoRa too.
+- **Notifications and background.** New-message notifications on every platform; Android keeps the network
+  running in the background; iOS checks for mail periodically; desktop apps hide to the tray.
+- **Optional: MeshChatX bridge.** If you run [MeshChatX](https://github.com/liamcottle/reticulum-meshchat) on a
+  server, the `kestrel-bridge` sidecar lets Kestrel show and answer that identity's chats as well (see
+  [Bridge](#meshchatx-bridge-optional)).
 
-| Platform | Status | Notes |
+## Getting started
+
+1. **Install** Kestrel for your platform (see [Install](#install)).
+2. **Open it.** On first start Kestrel creates your address (a Reticulum identity) and connects to the public
+   entry point `rns.ostapyrih.com:4242`. You can change the server in *Settings*.
+3. **Share your address.** *Settings* shows your address as text and as a QR code. Give it to a friend, or
+   scan theirs with *New chat*.
+4. **Write.** The first message to a new contact may take a little longer while the network finds a path.
+   If they are offline, the message goes to a propagation node and is delivered when they come back.
+5. **Optional:**
+   - *Settings, Devices*: add your other devices to the group (scan a QR code on the new device).
+   - *Settings, LoRa*: connect an RNode and pick a channel that matches the radios around you.
+   - *Settings, Mail via node*: choose a propagation node instead of the automatic one.
+
+Back up your key: *Settings, Devices, Export key* saves the private key of your address (compatible with
+other Reticulum apps). Anyone with that file can read your messages and write as you, so keep it safe.
+
+## How it works
+
+```
+   your devices (one address)                    the Reticulum network
+ ┌──────────┐ ┌──────────┐ ┌──────────┐      ┌──────────────────────────────┐
+ │  phone   │ │  laptop  │ │ desktop  │─TCP─▶│ transport nodes, other apps, │
+ └────┬─────┘ └──────────┘ └──────────┘      │ propagation nodes, NomadNet  │
+      │ BLE                                   └──────────────▲───────────────┘
+ ┌────▼─────┐        LoRa (869 MHz)                          │
+ │  RNode   │ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ▶ other RNodes / gateways
+ └──────────┘
+```
+
+- **Identity.** Your address is the hash of a public key. The private key never leaves your devices, except
+  inside the encrypted pairing of your own device group or an export you make yourself.
+- **Encryption.** LXMF messages are encrypted to the recipient (with forward secrecy through ratchets) and
+  signed by the sender. Nodes that carry or store them cannot read them.
+- **Routing.** Reticulum finds paths by itself. Kestrel is a client: it does not forward other people's
+  traffic. Proof-of-work stamps on announces, path requests and link requests follow RNS 1.6.
+- **Device group.** Each device also has a hidden device key. Devices exchange encrypted sync records over
+  LXMF between those keys; one device at a time announces the shared address. Details:
+  [docs/device-sync.md](docs/device-sync.md).
+
+## Install
+
+| Platform | Package | Updates |
 | --- | --- | --- |
-| Android | built | signed APK / AAB; updates via Obtainium |
-| iOS | built | unsigned IPA (sideload) |
-| Windows | built | per-user installer and zip, not code-signed (SmartScreen warning); updates in-app |
-| macOS | built | unsigned DMG (Gatekeeper warning); updates in-app |
-| Linux | built | AppImage (updates in-app) and tar.gz; needs libsecret and a Secret Service (GNOME Keyring / KWallet) |
+| Android | signed APK (arm64-v8a, armeabi-v7a, x86_64) and AAB | [Obtainium](#android) |
+| iOS | unsigned IPA (sideload with your Apple ID) | [AltStore / SideStore](#ios) |
+| Windows | per-user installer and zip, not code-signed (SmartScreen warns) | in the app |
+| macOS | unsigned DMG (Gatekeeper warns) | in the app |
+| Linux | AppImage and tar.gz; needs libsecret and a Secret Service (GNOME Keyring / KWallet) | in the app (AppImage) |
 
-### Install on Android
+All files are on the [Releases](https://github.com/ostapyrih/Kestrel/releases) page.
 
-Releases carry release-signed APKs (`kestrel-<version>-arm64-v8a.apk`, `armeabi-v7a`, `x86_64`) and an AAB.
-[Obtainium](https://obtainium.imranr.dev/) installs and updates them straight from GitHub Releases.
+### Android
+
+[Obtainium](https://obtainium.imranr.dev/) installs and updates Kestrel straight from GitHub Releases.
 On the phone with Obtainium installed, tap **[Add Kestrel to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.ostapyrih.kestrel%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fostapyrih%2Fkestrel%22%2C%22author%22%3A%22ostapyrih%22%2C%22name%22%3A%22Kestrel%22%2C%22additionalSettings%22%3A%22%7B%5C%22includePrereleases%5C%22%3Afalse%2C%5C%22apkFilterRegEx%5C%22%3A%5C%22arm64-v8a%5C%22%2C%5C%22filterReleaseTitlesByRegEx%5C%22%3A%5C%22%5Ebridge%5C%22%2C%5C%22invertReleaseTitlesFilter%5C%22%3Atrue%7D%22%7D)**
 (it preselects the `arm64-v8a` APK, ignores pre-releases and skips the `bridge-v*` releases).
 If the link does not open, copy this into the phone's browser:
@@ -42,7 +103,6 @@ obtainium://app/%7B%22id%22%3A%22com.ostapyrih.kestrel%22%2C%22url%22%3A%22https
 Or add the app by hand: *Add app*, source URL `https://github.com/ostapyrih/kestrel`, then in the
 app's additional options set *Filter APKs by regular expression* to `arm64-v8a`, *Filter release
 titles by regular expression* to `^bridge` with *Invert* on, and leave *Include prereleases* off.
-The inverted title filter keeps the `bridge-v*` releases out of the update checks.
 
 Verify the signature before the first install with
 [AppVerifier](https://github.com/soupslurpr/AppVerifier) (package `com.ostapyrih.kestrel`) or
@@ -52,16 +112,38 @@ Verify the signature before the first install with
 99:74:09:CA:9C:93:87:F6:7E:29:24:19:14:21:60:31:2B:AA:0F:63:CA:76:56:94:AF:85:50:D9:8E:40:04:C2
 ```
 
-### Desktop updates
+### iOS
 
-The Windows, macOS and AppImage builds check GitHub Releases at start-up and every 6 hours
-(Settings, *Check for updates automatically*, on by default; *Check now* is manual), show the
-release notes and install the update on request. Before installing, the app verifies the Ed25519
-signature of `SHA256SUMS.txt` against the public key embedded in the app and then the SHA-256 of
-the downloaded file; on any mismatch it refuses. Windows runs the per-user installer silently
-(`kestrel-<version>-windows-x64-setup.exe`, installs to `%LOCALAPPDATA%\Programs\Kestrel`),
-macOS replaces the app bundle from the DMG, an AppImage replaces itself. The `tar.gz` build and
-mobile platforms have no in-app updater.
+The IPA is unsigned; AltStore and SideStore sign it with your Apple ID and keep it updated.
+Add the Kestrel source (AltStore: Browse, Sources, `+`; SideStore: Sources, `+`) with this URL:
+
+```
+https://ostapyrih.github.io/Kestrel/altstore.json
+```
+
+Or open a deep link on the iPhone:
+[AltStore](altstore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json) /
+[SideStore](sidestore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json)
+(some viewers do not open custom schemes; then use the [source page](https://ostapyrih.github.io/Kestrel/)).
+Without an Apple Developer account there is no push: iOS lets Kestrel check for new mail periodically.
+
+### Desktop
+
+- **Windows:** run `kestrel-<version>-windows-x64-setup.exe`; it installs per user to
+  `%LOCALAPPDATA%\Programs\Kestrel` without admin rights. SmartScreen warns about an unknown publisher:
+  *More info*, then *Run anyway*.
+- **macOS:** open the DMG and drag Kestrel to Applications; on first launch right-click, then *Open*.
+- **Linux:** `chmod +x` the AppImage and run it.
+
+The desktop apps check GitHub Releases at start-up and every 6 hours, show the release notes and install an
+update on request. Before installing they verify the Ed25519 signature of `SHA256SUMS.txt` against the key
+built into the app, then the SHA-256 of the download, and refuse on any mismatch.
+
+Closing the window hides Kestrel to the tray (menu bar on macOS) so messages keep arriving; **Quit** in the
+tray menu exits. *Settings, Close to tray* turns this off. On Linux the tray needs a StatusNotifierItem host
+(KDE, XFCE, most panels; GNOME needs the
+[AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/)); without one,
+closing minimizes instead.
 
 ### Verify a release
 
@@ -78,58 +160,34 @@ Download the files of a release into one directory and run (needs Python and `pi
 python tools/release/verify.py SHA256SUMS.txt SHA256SUMS.txt.sig --check-files .
 ```
 
-The script checks the signature and then the SHA-256 of every listed file that is present.
 The Android certificate fingerprint above is independent of this key.
 
-### Install on iOS
+## MeshChatX bridge (optional)
 
-The IPA is unsigned; AltStore and SideStore sign it with your Apple ID and keep it updated.
-Add the Kestrel source (AltStore: Browse, Sources, `+`; SideStore: Sources, `+`) with this URL:
+`kestrel-bridge` is a small Docker sidecar that runs next to a MeshChatX server. With it, Kestrel also shows
+the chats and rooms of that server's identity and can answer as it, in addition to its own address; those
+chats are marked *MeshChatX*. The bridge is an add-on: Kestrel works fully without it, and turning it off
+removes only the bridged data from the device. Setup and protocol: [bridge/](bridge/) and
+[docs/bridge-protocol.md](docs/bridge-protocol.md).
 
-```
-https://ostapyrih.github.io/Kestrel/altstore.json
-```
+## Not there yet
 
-Or open a deep link on the iPhone:
-[AltStore](altstore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json) /
-[SideStore](sidestore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json)
-(`altstore://source?url=...`, `sidestore://source?url=...`; some viewers do not open custom
-schemes, in which case use the [source page](https://ostapyrih.github.io/Kestrel/)).
-The source is regenerated from the GitHub releases after every app release (`tools/altstore/generate.py`).
+Planned before 1.0: voice (live calls over LXST on fast links, Codec2 voice messages over LoRa) and a LoRa
+channel picker with a map of nearby nodes. After 1.0: attachments (images, files), LXMF tickets, native RRC
+group chats, AutoInterface (local Wi-Fi discovery), IFAC closed networks. The full list is in
+[docs/PLAN.md](docs/PLAN.md) and [docs/post-release-checklist.md](docs/post-release-checklist.md).
 
-Each install generates its own identity (a desktop install is its own identity B).
-RNode (LoRa) support is planned: BLE on mobile, USB serial on desktop.
-
-### Tray and background running (desktop)
-
-Closing the main window hides Kestrel to the system tray / menu bar and keeps it running (network, sync,
-incoming messages). Open it again from the tray icon (left click on Windows, the menu on Linux and macOS), by
-launching Kestrel again (a second launch shows the running window instead of starting another process), or
-with a Dock click on macOS. **Quit** from the tray menu really exits. Settings, **Close to tray**, turns this
-off (closing the window then quits); it is on by default and absent on mobile.
-
-- Windows: tray icon in the notification area; per-user installer and in-app updates are unaffected (the updater quits the app for real).
-- macOS: menu-bar icon (template image) and a Dock badge with the unread count; Cmd+Q quits.
-- Linux: the tray is a StatusNotifierItem. It needs a panel that hosts them: KDE Plasma, XFCE, most others;
-  GNOME needs the [AppIndicator extension](https://extensions.gnome.org/extension/615/appindicator-support/)
-  (`gnome-shell-extension-appindicator`, enabled by default on Ubuntu). No `libayatana-appindicator` is needed.
-  The check uses `dbus-send` (package `dbus` / `dbus-bin`). If no tray host is found, closing the window
-  **minimizes** it instead of hiding, so it cannot get lost. Build dependencies additionally need `libx11-dev libxi-dev`.
-
-Linux build dependencies: `clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev liblzma-dev`.
-
-## Repository layout
+## Development
 
 ```
-app/       Flutter app
-bridge/    kestrel-bridge sidecar (Python, Docker)
-tools/     golden-vector generators
-docs/      plan, protocol, ADRs
+app/                    Flutter app (UI, storage, device group, LoRa, NomadNet browser)
+packages/kestrel_rns/   pure-Dart Reticulum + LXMF (no Flutter), tested against Python RNS/LXMF
+bridge/                 kestrel-bridge sidecar (Python, Docker)
+tools/                  golden-vector generators, release and AltStore tools
+docs/                   plan, device sync design, bridge protocol, edge cases
 ```
 
-## Build and test
-
-App (requires Flutter stable):
+App (Flutter stable; on Windows `flutter test` needs the Visual Studio C++ toolchain):
 
 ```
 cd app
@@ -138,7 +196,14 @@ flutter analyze
 flutter test
 ```
 
-Bridge (requires Python 3.11+):
+Reticulum core:
+
+```
+cd packages/kestrel_rns
+dart test
+```
+
+Bridge (Python 3.11+):
 
 ```
 cd bridge
@@ -146,10 +211,10 @@ python -m unittest discover -s tests -t .
 docker build -t kestrel-bridge .
 ```
 
-## Contributing
+Linux build dependencies: `clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev libsecret-1-dev liblzma-dev`.
 
-Conventional Commits are required (`feat(app):`, `fix(bridge):`, `docs:`, ...); changelogs and
-releases are generated by release-please.
+Conventional Commits are required (`feat(app):`, `fix(bridge):`, `docs:`, ...); changelogs and releases are
+generated by release-please.
 
 ## License
 

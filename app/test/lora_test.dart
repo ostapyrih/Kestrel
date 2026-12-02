@@ -148,15 +148,17 @@ void main() {
   setUpAll(sqfliteFfiInit);
 
   group('LoraSettings', () {
-    test('defaults are the Reticulum manual example (EU 868)', () {
+    test('defaults are the EU 869.525 MHz channel with a 10 % duty cycle', () {
       const s = LoraSettings();
-      expect(s.frequency, 867200000);
+      expect(s.frequency, 869525000);
+      expect(s.airtimeLimit, 10);
+      expect(s.config.longAirtimeLimit, 10);
       expect(s.bandwidth, 125000);
       expect(s.spreadingFactor, 8);
       expect(s.codingRate, 5);
       expect(s.txPower, 7);
       expect(s.enabled, isFalse);
-      expect(s.presetId, 'reticulum_eu');
+      expect(s.presetId, 'eu869');
       expect(s.validate(), isEmpty);
     });
 
@@ -186,7 +188,7 @@ void main() {
       );
       addTearDown(adb.close);
       final store = LoraStore(Repo(adb));
-      expect((await store.load()).presetId, 'reticulum_eu');
+      expect((await store.load()).presetId, 'eu869');
       const s = LoraSettings(
         enabled: true,
         kind: LoraKind.ble,
@@ -197,6 +199,7 @@ void main() {
         spreadingFactor: 9,
         codingRate: 6,
         txPower: 12,
+        airtimeLimit: 2.5,
         flowControl: true,
         regulationsAcknowledged: true,
       );
@@ -211,6 +214,7 @@ void main() {
       expect(l.spreadingFactor, 9);
       expect(l.codingRate, 6);
       expect(l.txPower, 12);
+      expect(l.airtimeLimit, 2.5);
       expect(l.flowControl, isTrue);
       expect(l.regulationsAcknowledged, isTrue);
     });
@@ -260,7 +264,7 @@ void main() {
       final i = svc.iface!;
       await _until(() => i.online);
       expect(svc.view.connected, isTrue);
-      expect(i.config.frequency, 867200000);
+      expect(i.config.frequency, 869525000);
 
       await svc.update(svc.settings.copyWith(spreadingFactor: 10, txPower: 5));
       expect(tr.opens, 1, reason: 'reconfigured in place, not reconnected');
@@ -343,7 +347,7 @@ void main() {
               .widget<TextField>(find.byKey(const ValueKey('lora-frequency')))
               .controller!
               .text,
-          '867.2',
+          '869.525',
         );
         expect(
           tester
@@ -413,7 +417,7 @@ void main() {
       await show(tester);
       await tester.tap(find.byKey(const ValueKey('lora-preset')));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Далі (SF10').last);
+      await tester.tap(find.textContaining('Далі (').last);
       await tester.pumpAndSettle();
       expect(find.text('SF10'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('lora-txpower')), '3');

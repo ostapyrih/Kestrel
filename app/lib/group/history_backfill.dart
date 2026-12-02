@@ -170,47 +170,87 @@ class AppBackfillSink implements BackfillSink {
   final Repo repo;
   final BrowserSyncStore? browser;
 
+  /// Items that could not be applied and were skipped (edge case E22): one
+  /// malformed record must never block the rest of the history.
+  int skipped = 0;
+
   @override
   Future<void> apply(String phase, List<Object?> items) async {
     switch (phase) {
       case BackfillPhase.tombstones:
         for (final m in items) {
           if (m is Map && m['peer'] is String && m['before_ts'] is int) {
-            await repo.applySyncedDelete(
-              m['peer']! as String,
-              m['before_ts']! as int,
-            );
+            try {
+              await repo.applySyncedDelete(
+                m['peer']! as String,
+                m['before_ts']! as int,
+              );
+            } on Object {
+              skipped++;
+            }
           }
         }
       case BackfillPhase.messages:
         var changed = false;
-        await repo.adb.db.transaction((txn) async {
+        var bad = 0;
+        try {
+          // one transaction for speed; a bad item is skipped, not fatal
+          await repo.adb.db.transaction((txn) async {
+            for (final m in items) {
+              if (m is! Map) continue;
+              try {
+                if (await repo.applySyncedMessage(
+                  m,
+                  history: true,
+                  notify: false,
+                  db: txn,
+                )) {
+                  changed = true;
+                }
+              } on Object {
+                bad++;
+              }
+            }
+          });
+          skipped += bad;
+        } on Object {
+          // the transaction itself failed: apply item by item instead
           for (final m in items) {
-            if (m is Map) {
+            if (m is! Map) continue;
+            try {
               if (await repo.applySyncedMessage(
                 m,
                 history: true,
                 notify: false,
-                db: txn,
               )) {
                 changed = true;
               }
+            } on Object {
+              skipped++;
             }
           }
-        });
+        }
         if (changed) repo.adb.notify();
       case BackfillPhase.read:
         for (final m in items) {
           if (m is Map && m['peer'] is String && m['unread'] is int) {
-            await repo.applySyncedUnread(
-              m['peer']! as String,
-              m['unread']! as int,
-            );
+            try {
+              await repo.applySyncedUnread(
+                m['peer']! as String,
+                m['unread']! as int,
+              );
+            } on Object {
+              skipped++;
+            }
           }
         }
       case BackfillPhase.browser:
       case BackfillPhase.browserHistory:
-        await browser?.apply(items);
+        try {
+          await browser?.apply(items);
+        } on Object {
+          skipped += items.length;
+        }
     }
   }
 }

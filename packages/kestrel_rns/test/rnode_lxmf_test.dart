@@ -13,6 +13,7 @@ const _cfg = LxmRouterConfig(
 const _noStamps = TransportConfig(
   stampAnnounces: false,
   stampPathRequests: false,
+  stampLinkRequests: false,
 );
 
 RNodeInterface _rnode(EmulatedRNode e, String l, {RNodeConfig? c}) =>

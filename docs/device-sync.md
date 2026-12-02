@@ -89,14 +89,18 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   (restart resumes), ignores answers for positions it has passed, re-asks after 20 s and shows "Syncing history..." on the chat
   list. Request, application, and serving failures are logged and exposed in the sync status; failed client requests retry and keep
   rotating siblings. Batches travel directly when the sibling is online (large ones upgrade to a link/resource), otherwise via the propagation node.
-* **Presence and election** (`GroupAnnouncer`): every 8 s each device sends every sibling a signed presence packet
-  `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep}`) to `kestrel.group.presence`. The same
-  body is the `app_data` of the presence destination's announce, and the announcer listens to `Reticulum.announces`: a data packet
-  needs a path to the sibling, an announce is flooded by every transport, so presence works before any path exists and each announce
-  creates the path the data needs. The presence destination is announced every 15 s while siblings exist (every 8 s while none has
-  been heard at all; both on every transport, LoRa included, see edge case E35), and hearing a sibling announce requests the path to its LXMF (sync) destination immediately instead of waiting
-  for the next periodic announce. A sibling last heard by data packet is out after 25 s; one heard only by announce stays alive for
-  one announce period plus 10 s (25 s), so a missing path never turns a live sibling into an absent one. `electAnnouncer`: candidates are
+* **Presence and election** (`GroupAnnouncer`): every 10 s (2 min when the only transport is LoRa) each device sends every
+  sibling a signed presence packet `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep, iv
+  (own presence interval, s)}`) to `kestrel.group.presence`. The same body is the `app_data` of the presence destination's announce,
+  and the announcer listens to `Reticulum.announces`: a data packet needs a path to the sibling, an announce is flooded by every
+  transport, so presence works before any path exists and each announce creates the path the data needs. Announces are flooded
+  through the whole network, so they are rare (edge case E35): while no sibling is alive the presence destination is announced with
+  a back-off (8 s doubling up to 5 min; LoRa-only 1 min up to 30 min), restarted by `nudge()`, a lost sibling or a device-list
+  change; once a sibling is alive it is re-announced every 10 min (LoRa-only 30 min) and liveness rides on the data packets. Path
+  requests are throttled to one per destination per 30 s (5 min on LoRa). Hearing a sibling announce requests the path to its LXMF
+  (sync) destination right away. A sibling is alive for three of its advertised intervals (`iv`, at least 31 s); one heard only by
+  announce for twice that, enough for the path request and the first data packets. The sync destination itself is announced at
+  start and every 15 min (60 min on LoRa-only), and sync heads go out every 5 min. `electAnnouncer`: candidates are
   the live siblings plus this device; a candidate whose clock is more than 30 s ahead of the group median is excluded (a clock far
   behind is harmless with the timebase); devices with a TCP path precede LoRa-only ones; then the lowest device id. The elected device
   starts announcing at once (immediate announce, after sharing a due ratchet rotation) and the others stagger their promotion by

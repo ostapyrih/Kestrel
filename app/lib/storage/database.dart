@@ -469,7 +469,17 @@ class AppDatabase {
       options: OpenDatabaseOptions(
         singleInstance: singleInstance,
         version: latestSchemaVersion,
-        onConfigure: (d) => d.execute('PRAGMA foreign_keys = ON'),
+        onConfigure: (d) async {
+          await d.execute('PRAGMA foreign_keys = ON');
+          if (path != inMemoryDatabasePath) {
+            // WAL + NORMAL: a write no longer fsyncs the journal and the
+            // database every time (sync and backfill write in bursts); still
+            // crash-safe, at worst the last transactions before a power cut
+            // are lost.
+            await d.rawQuery('PRAGMA journal_mode = WAL');
+            await d.execute('PRAGMA synchronous = NORMAL');
+          }
+        },
         onCreate: (d, v) => migrate(d, 0, v),
         onUpgrade: (d, from, to) => migrate(d, from, to),
       ),
