@@ -221,7 +221,6 @@ void main() {
       await exchangeAnnounces();
       final target = await node.openChat(toHex(peer.address));
       final sent = await node.sendToPeer(target, 'one');
-      final chat = sent.chatId;
       // snapshot once delivery settled, so only the toggle could change rows
       await until(
         () async =>
