@@ -163,31 +163,46 @@ class Identity {
     final peerPub = ciphertextToken.sublist(0, 32);
     final body = ciphertextToken.sublist(32);
     Uint8List? plaintext;
-    try {
-      if (ratchets != null) {
-        for (final ratchet in ratchets) {
-          try {
-            plaintext = await _decryptWith(ratchet, peerPub, body);
-            onRatchetId?.call(ratchetId(await ratchetPublicBytes(ratchet)));
-            break;
-          } on Object {
-            // try next ratchet
-          }
+    // Same result as trying every ratchet first (a wrong key fails the
+    // token HMAC), in a cheaper order: the newest ratchets, then the identity
+    // key, then the older ratchets. Each attempt is an X25519 in pure Dart
+    // (~2 ms) and a group destination keeps up to 512 ratchets, so a message
+    // sent to the identity key used to cost a second of UI time.
+    Future<bool> tryRatchets(Iterable<List<int>> list) async {
+      var n = 0;
+      for (final ratchet in list) {
+        if (++n % 16 == 0) await Future<void>.delayed(Duration.zero);
+        try {
+          plaintext = await _decryptWith(ratchet, peerPub, body);
+          onRatchetId?.call(ratchetId(await ratchetPublicBytes(ratchet)));
+          return true;
+        } on Object {
+          // try the next one
         }
       }
-      if (enforceRatchets && plaintext == null) {
-        onRatchetId?.call(null);
-        return null;
+      return false;
+    }
+
+    try {
+      final rs = ratchets ?? const <List<int>>[];
+      const newest = 8;
+      if (await tryRatchets(rs.take(newest))) return plaintext;
+      if (!enforceRatchets) {
+        try {
+          plaintext = await _decryptWith(prv, peerPub, body);
+          onRatchetId?.call(null);
+          return plaintext;
+        } on Object {
+          // not for the identity key: older ratchets below
+        }
       }
-      if (plaintext == null) {
-        plaintext = await _decryptWith(prv, peerPub, body);
-        onRatchetId?.call(null);
-      }
+      if (await tryRatchets(rs.skip(newest))) return plaintext;
+      onRatchetId?.call(null);
+      return null;
     } on Object {
       onRatchetId?.call(null);
       return null;
     }
-    return plaintext;
   }
 
   /// Full SHA-256.

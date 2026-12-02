@@ -12,10 +12,35 @@ import 'package:cryptography/cryptography.dart' as cg;
 final cg.X25519 _x25519 = cg.X25519();
 final cg.Ed25519 _ed25519 = cg.Ed25519();
 
+// Key pairs by private key: building one computes the public key (a full
+// scalar multiplication in pure Dart), and the same few keys (identity,
+// ratchets, device keys) are used for every packet.
+final Map<String, Future<cg.SimpleKeyPair>> _x25519Pairs = {};
+final Map<String, Future<cg.SimpleKeyPair>> _ed25519Pairs = {};
+const int _maxCachedPairs = 2048;
+
+String _k(List<int> b) => String.fromCharCodes(b);
+
+Future<cg.SimpleKeyPair> _x25519Pair(List<int> privateKey) {
+  if (_x25519Pairs.length > _maxCachedPairs) _x25519Pairs.clear();
+  return _x25519Pairs.putIfAbsent(
+    _k(privateKey),
+    () => _x25519.newKeyPairFromSeed(privateKey),
+  );
+}
+
+Future<cg.SimpleKeyPair> _ed25519Pair(List<int> seed) {
+  if (_ed25519Pairs.length > _maxCachedPairs) _ed25519Pairs.clear();
+  return _ed25519Pairs.putIfAbsent(
+    _k(seed),
+    () => _ed25519.newKeyPairFromSeed(seed),
+  );
+}
+
 /// X25519 public key for a 32-byte private key (RFC 7748 clamping applied by
 /// the backend, like pyca/OpenSSL).
 Future<Uint8List> x25519PublicKey(List<int> privateKey) async {
-  final kp = await _x25519.newKeyPairFromSeed(privateKey);
+  final kp = await _x25519Pair(privateKey);
   final pub = await kp.extractPublicKey();
   return Uint8List.fromList(pub.bytes);
 }
@@ -26,7 +51,7 @@ Future<Uint8List> x25519Exchange(
   List<int> privateKey,
   List<int> peerPublicKey,
 ) async {
-  final kp = await _x25519.newKeyPairFromSeed(privateKey);
+  final kp = await _x25519Pair(privateKey);
   final secret = await _x25519.sharedSecretKey(
     keyPair: kp,
     remotePublicKey: cg.SimplePublicKey(
@@ -43,14 +68,14 @@ Future<Uint8List> x25519Exchange(
 
 /// Ed25519 public key for a 32-byte seed.
 Future<Uint8List> ed25519PublicKey(List<int> seed) async {
-  final kp = await _ed25519.newKeyPairFromSeed(seed);
+  final kp = await _ed25519Pair(seed);
   final pub = await kp.extractPublicKey();
   return Uint8List.fromList(pub.bytes);
 }
 
 /// Deterministic Ed25519 signature (RFC 8032).
 Future<Uint8List> ed25519Sign(List<int> seed, List<int> message) async {
-  final kp = await _ed25519.newKeyPairFromSeed(seed);
+  final kp = await _ed25519Pair(seed);
   final sig = await _ed25519.sign(message, keyPair: kp);
   return Uint8List.fromList(sig.bytes);
 }
