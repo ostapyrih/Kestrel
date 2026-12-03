@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -640,9 +642,17 @@ class MessageBubble extends StatelessWidget {
                         child: bubble,
                       ),
                     )
-                  : GestureDetector(
-                      onTapUp: (_) => showMessageMenu(context, m, null),
-                      onLongPress: () => copyWithSnack(context, m.text),
+                  // phone: press and hold, as in Telegram: the bubble sinks
+                  // while held, then lifts in place with the menu around it
+                  : _PressToLift(
+                      key: ValueKey('bubble-${m.id}'),
+                      onLift: (rect) => showMessageMenu(
+                        context,
+                        m,
+                        null,
+                        from: rect,
+                        bubble: bubble,
+                      ),
                       child: bubble,
                     ),
             ),
@@ -696,27 +706,30 @@ class MessageBubble extends StatelessWidget {
 
 /// The message menu: a [ReactionBar] over a [MenuCard]. Desktop
 /// (DesktopMessageMenu.dc.html, [at] is the click): floats at the click.
-/// Phone (ReactSheet.dc.html, [at] is null): a scrim with the bar, a copy
-/// of the bubble and the card. Reply, forward, reactions and deleting one
+/// Phone (ReactSheet.dc.html, [at] is null): the held [bubble] lifts from
+/// its place ([from], global) over a blurred chat, the bar above it and the
+/// card below, moved up or down only as far as needed to fit. Reply, forward, reactions and deleting one
 /// message are planned.
 Future<void> showMessageMenu(
   BuildContext context,
   MessageRow m,
-  Offset? at,
-) async {
+  Offset? at, {
+  Rect? from,
+  Widget? bubble,
+}) async {
   final s = Strings.of(context);
   final desktop = at != null;
   final pick = await showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: desktop
-        ? Colors.transparent
-        : KestrelColors.of(context).scrim,
-    transitionDuration: const Duration(milliseconds: 120),
-    pageBuilder: (ctx, _, _) {
-      final c = KestrelColors.of(ctx);
-      final size = MediaQuery.sizeOf(ctx);
+    // phone: the lifted message draws its own blur and dim
+    barrierColor: Colors.transparent,
+    transitionDuration: Duration(milliseconds: desktop ? 120 : 260),
+    transitionBuilder: desktop
+        ? (_, anim, _, child) => FadeTransition(opacity: anim, child: child)
+        : (_, _, _, child) => child,
+    pageBuilder: (ctx, anim, _) {
       void pop(String v) => Navigator.of(ctx).pop(v);
       final card = MenuCard(
         key: const ValueKey('message-menu'),
@@ -753,51 +766,15 @@ Future<void> showMessageMenu(
           ),
         );
       }
-      final out = m.outgoing;
-      const r = Radius.circular(18);
-      const tail = Radius.circular(6);
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          child: Center(
-            child: Material(
-              type: MaterialType.transparency,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: out
-                    ? CrossAxisAlignment.end
-                    : CrossAxisAlignment.start,
-                spacing: 10,
-                children: [
-                  bar,
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: size.width * 0.8),
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
-                      decoration: BoxDecoration(
-                        color: out ? c.bubbleOut : c.bubbleIn,
-                        border: out ? null : Border.all(color: c.line),
-                        borderRadius: BorderRadius.only(
-                          topLeft: r,
-                          topRight: r,
-                          bottomLeft: out ? r : tail,
-                          bottomRight: out ? tail : r,
-                        ),
-                      ),
-                      child: Text(
-                        m.text,
-                        maxLines: 8,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 15, height: 1.38),
-                      ),
-                    ),
-                  ),
-                  card,
-                ],
-              ),
-            ),
-          ),
-        ),
+      return _LiftedMessage(
+        animation: anim,
+        from: from,
+        out: m.outgoing,
+        bubble:
+            bubble ??
+            Text(m.text, style: const TextStyle(fontSize: 15, height: 1.38)),
+        bar: bar,
+        card: card,
       );
     },
   );
@@ -1458,4 +1435,214 @@ class _AtPointer extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_AtPointer old) => old.at != at;
+}
+
+/// Press and hold on a phone: the child sinks a little while the finger is
+/// down, then [onLift] gets its place on screen (with a haptic tick).
+class _PressToLift extends StatefulWidget {
+  const _PressToLift({super.key, required this.onLift, required this.child});
+
+  final ValueChanged<Rect> onLift;
+  final Widget child;
+
+  @override
+  State<_PressToLift> createState() => _PressToLiftState();
+}
+
+class _PressToLiftState extends State<_PressToLift> {
+  bool _down = false;
+
+  void _set(bool v) {
+    if (mounted && _down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onLongPressDown: (_) => _set(true),
+    onLongPressCancel: () => _set(false),
+    onLongPressStart: (_) {
+      _set(false);
+      final box = context.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return;
+      HapticFeedback.mediumImpact();
+      widget.onLift(box.localToGlobal(Offset.zero) & box.size);
+    },
+    child: AnimatedScale(
+      scale: _down ? 0.95 : 1,
+      duration: Duration(milliseconds: _down ? 400 : 160),
+      curve: Curves.easeOut,
+      child: widget.child,
+    ),
+  );
+}
+
+/// The phone message menu: a blurred, dimmed chat; the bubble at its own
+/// place, lifted, with the reaction bar above and the menu below. When they
+/// do not fit, the three move together just far enough; a bubble too tall
+/// for the screen is cut at the bottom.
+class _LiftedMessage extends StatelessWidget {
+  const _LiftedMessage({
+    required this.animation,
+    required this.from,
+    required this.out,
+    required this.bubble,
+    required this.bar,
+    required this.card,
+  });
+
+  final Animation<double> animation;
+  final Rect? from;
+  final bool out;
+  final Widget bubble;
+  final Widget bar;
+  final Widget card;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final mq = MediaQuery.of(context);
+    final size = mq.size;
+    // no place known (opened from code): centred, as wide as a bubble
+    final place =
+        from ??
+        Rect.fromCenter(
+          center: size.center(Offset.zero),
+          width: size.width * 0.78,
+          height: 48,
+        );
+    final curve = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return AnimatedBuilder(
+      animation: curve,
+      builder: (context, _) {
+        final t = curve.value;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                key: const ValueKey('message-menu-scrim'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => Navigator.of(context).pop(),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 14 * t, sigmaY: 14 * t),
+                  child: ColoredBox(
+                    color: Color.lerp(Colors.transparent, c.scrim, t)!,
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Material(
+                type: MaterialType.transparency,
+                child: CustomMultiChildLayout(
+                  delegate: _LiftLayout(
+                    from: place,
+                    out: out,
+                    t: t,
+                    top: mq.padding.top + 8,
+                    bottom: size.height - mq.padding.bottom - 8,
+                  ),
+                  children: [
+                    LayoutId(
+                      id: _Lift.bubble,
+                      child: SizedBox(
+                        width: place.width,
+                        child: ClipRect(
+                          child: OverflowBox(
+                            alignment: Alignment.topCenter,
+                            maxHeight: double.infinity,
+                            child: bubble,
+                          ),
+                        ),
+                      ),
+                    ),
+                    LayoutId(id: _Lift.bar, child: _popIn(t, bar, top: true)),
+                    LayoutId(
+                      id: _Lift.card,
+                      child: _popIn(t, card, top: false),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The bar and the card grow out of the bubble's side.
+  Widget _popIn(double t, Widget child, {required bool top}) => Opacity(
+    opacity: t.clamp(0.0, 1.0),
+    child: Transform.scale(
+      scale: 0.6 + 0.4 * t,
+      alignment: top
+          ? (out ? Alignment.bottomRight : Alignment.bottomLeft)
+          : (out ? Alignment.topRight : Alignment.topLeft),
+      child: child,
+    ),
+  );
+}
+
+enum _Lift { bubble, bar, card }
+
+class _LiftLayout extends MultiChildLayoutDelegate {
+  _LiftLayout({
+    required this.from,
+    required this.out,
+    required this.t,
+    required this.top,
+    required this.bottom,
+  });
+
+  final Rect from;
+  final bool out;
+  final double t;
+  final double top;
+  final double bottom;
+
+  static const gap = 8.0;
+  static const side = 8.0;
+
+  @override
+  void performLayout(Size size) {
+    final loose = BoxConstraints.loose(
+      Size(size.width - 2 * side, size.height),
+    );
+    final bar = layoutChild(_Lift.bar, loose);
+    final card = layoutChild(_Lift.card, loose);
+    // the bubble keeps its size, cut when the three cannot fit
+    final room = bottom - top - bar.height - card.height - 2 * gap;
+    final bubbleH = from.height.clamp(40.0, room < 40 ? 40.0 : room);
+    layoutChild(
+      _Lift.bubble,
+      BoxConstraints.tightFor(width: from.width, height: bubbleH),
+    );
+    final total = bar.height + gap + bubbleH + gap + card.height;
+    final wanted = from.top - gap - bar.height;
+    final settled = wanted.clamp(
+      top,
+      (bottom - total) < top ? top : bottom - total,
+    );
+    // from where the finger held it to where it fits
+    final y = wanted + (settled - wanted) * t;
+    double x(double w) {
+      final left = out ? from.right - w : from.left;
+      return left.clamp(side, size.width - side - w);
+    }
+
+    positionChild(_Lift.bar, Offset(x(bar.width), y));
+    positionChild(_Lift.bubble, Offset(from.left, y + bar.height + gap));
+    positionChild(
+      _Lift.card,
+      Offset(x(card.width), y + bar.height + gap + bubbleH + gap),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_LiftLayout old) =>
+      old.from != from || old.t != t || old.top != top || old.bottom != bottom;
 }
