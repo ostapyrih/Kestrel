@@ -22,9 +22,9 @@
 <div class="card list">
   <div class="row"><span style="width: 10px; height: 10px; border-radius: 5px; background: var(--accent)"></span><span class="row-main"><span class="row-title">Компʼютер (цей)</span><span class="row-sub">Windows · в мережі</span></span></div>
   <div class="row"><span style="width: 10px; height: 10px; border-radius: 5px; background: var(--accent)"></span><span class="row-main"><span class="row-title">Телефон</span><span class="row-sub">Android · в мережі · синхр. 12 с тому</span></span><span class="chip chip-accent" style="font-size: 11px">голос групи</span></div>
-  <div class="row"><span style="width: 10px; height: 10px; border-radius: 5px; background: var(--muted)"></span><span class="row-main"><span class="row-title">iPhone</span><span class="row-sub">iOS · не в мережі 3 дні</span></span></div>
+  <a class="row" href="DesktopDeviceMenu.dc.html"><span style="width: 10px; height: 10px; border-radius: 5px; background: var(--muted)"></span><span class="row-main"><span class="row-title">iPhone</span><span class="row-sub">iOS · не в мережі 3 дні</span></span></a>
 </div>
-<div style="display: flex; gap: 8px"><button class="btn btn-primary">Синхронізувати зараз</button><button class="btn">Додати пристрій</button><button class="btn">Приєднатись до групи</button></div>
+<div style="display: flex; gap: 8px"><button class="btn btn-primary">Синхронізувати зараз</button><button class="btn">Додати пристрій</button><a class="btn" href="DesktopJoinGroup.dc.html" style="text-decoration: none">Приєднатись до групи</a></div>
 <section class="card" style="padding: 18px; display: flex; gap: 20px; align-items: center; border-color: var(--accent)" aria-labelledby="pr">
   <div class="qr" role="img" aria-label="QR-код запрошення" style="width: 176px; height: 176px; flex: none"><sc-for list="{{qr}}" as="q" hint-placeholder-count="81"><sc-if value="{{q.on}}" hint-placeholder-val="{{ true }}"><span></span></sc-if><sc-if value="{{q.off}}" hint-placeholder-val="{{ false }}"><i></i></sc-if></sc-for></div>
   <div style="display: flex; flex-direction: column; gap: 10px">
