@@ -102,11 +102,10 @@ void main() {
       final node = FakeNode()..view = _view(nodes: [a, b], active: a.hash);
       await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-section');
-      expect(find.text('Зараз: Near node'), findsOneWidget);
-      expect(find.textContaining('стрибків: 1'), findsOneWidget);
+      expect(find.textContaining('Near node · стрибків: 1'), findsOneWidget);
       expect(find.textContaining('Far node'), findsNothing);
       expect(find.byKey(const ValueKey('mail-change')), findsOneWidget);
-      expect(find.text('Змінити'), findsOneWidget);
+      expect(find.text('Поточний вузол'), findsOneWidget);
       expect(find.text('Пошту ще не перевіряли'), findsOneWidget);
     });
 
@@ -125,7 +124,7 @@ void main() {
       await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-section');
       expect(find.textContaining('(типовий)'), findsOneWidget);
-      expect(find.text('ще не чути'), findsOneWidget);
+      expect(find.textContaining('ще не чути'), findsOneWidget);
 
       final near = _node(1, name: 'Near node', hops: 1);
       node.view = _view(
@@ -150,7 +149,11 @@ void main() {
         ..view = _view(nodes: [b], active: b.hash, pinned: b.hash);
       await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-section');
-      expect(find.text('Зараз: Far node (закріплений)'), findsOneWidget);
+      expect(find.textContaining('Far node (закріплений)'), findsOneWidget);
+      final auto = tester.widget<Switch>(
+        find.byKey(const ValueKey('mail-auto-switch')),
+      );
+      expect(auto.value, isFalse);
     });
 
     group('Change screen', () {
@@ -279,7 +282,7 @@ void main() {
           locale: const Locale('en'),
         );
         await reveal(tester, 'mail-change');
-        expect(find.text('Using: Near node (default)'), findsOneWidget);
+        expect(find.textContaining('Near node (default)'), findsOneWidget);
         await tester.ensureVisible(find.byKey(const ValueKey('mail-change')));
         await tester.tap(find.byKey(const ValueKey('mail-change')));
         await tester.pumpAndSettle();
@@ -287,6 +290,26 @@ void main() {
         expect(find.text('Automatic (nearest node)'), findsOneWidget);
         expect(find.text('Search by name or hash'), findsOneWidget);
       });
+    });
+
+    testWidgets('auto switch: off pins the node in use, on resets', (
+      tester,
+    ) async {
+      final a = _node(1, name: 'Near node', hops: 1);
+      final node = FakeNode()..view = _view(nodes: [a], active: a.hash);
+      await show(tester, const NetworkSettingsScreen(), node: node);
+      await reveal(tester, 'mail-auto-switch');
+      await tester.tap(find.byKey(const ValueKey('mail-auto-switch')));
+      await tester.pump();
+      expect(node.pinnedCalls, [toHex(a.hash)]);
+
+      node.view = _view(nodes: [a], active: a.hash, pinned: a.hash);
+      node.viewChanges.add(node.view);
+      await tester.pump();
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('mail-auto-switch')));
+      await tester.pump();
+      expect(node.resetCalls, 1);
     });
 
     testWidgets('interval and fallback toggle are applied', (tester) async {
@@ -374,8 +397,8 @@ void main() {
       );
       await reveal(tester, 'mail-section');
       expect(find.text('Mail via node'), findsOneWidget);
-      expect(find.text('Using: Near node'), findsOneWidget);
-      expect(find.text('Check mail now'), findsOneWidget);
+      expect(find.textContaining('Near node · 1 hops'), findsOneWidget);
+      expect(find.text('Check'), findsOneWidget);
       expect(
         find.textContaining('new messages: 1, still on the node: 2'),
         findsOneWidget,

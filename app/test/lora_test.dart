@@ -10,7 +10,6 @@ import 'package:kestrel/lora/lora_service.dart';
 import 'package:kestrel/lora/lora_transports.dart';
 import 'package:kestrel/main.dart';
 import 'package:kestrel/node/node_service.dart';
-import 'package:kestrel/screens/settings_screen.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
 import 'package:reticulum/reticulum.dart';
@@ -581,31 +580,5 @@ void main() {
       expect(find.textContaining('could not detect an RNode'), findsOneWidget);
       expect(find.text('COM7 · Не підключено'), findsOneWidget);
     });
-  });
-
-  testWidgets('Settings has its own LoRa entry', (tester) async {
-    tester.view.physicalSize = const Size(840, 5000);
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.resetPhysicalSize);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          ...fixtureOverrides(conn: NodeConnection.online, node: FakeNode()),
-          loraControllerProvider.overrideWithValue(FakeLora()),
-        ],
-        child: const KestrelApp(home: NetworkSettingsScreen()),
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('lora-settings')),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.byKey(const ValueKey('lora-settings')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('lora-settings')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('lora-apply')), findsOneWidget);
   });
 }

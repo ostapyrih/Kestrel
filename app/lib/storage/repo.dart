@@ -1430,6 +1430,12 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     return [for (final m in r) _peerRow(m)];
   }
 
+  /// Number of announced peers heard so far (Settings -> Network).
+  Future<int> peerCount() async {
+    final r = await _db.rawQuery('SELECT COUNT(*) AS n FROM peers');
+    return (r.first['n'] as int?) ?? 0;
+  }
+
   Future<PeerRow?> peer(String hash) async {
     final r = await _db.query(
       'peers',

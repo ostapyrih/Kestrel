@@ -645,30 +645,3 @@ class _DevicePickerState extends State<_DevicePicker> {
     );
   }
 }
-
-/// The "LoRa радіо" entry in Settings: its own section, opens [LoraScreen].
-class LoraSettingsTile extends ConsumerWidget {
-  const LoraSettingsTile({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final v = ref.watch(loraViewProvider).value;
-    final subtitle = v == null || !v.settings.enabled
-        ? lt(context, 'lora_subtitle_off')
-        : lt(context, switch (v.state) {
-            InterfaceState.online => 'lora_state_online',
-            InterfaceState.connecting => 'lora_state_connecting',
-            InterfaceState.offline => 'lora_state_offline',
-          });
-    return ListTile(
-      key: const ValueKey('lora-settings'),
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.cell_tower),
-      title: Text(lt(context, 'lora_title')),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute<void>(builder: (_) => const LoraScreen())),
-    );
-  }
-}
