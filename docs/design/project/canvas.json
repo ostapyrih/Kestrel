@@ -725,6 +725,14 @@
    "h": 80,
    "page": "parts",
    "title": "AddressField"
+  },
+  "StatusChips.dc.html": {
+   "x": 3234,
+   "y": 0,
+   "w": 320,
+   "h": 32,
+   "page": "parts",
+   "title": "StatusChips"
   }
  },
  "order": [
@@ -802,7 +810,8 @@
   "ReactionBar.dc.html",
   "MenuCard.dc.html",
   "AttachTile.dc.html",
-  "AddressField.dc.html"
+  "AddressField.dc.html",
+  "StatusChips.dc.html"
  ],
  "notes": {
   "phone": {
@@ -900,7 +909,7 @@
    "y": -300,
    "text": "Компоненти: спільні для макетів і застосунку",
    "kind": "title1",
-   "maxW": 3154,
+   "maxW": 3554,
    "page": "parts"
   },
   "componentsN": {
@@ -910,7 +919,7 @@
    "size": "m",
    "fill": "teal",
    "page": "parts",
-   "text": "Кожен компонент тут має віджет з тією ж назвою в застосунку (app/lib/theme/kestrel_widgets.dart). Екрани макетів підключають ці файли, екрани застосунку використовують ці віджети. Правка компонента міняє всі екрани.\n\nTopBarNav, ChatTopBar, MessageBubble, Composer, ReactionBar, MenuCard, AttachTile, AddressField."
+   "text": "Кожен компонент тут має віджет з тією ж назвою в застосунку (app/lib/theme/kestrel_widgets.dart). Екрани макетів підключають ці файли, екрани застосунку використовують ці віджети. Правка компонента міняє всі екрани.\n\nTopBarNav, ChatTopBar, MessageBubble, Composer, ReactionBar, MenuCard, AttachTile, AddressField, StatusChips."
   }
  },
  "designSystems": []

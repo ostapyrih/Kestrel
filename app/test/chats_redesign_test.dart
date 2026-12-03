@@ -7,6 +7,7 @@ import 'package:kestrel/screens/chat_screen.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/screens/home_shell.dart';
 import 'package:kestrel/screens/new_chat_screen.dart';
+import 'package:kestrel/theme/kestrel_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -155,6 +156,27 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('contact-pane')), findsNothing);
     });
+  });
+
+  testWidgets('desktop: status chips under the filter, rail item highlighted', (
+    tester,
+  ) async {
+    await show(tester, const HomeShell(), size: const Size(1400, 900));
+    expect(find.byKey(const ValueKey('chip-server')), findsOneWidget);
+    // the selected rail item paints its own accent-soft background
+    final m = tester.widget<Material>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('rail-chats')),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(
+      m.color,
+      KestrelColors.of(tester.element(find.byKey(const ValueKey('rail-chats'))))
+          .accentSoft,
+    );
   });
 
   testWidgets('desktop shell: list, chat and contact pane side by side', (

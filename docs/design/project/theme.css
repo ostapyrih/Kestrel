@@ -238,7 +238,7 @@
 .seg button { border: 0; border-radius: 9px; padding: 7px 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; }
 .seg button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 
-.switch { width: 52px; height: 32px; border-radius: 16px; border: 0; background: var(--surface-2); padding: 3px; display: flex; justify-content: flex-start; flex: none; }
+.switch { width: 52px; height: 32px; border-radius: 16px; border: 0; background: color-mix(in srgb, var(--muted) 38%, transparent); padding: 3px; display: flex; justify-content: flex-start; flex: none; }
 .switch[aria-checked="true"] { background: var(--accent); justify-content: flex-end; }
 .switch span { width: 26px; height: 26px; border-radius: 13px; background: #FFFFFF; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
 .check { width: 22px; height: 22px; border-radius: 11px; border: 2px solid var(--muted); box-sizing: border-box; flex: none; display: flex; align-items: center; justify-content: center; }

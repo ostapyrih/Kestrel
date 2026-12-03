@@ -428,7 +428,7 @@ class _ChatsHeader extends ConsumerWidget {
                   onChanged: onFilter,
                 ),
                 const SizedBox(height: 10),
-                const _StatusChips(),
+                const StatusChips(),
               ],
             ),
           ),
@@ -522,16 +522,18 @@ class _DesktopListHeader extends StatelessWidget {
             selected: filter,
             onChanged: onFilter,
           ),
+          const SizedBox(height: 10),
+          const StatusChips(),
         ],
       ),
     );
   }
 }
 
-/// Server, LoRa and the device group at a glance: `Сервер`,
+/// `StatusChips.dc.html`: server, LoRa and the device group at a glance: `Сервер`,
 /// `LoRa · 22 дБм`, `3 пристрої`.
-class _StatusChips extends ConsumerWidget {
-  const _StatusChips();
+class StatusChips extends ConsumerWidget {
+  const StatusChips({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
