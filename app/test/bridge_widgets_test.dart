@@ -304,7 +304,7 @@ void main() {
       await show(tester, const ProfileScreen(), enabled: false);
       await tester.pump();
       expect(find.text('Ваша адреса'), findsOneWidget);
-      expect(find.text('Ваш публічний ключ'), findsOneWidget);
+      expect(find.text('Копіювати публічний ключ'), findsOneWidget);
       expect(find.textContaining('Ідентичність B'), findsNothing);
       expect(find.textContaining('(цей пристрій)'), findsNothing);
       await show(tester, const BridgeSettingsScreen(), enabled: false);

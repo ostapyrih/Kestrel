@@ -16,6 +16,7 @@ import 'chat_screen.dart';
 import 'bridge_widgets.dart';
 import 'delete_chat.dart';
 import 'group_screens.dart';
+import 'home_shell.dart' show HomeSection, homeSectionProvider;
 import 'new_chat_screen.dart';
 import 'rooms_screen.dart';
 import 'widgets.dart';
@@ -568,13 +569,18 @@ class StatusChips extends ConsumerWidget {
             NodeConnection.offline => ChipTone.danger,
           },
         ),
-        if (lora != null)
-          StatusChip(
-            key: const ValueKey('chip-lora'),
-            s.t('chip_lora', {'p': '$lora'}),
-            dot: true,
-            tone: ChipTone.lora,
-          ),
+        // always shown (StatusChips.dc.html): the power when a radio is
+        // connected, "off" otherwise; opens the LoRa section
+        StatusChip(
+          key: const ValueKey('chip-lora'),
+          lora != null
+              ? s.t('chip_lora', {'p': '$lora'})
+              : s.t('chip_lora_off'),
+          dot: true,
+          tone: lora != null ? ChipTone.lora : ChipTone.plain,
+          onTap: () =>
+              ref.read(homeSectionProvider.notifier).select(HomeSection.lora),
+        ),
         if (devices > 1)
           StatusChip(
             key: const ValueKey('chip-devices'),
@@ -778,7 +784,13 @@ class ChatTile extends ConsumerWidget {
                 builder: (_) => ChatScreen(chatId: chat.id),
               ),
             ),
-        child: Padding(
+        child: Container(
+          // phone rows are separated by a line (`.row`), desktop rows not
+          decoration: compact
+              ? null
+              : BoxDecoration(
+                  border: Border(bottom: BorderSide(color: c.line)),
+                ),
           padding: compact
               ? const EdgeInsets.symmetric(horizontal: 16, vertical: 9)
               : const EdgeInsets.symmetric(horizontal: 20, vertical: 10),

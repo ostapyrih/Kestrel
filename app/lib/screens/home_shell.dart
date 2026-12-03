@@ -175,7 +175,8 @@ class SectionTabBar extends ConsumerWidget {
               height: 56,
               child: Row(
                 children: [
-                  for (final sec in HomeSection.values)
+                  for (final (i, sec) in HomeSection.values.indexed) ...[
+                    if (i > 0) const SizedBox(width: 2),
                     Expanded(
                       child: _TabItem(
                         key: ValueKey('tab-${sec.name}'),
@@ -187,6 +188,7 @@ class SectionTabBar extends ConsumerWidget {
                         onTap: () => onSelect(sec),
                       ),
                     ),
+                  ],
                 ],
               ),
             ),
