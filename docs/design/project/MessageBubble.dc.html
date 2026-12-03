@@ -15,7 +15,7 @@
 <div class="t-{{theme}}" style="width: 100%; min-width: {{minW}}px; box-sizing: border-box; display: flex; flex-direction: column; align-items: {{align}}; gap: 3px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
   <a class="bubble {{side}}" href="{{href}}" style="max-width: {{maxW}}; font-size: {{size}}px; text-decoration: none">{{text}}</a>
   <sc-if value="{{hasReactions}}" hint-placeholder-val="{{ false }}">
-    <div class="reactions"><sc-for list="{{reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}">{{r.e}} {{r.n}}</span></sc-for></div>
+    <div class="reactions"><sc-for list="{{reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}"><b>{{r.e}}</b><i>{{r.n}}</i></span></sc-for></div>
   </sc-if>
   <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
     <div class="meta">

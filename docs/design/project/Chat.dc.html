@@ -43,7 +43,7 @@
         </sc-if>
         <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}">
           <div class="reactions">
-            <sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}">{{r.e}} {{r.n}}</span></sc-for>
+            <sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}"><b>{{r.e}}</b><i>{{r.n}}</i></span></sc-for>
           </div>
         </sc-if>
         <div class="meta">

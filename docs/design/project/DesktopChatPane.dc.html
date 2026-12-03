@@ -34,7 +34,7 @@
             <span class="muted" style="font-size: 12px">0:07</span><span class="chip chip-soon" style="padding: 0 6px; font-size: 10px">Скоро</span>
           </div>
         </sc-if>
-        <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}"><div class="reactions"><sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}">{{r.e}} {{r.n}}</span></sc-for></div></sc-if>
+        <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}"><div class="reactions"><sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}"><b>{{r.e}}</b><i>{{r.n}}</i></span></sc-for></div></sc-if>
         <span class="meta"><sc-if value="{{m.lora}}" hint-placeholder-val="{{ false }}"><span class="tag-lora" style="font-size: 10px">LoRa</span></sc-if>{{m.meta}}</span>
       </div>
       </sc-if>
