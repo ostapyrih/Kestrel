@@ -6,7 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../desktop/desktop_settings.dart';
 import '../l10n/strings.dart';
-import '../lora/lora_screen.dart';
+import '../node/node_service.dart' show NodeConnection;
 import '../notifications/notification_settings.dart';
 import '../platform.dart';
 import '../providers.dart';
@@ -380,54 +380,104 @@ class _NetworkState extends ConsumerState<NetworkSettingsScreen> {
       _host.text = h.value ?? defaultServerHost;
       _port.text = p.value ?? '$defaultServerPort';
     }
+    final c = KestrelColors.of(context);
+    final desktop = SettingsPage.isDesktopPane(context);
+    final conn = ref.watch(connectionProvider).value ?? NodeConnection.offline;
+    final heard = ref.watch(peerCountProvider).value ?? 0;
+    void apply() {
+      final port = int.tryParse(_port.text.trim());
+      if (port == null || _host.text.trim().isEmpty) return;
+      ref.read(nodeProvider).setServer(_host.text, port);
+    }
+
+    final host = KField(
+      label: s.t('host'),
+      child: TextField(
+        key: const ValueKey('server-host'),
+        controller: _host,
+        style: const TextStyle(fontSize: 15),
+      ),
+    );
+    final port = KField(
+      label: s.t('port'),
+      child: TextField(
+        key: const ValueKey('server-port'),
+        controller: _port,
+        keyboardType: TextInputType.number,
+        style: const TextStyle(fontSize: 15),
+      ),
+    );
+    final applyButton = OutlinedButton(
+      key: const ValueKey('apply-server'),
+      onPressed: apply,
+      child: Text(s.t('apply')),
+    );
+    final status = Row(
+      children: [
+        StatusChip(
+          key: const ValueKey('server-status'),
+          switch (conn) {
+            NodeConnection.online => s.t('net_connected'),
+            NodeConnection.connecting => s.t('chip_connecting'),
+            NodeConnection.offline => s.t('chip_offline'),
+          },
+          dot: true,
+          tone: switch (conn) {
+            NodeConnection.online => ChipTone.accent,
+            NodeConnection.connecting => ChipTone.plain,
+            NodeConnection.offline => ChipTone.danger,
+          },
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            s.t('net_heard', {'n': '$heard'}),
+            key: const ValueKey('server-heard'),
+            style: TextStyle(color: c.muted, fontSize: 13),
+          ),
+        ),
+      ],
+    );
     return _Page(
       title: s.t('st_network'),
       children: [
-        SettingsCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
-          children: [
-            Text(s.t('server'), style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    key: const ValueKey('server-host'),
-                    controller: _host,
-                    decoration: InputDecoration(labelText: s.t('host')),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('server-port'),
-                    controller: _port,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: s.t('port')),
-                  ),
-                ),
-              ],
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: const ValueKey('apply-server'),
-                onPressed: () {
-                  final port = int.tryParse(_port.text.trim());
-                  if (port == null || _host.text.trim().isEmpty) return;
-                  ref.read(nodeProvider).setServer(_host.text, port);
-                },
-                child: Text(s.t('apply')),
+        SectionTitle(s.t('net_server')),
+        if (desktop) ...[
+          SettingsCard(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(flex: 3, child: host),
+                  const SizedBox(width: 10),
+                  Expanded(child: port),
+                  const SizedBox(width: 10),
+                  applyButton,
+                ],
               ),
-            ),
-          ],
-        ),
-        const SettingsCard(children: [LoraSettingsTile()]),
-        const SettingsCard(
-          padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-          children: [PropagationSettingsSection()],
-        ),
+            ],
+          ),
+          status,
+        ] else
+          SettingsCard(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            children: [
+              status,
+              const SizedBox(height: 10),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(flex: 3, child: host),
+                  const SizedBox(width: 8),
+                  Expanded(child: port),
+                ],
+              ),
+              const SizedBox(height: 10),
+              applyButton,
+            ],
+          ),
+        const PropagationSettingsSection(),
       ],
     );
   }
@@ -441,12 +491,7 @@ class NotificationSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Page(
     title: Strings.of(context).t('st_notifications'),
-    children: const [
-      SettingsCard(
-        padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-        children: [NotificationSettingsSection()],
-      ),
-    ],
+    children: const [NotificationSettingsSection()],
   );
 }
 

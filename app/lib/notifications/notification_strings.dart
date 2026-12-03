@@ -5,23 +5,17 @@ import 'notification_models.dart';
 
 const _uk = <String, String>{
   'n_title': 'Сповіщення',
-  'n_enable': 'Сповіщення про нові повідомлення',
-  'n_content': 'Показувати текст повідомлення',
-  'n_content_hint': 'Вимкнено: лише «Нове повідомлення», без імені й тексту.',
+  'n_enable': 'Сповіщення про повідомлення',
+  'n_content': 'Показувати текст',
+  'n_content_hint': 'Інакше лише «Нове повідомлення»',
   'n_sound': 'Звук',
   'n_new_message': 'Нове повідомлення',
   'n_new_messages': 'Нових повідомлень: {n}',
   'n_mute_chat': 'Вимкнути сповіщення чату',
   'n_unmute_chat': 'Увімкнути сповіщення чату',
-  'n_background': 'Працювати у фоні',
-  'n_background_hint':
-      'Постійне сповіщення «Kestrel підключено» тримає зʼєднання, щоб '
-      'повідомлення приходили одразу.',
+  'n_background': 'Тримати зʼєднання',
+  'n_background_hint': 'Постійне сповіщення, щоб Android не зупиняв вузол',
   'n_battery': 'Дозволити роботу без обмежень батареї',
-  'n_battery_hint':
-      'Без цього Android може зупиняти Kestrel у фоні, і повідомлення '
-      'запізнюватимуться.',
-  'n_battery_ok': 'Обмеження батареї для Kestrel вимкнено',
   'n_battery_why':
       'Щоб повідомлення приходили у фоні, Android не повинен «присипляти» '
       'Kestrel. Дозвольте роботу без обмежень батареї на наступному екрані.',
@@ -36,29 +30,32 @@ const _uk = <String, String>{
       'коли саме і як часто, вирішує iOS (від хвилин до годин), тож '
       'сповіщення можуть запізнюватися. Якщо програму закрито свайпом, '
       'перевірок не буде.',
-  'n_desktop_info':
-      'Сповіщення зʼявляються, коли вікно сховане в трей або не в фокусі.',
+  'n_enable_hint': 'Коли застосунок у фоні',
+  'n_enable_desktop': 'Сповіщення системи',
+  'n_enable_hint_desktop': 'Коли вікно згорнуте або в треї',
+  'n_sound_mobile': 'Звук і вібрація',
+  'n_bg_section': 'Робота у фоні',
+  'n_battery_row': 'Оптимізація батареї',
+  'n_battery_on': 'Увімкнена: вимкніть для Kestrel',
+  'n_battery_off': 'Вимкнена для Kestrel',
+  'n_muted_section': 'Вимкнені чати',
+  'n_unmute': 'Увімкнути',
 };
 
 const _en = <String, String>{
   'n_title': 'Notifications',
-  'n_enable': 'New message notifications',
-  'n_content': 'Show message text',
-  'n_content_hint': 'Off: only "New message", without name or text.',
+  'n_enable': 'Message notifications',
+  'n_content': 'Show text',
+  'n_content_hint': 'Otherwise only "New message"',
   'n_sound': 'Sound',
   'n_new_message': 'New message',
   'n_new_messages': '{n} new messages',
   'n_mute_chat': 'Mute chat notifications',
   'n_unmute_chat': 'Unmute chat notifications',
-  'n_background': 'Run in background',
+  'n_background': 'Keep the connection',
   'n_background_hint':
-      'A persistent "Kestrel is connected" notification keeps the '
-      'connection alive so messages arrive right away.',
+      'A persistent notification so Android does not stop the node',
   'n_battery': 'Allow unrestricted battery use',
-  'n_battery_hint':
-      'Without it Android may stop Kestrel in the background and messages '
-      'will be late.',
-  'n_battery_ok': 'Battery restrictions are off for Kestrel',
   'n_battery_why':
       'To receive messages in the background Android must not put Kestrel '
       'to sleep. Allow unrestricted battery use on the next screen.',
@@ -73,9 +70,16 @@ const _en = <String, String>{
       'node, and iOS decides when and how often (minutes to hours), so '
       'notifications can be late. If you swipe the app away there are no '
       'checks.',
-  'n_desktop_info':
-      'Notifications appear while the window is hidden in the tray or '
-      'unfocused.',
+  'n_enable_hint': 'When the app is in the background',
+  'n_enable_desktop': 'System notifications',
+  'n_enable_hint_desktop': 'When the window is minimised or in the tray',
+  'n_sound_mobile': 'Sound and vibration',
+  'n_bg_section': 'Running in the background',
+  'n_battery_row': 'Battery optimisation',
+  'n_battery_on': 'On: turn it off for Kestrel',
+  'n_battery_off': 'Off for Kestrel',
+  'n_muted_section': 'Muted chats',
+  'n_unmute': 'Unmute',
 };
 
 String notifText(

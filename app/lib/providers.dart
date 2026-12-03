@@ -122,6 +122,12 @@ final peersProvider = StreamProvider<List<PeerRow>>((ref) {
 
 const recentPeersLimit = 30;
 
+/// How many peers have been heard (Settings -> Network).
+final peerCountProvider = StreamProvider<int>((ref) {
+  final repo = ref.watch(repoProvider);
+  return repo.watch(repo.peerCount, on: DbTopics.onlyPeers);
+});
+
 /// One announced peer (contact sheet and pane).
 final peerProvider = StreamProvider.family<PeerRow?, String>((ref, hash) {
   final repo = ref.watch(repoProvider);

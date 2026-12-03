@@ -277,10 +277,14 @@ class KestrelRow extends StatelessWidget {
     this.onTap,
     this.danger = false,
     this.monoSubtitle = false,
+    this.subtitleColor,
   });
 
   final String title;
   final String? subtitle;
+
+  /// Subtitle colour when it is a call to action (default: muted).
+  final Color? subtitleColor;
   final IconData? icon;
   final Widget? leading;
   final Widget? trailing;
@@ -326,7 +330,7 @@ class KestrelRow extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: c.muted,
+                        color: subtitleColor ?? c.muted,
                         fontSize: 13,
                         fontFamily: monoSubtitle ? kestrelMonoFamily : null,
                       ),

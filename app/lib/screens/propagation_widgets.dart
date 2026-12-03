@@ -5,6 +5,8 @@ import 'package:reticulum/reticulum.dart';
 import '../l10n/strings.dart';
 import '../node/node_service.dart';
 import '../providers.dart';
+import '../theme/kestrel_theme.dart';
+import '../theme/kestrel_widgets.dart';
 import 'propagation_nodes_screen.dart';
 
 /// Strings of the "Mail via node" feature (Ukrainian default, English
@@ -30,11 +32,16 @@ String routeLabel(BuildContext context, String route) => switch (route) {
 const _uk = <String, String>{
   'mail_title': 'Пошта через вузол',
   'mail_hint':
-      'Вузол розсилки (propagation node) зберігає листи, поки вас немає в мережі. '
-      'Kestrel лише користується чужим вузлом.',
+      'Якщо співрозмовник не в мережі, повідомлення чекає на вузлі, і він '
+      'забере його пізніше.',
+  'mail_auto': 'Вибирати вузол автоматично',
+  'mail_auto_hint': 'Найближчий, що відповідає',
+  'mail_current': 'Поточний вузол',
+  'mail_all_nodes': 'Усі вузли',
+  'mail_last_title': 'Остання перевірка',
+  'mail_check': 'Перевірити',
   'mail_route_node': 'через вузол',
   'mail_node_auto': 'Автоматично (найближчий вузол)',
-  'mail_node_current': 'Зараз: {node}',
   'mail_node_none': 'Вузол ще не знайдено',
   'mail_nodes_empty':
       'Жодного вузла розсилки ще не чути. Вони зʼявляються з анонсів мережі.',
@@ -58,7 +65,6 @@ const _uk = <String, String>{
   'mail_phase_receive': 'Завантажуємо листи... {p}%',
   'mail_phase_persist': 'Зберігаємо листи...',
   'mail_phase_confirm': 'Підтверджуємо отримання...',
-  'mail_last': 'Остання перевірка {t}: {r}',
   'mail_never': 'Пошту ще не перевіряли',
   'mail_result_ok': 'нових листів: {n}',
   'mail_result_ok_left': 'нових листів: {n}, ще на вузлі: {m}',
@@ -81,7 +87,6 @@ const _uk = <String, String>{
   'mail_node_default': 'типовий',
   'mail_node_current_badge': 'зараз',
   'mail_node_reset': 'Скинути до типового',
-  'mail_node_current_default': 'Зараз: {node} (типовий)',
   'mail_node_default_down': 'Типовий вузол недоступний, використовуємо {node}',
   'mail_node_default_down_none': 'Типовий вузол недоступний',
   'mail_node_not_heard': 'ще не чути',
@@ -91,11 +96,16 @@ const _uk = <String, String>{
 const _en = <String, String>{
   'mail_title': 'Mail via node',
   'mail_hint':
-      'A propagation node keeps your messages while you are offline. '
-      'Kestrel only uses other people\'s nodes, it never runs one.',
+      'If the other person is offline, the message waits on the node and '
+      'they fetch it later.',
+  'mail_auto': 'Choose the node automatically',
+  'mail_auto_hint': 'The nearest one that answers',
+  'mail_current': 'Current node',
+  'mail_all_nodes': 'All nodes',
+  'mail_last_title': 'Last check',
+  'mail_check': 'Check',
   'mail_route_node': 'via node',
   'mail_node_auto': 'Automatic (nearest node)',
-  'mail_node_current': 'Using: {node}',
   'mail_node_none': 'No node found yet',
   'mail_nodes_empty':
       'No propagation node heard yet. They show up from network announces.',
@@ -111,7 +121,7 @@ const _en = <String, String>{
   'mail_interval_hour': 'hourly',
   'mail_fallback': 'Send via node when direct delivery fails',
   'mail_fallback_hint': 'If the recipient is unreachable the message waits on the node until they fetch it.',
-  'mail_check_now': 'Check mail now',
+  'mail_check_now': 'Check mail',
   'mail_checking': 'Checking...',
   'mail_phase_path': 'Looking for a path to the node...',
   'mail_phase_link': 'Connecting to the node...',
@@ -119,7 +129,6 @@ const _en = <String, String>{
   'mail_phase_receive': 'Downloading messages... {p}%',
   'mail_phase_persist': 'Saving messages...',
   'mail_phase_confirm': 'Confirming receipt...',
-  'mail_last': 'Last check {t}: {r}',
   'mail_never': 'Mail has not been checked yet',
   'mail_result_ok': 'new messages: {n}',
   'mail_result_ok_left': 'new messages: {n}, still on the node: {m}',
@@ -142,7 +151,6 @@ const _en = <String, String>{
   'mail_node_default': 'default',
   'mail_node_current_badge': 'current',
   'mail_node_reset': 'Reset to default',
-  'mail_node_current_default': 'Using: {node} (default)',
   'mail_node_default_down': 'Default node unreachable, using {node}',
   'mail_node_default_down_none': 'Default node unreachable',
   'mail_node_not_heard': 'not heard yet',
@@ -202,103 +210,232 @@ final propagationProvider = StreamProvider<PropagationView>((ref) async* {
 
 const _intervals = [0, 5, 15, 30, 60];
 
-/// Settings -> "Mail via node": the current node, the last sync result,
-/// "Check mail now", interval, fallback toggle and a "Change" button that opens
-/// the full node list ([PropagationNodesScreen]).
+/// Settings -> "Mail via node" (`Network.dc.html`, `DesktopNetwork.dc.html`):
+/// automatic choice, the current node (phone) or the heard nodes to pick
+/// (desktop), the last check with "Check", interval and fallback.
 class PropagationSettingsSection extends ConsumerWidget {
   const PropagationSettingsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
+    final c = KestrelColors.of(context);
     final node = ref.read(nodeProvider);
     final v = ref.watch(propagationProvider).value;
+    final desktop = SettingsPage.isDesktopPane(context);
+    if (v == null) {
+      return Column(
+        key: const ValueKey('mail-section'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(pt(context, 'mail_title')),
+          Text(Strings.of(context).t('starting')),
+        ],
+      );
+    }
+    void openList() => Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PropagationNodesScreen()),
+    );
+    final auto = v.choice != PropagationChoice.pinned;
+    final checking = v.syncing;
+    final check = OutlinedButton(
+      key: const ValueKey('mail-check-now'),
+      style: desktop
+          ? null
+          : OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            ),
+      onPressed: checking ? null : node.syncMail,
+      child: Text(
+        checking
+            ? pt(context, 'mail_checking')
+            : pt(context, desktop ? 'mail_check_now' : 'mail_check'),
+      ),
+    );
+    final interval = DropdownButton<int>(
+      key: const ValueKey('mail-interval'),
+      underline: const SizedBox.shrink(),
+      value: _intervals.contains(v.intervalMinutes)
+          ? v.intervalMinutes
+          : defaultPropagationIntervalMinutes,
+      items: [
+        for (final m in _intervals)
+          DropdownMenuItem(
+            value: m,
+            child: Text(switch (m) {
+              0 => pt(context, 'mail_interval_off'),
+              60 => pt(context, 'mail_interval_hour'),
+              _ => pt(context, 'mail_interval_min', {'n': '$m'}),
+            }),
+          ),
+      ],
+      onChanged: (m) {
+        if (m != null) node.setPropagationInterval(m);
+      },
+    );
+    final nodes = [...v.nodes]..sort((a, b) => a.hops.compareTo(b.hops));
+    final active = v.active == null ? null : toHex(v.active!);
     return Column(
       key: const ValueKey('mail-section'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Divider(height: 32),
-        Text(pt(context, 'mail_title'), style: text.titleSmall),
-        const SizedBox(height: 4),
-        Text(pt(context, 'mail_hint'), style: text.bodySmall),
-        const SizedBox(height: 8),
-        if (v == null)
-          Text(Strings.of(context).t('starting'))
-        else ...[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: _CurrentNode(view: v)),
-              const SizedBox(width: 8),
-              OutlinedButton(
-                key: const ValueKey('mail-change'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const PropagationNodesScreen(),
-                  ),
-                ),
-                child: Text(pt(context, 'mail_change')),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(child: Text(pt(context, 'mail_interval'))),
-              DropdownButton<int>(
-                key: const ValueKey('mail-interval'),
-                value: _intervals.contains(v.intervalMinutes)
-                    ? v.intervalMinutes
-                    : defaultPropagationIntervalMinutes,
-                items: [
-                  for (final m in _intervals)
-                    DropdownMenuItem(
-                      value: m,
-                      child: Text(switch (m) {
-                        0 => pt(context, 'mail_interval_off'),
-                        60 => pt(context, 'mail_interval_hour'),
-                        _ => pt(context, 'mail_interval_min', {'n': '$m'}),
-                      }),
-                    ),
-                ],
-                onChanged: (m) {
-                  if (m != null) node.setPropagationInterval(m);
+        SectionTitle(pt(context, 'mail_title')),
+        const SizedBox(height: 12),
+        KCardList(
+          children: [
+            KestrelRow(
+              title: pt(context, 'mail_auto'),
+              subtitle: pt(context, 'mail_auto_hint'),
+              trailing: Switch(
+                key: const ValueKey('mail-auto-switch'),
+                value: auto,
+                onChanged: (on) {
+                  if (on) {
+                    node.resetPropagationNode();
+                  } else if (active != null) {
+                    node.setPropagationNode(active);
+                  } else {
+                    openList();
+                  }
                 },
               ),
-            ],
-          ),
-          SwitchListTile(
-            key: const ValueKey('mail-fallback-switch'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(pt(context, 'mail_fallback')),
-            subtitle: Text(pt(context, 'mail_fallback_hint')),
-            value: v.fallback,
-            onChanged: node.setPropagationFallback,
-          ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.tonalIcon(
-              key: const ValueKey('mail-check-now'),
-              onPressed: v.syncing ? null : node.syncMail,
-              icon: v.syncing
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.mail_outline),
-              label: Text(
-                v.syncing
-                    ? pt(context, 'mail_checking')
-                    : pt(context, 'mail_check_now'),
+            ),
+            if (desktop)
+              for (final n in nodes.take(6))
+                KestrelRow(
+                  key: ValueKey('mail-pick-${n.hashHex}'),
+                  leading: _Check(on: n.hashHex == active),
+                  title: nodeLabel(n),
+                  subtitle: _shortHash(n.hashHex),
+                  monoSubtitle: true,
+                  trailing: Text(
+                    pt(context, 'mail_node_hops', {'n': '${n.hops}'}),
+                    style: TextStyle(color: c.muted, fontSize: 12.5),
+                  ),
+                  onTap: () => node.setPropagationNode(n.hashHex),
+                )
+            else
+              KestrelRow(
+                key: const ValueKey('mail-change'),
+                title: pt(context, 'mail_current'),
+                subtitle: currentNodeText(context, v),
+                onTap: openList,
+              ),
+            if (desktop && nodes.length > 6)
+              KestrelRow(
+                key: const ValueKey('mail-change'),
+                title: pt(context, 'mail_all_nodes'),
+                onTap: openList,
+              ),
+            if (!desktop)
+              KestrelRow(
+                key: const ValueKey('mail-last'),
+                title: pt(context, 'mail_last_title'),
+                subtitle: lastCheckText(context, v),
+                trailing: check,
+              ),
+            KestrelRow(title: pt(context, 'mail_interval'), trailing: interval),
+            KestrelRow(
+              title: pt(context, 'mail_fallback'),
+              subtitle: pt(context, 'mail_fallback_hint'),
+              trailing: Switch(
+                key: const ValueKey('mail-fallback-switch'),
+                value: v.fallback,
+                onChanged: node.setPropagationFallback,
               ),
             ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (desktop)
+          Row(
+            children: [
+              check,
+              const SizedBox(width: 8),
+              Flexible(child: _LastCheck(view: v)),
+            ],
+          )
+        else
+          Text(
+            pt(context, 'mail_hint'),
+            style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
           ),
-          const SizedBox(height: 8),
-          _SyncStatus(view: v),
-        ],
       ],
+    );
+  }
+}
+
+String _shortHash(String h) =>
+    h.length <= 8 ? h : '${h.substring(0, 4)}…${h.substring(h.length - 4)}';
+
+/// The round check of a node row (`.check` / `.check.on`).
+class _Check extends StatelessWidget {
+  const _Check({required this.on});
+  final bool on;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return Container(
+      width: 20,
+      height: 20,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: on ? c.accent : Colors.transparent,
+        border: Border.all(color: on ? c.accent : c.muted, width: 1.5),
+      ),
+    );
+  }
+}
+
+/// The node in use: name, pinned / default, hops and when it was heard.
+String currentNodeText(BuildContext context, PropagationView view) {
+  final n = view.activeNode;
+  final label = n != null
+      ? nodeLabel(n)
+      : (view.active != null ? nodeShortHash(toHex(view.active!)) : null);
+  final defaultDown =
+      view.choice == PropagationChoice.defaultNode && view.defaultUnreachable;
+  if (label == null) {
+    return pt(
+      context,
+      defaultDown ? 'mail_node_default_down_none' : 'mail_node_none',
+    );
+  }
+  if (defaultDown) {
+    return pt(context, 'mail_node_default_down', {'node': label});
+  }
+  final name = switch (view.choice) {
+    PropagationChoice.pinned => '$label (${pt(context, 'mail_node_pinned')})',
+    PropagationChoice.defaultNode =>
+      '$label (${pt(context, 'mail_node_default')})',
+    PropagationChoice.automatic => label,
+  };
+  final detail = n != null
+      ? nodeDetail(context, n)
+      : pt(context, 'mail_node_not_heard');
+  return '$name · $detail';
+}
+
+/// "3 min ago · new messages: 2", the phase while checking, or "never".
+String lastCheckText(BuildContext context, PropagationView view) {
+  if (view.syncing) return syncPhaseText(context, view.progress);
+  final r = view.lastSync;
+  if (r == null) return pt(context, 'mail_never');
+  return '${agoText(context, r.at)} · ${syncResultText(context, r)}';
+}
+
+class _LastCheck extends StatelessWidget {
+  const _LastCheck({required this.view});
+  final PropagationView view;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final failed = !view.syncing && view.lastSync?.ok == false;
+    return Text(
+      lastCheckText(context, view),
+      key: const ValueKey('mail-last'),
+      style: TextStyle(color: failed ? c.danger : c.muted, fontSize: 13),
     );
   }
 }
@@ -309,104 +446,3 @@ String nodeDetail(BuildContext context, LxmPropagationNode n) => [
   if (!n.enabled) pt(context, 'mail_node_disabled'),
   pt(context, 'mail_node_heard', {'t': agoText(context, n.lastSeen)}),
 ].join(' · ');
-
-class _CurrentNode extends StatelessWidget {
-  const _CurrentNode({required this.view});
-
-  final PropagationView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme;
-    final n = view.activeNode;
-    final label = n != null
-        ? nodeLabel(n)
-        : (view.active != null ? nodeShortHash(toHex(view.active!)) : null);
-    final defaultDown =
-        view.choice == PropagationChoice.defaultNode && view.defaultUnreachable;
-    final String title;
-    if (label == null) {
-      title = pt(
-        context,
-        defaultDown ? 'mail_node_default_down_none' : 'mail_node_none',
-      );
-    } else if (defaultDown) {
-      title = pt(context, 'mail_node_default_down', {'node': label});
-    } else {
-      title = switch (view.choice) {
-        PropagationChoice.pinned => pt(context, 'mail_node_current', {
-          'node': '$label (${pt(context, 'mail_node_pinned')})',
-        }),
-        PropagationChoice.defaultNode => pt(
-          context,
-          'mail_node_current_default',
-          {'node': label},
-        ),
-        PropagationChoice.automatic => pt(context, 'mail_node_current', {
-          'node': label,
-        }),
-      };
-    }
-    final detail = label == null
-        ? null
-        : (n != null
-              ? nodeDetail(context, n)
-              : pt(context, 'mail_node_not_heard'));
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            key: const ValueKey('mail-current-node'),
-            style: style.bodyMedium,
-          ),
-          if (detail != null)
-            Text(
-              detail,
-              key: const ValueKey('mail-current-detail'),
-              style: style.bodySmall,
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SyncStatus extends StatelessWidget {
-  const _SyncStatus({required this.view});
-
-  final PropagationView view;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodySmall;
-    if (view.syncing) {
-      return Text(
-        syncPhaseText(context, view.progress),
-        key: const ValueKey('mail-progress'),
-        style: style,
-      );
-    }
-    final r = view.lastSync;
-    if (r == null) {
-      return Text(
-        pt(context, 'mail_never'),
-        key: const ValueKey('mail-last'),
-        style: style,
-      );
-    }
-    final failed = !r.ok;
-    return Text(
-      pt(context, 'mail_last', {
-        't': agoText(context, r.at),
-        'r': syncResultText(context, r),
-      }),
-      key: const ValueKey('mail-last'),
-      style: failed
-          ? style?.copyWith(color: Theme.of(context).colorScheme.error)
-          : style,
-    );
-  }
-}
