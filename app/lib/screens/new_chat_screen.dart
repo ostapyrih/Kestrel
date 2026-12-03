@@ -124,7 +124,6 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               labelText: s.t('address'),
               hintText: s.t('address_hint'),
               errorText: _error,
-              border: const OutlineInputBorder(),
               suffixIcon: IconButton(
                 tooltip: 'Paste',
                 icon: const Icon(Icons.content_paste),
@@ -139,7 +138,6 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
             controller: _name,
             decoration: InputDecoration(
               labelText: s.t('name_optional'),
-              border: const OutlineInputBorder(),
             ),
           ),
           if (bridgeMode) ...[

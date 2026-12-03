@@ -41,6 +41,13 @@ class Strings {
 
   static const _uk = <String, String>{
     'soon': 'Скоро',
+    'st_about': 'Про Kestrel',
+    'st_about_hint': 'Версія, оновлення, ліцензії',
+    'version_n': 'Версія {v}',
+    'st_profile_qr': 'QR і ключ',
+    'about_updates': 'Оновлення',
+    'about_updates_mobile': 'Android: через Obtainium. iOS: через AltStore або SideStore.',
+    'about_licenses': 'Код і ліцензії',
     'tab_chats': 'Чати',
     'tab_chats_full': 'Повідомлення',
     'tab_nodes': 'Вузли',
@@ -378,6 +385,13 @@ class Strings {
 
   static const _en = <String, String>{
     'soon': 'Soon',
+    'st_about': 'About Kestrel',
+    'st_about_hint': 'Version, updates, licences',
+    'version_n': 'Version {v}',
+    'st_profile_qr': 'QR and key',
+    'about_updates': 'Updates',
+    'about_updates_mobile': 'Android: through Obtainium. iOS: through AltStore or SideStore.',
+    'about_licenses': 'Source and licences',
     'tab_chats': 'Chats',
     'tab_chats_full': 'Messages',
     'tab_nodes': 'Nodes',

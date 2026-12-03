@@ -320,3 +320,84 @@ class KestrelRow extends StatelessWidget {
     );
   }
 }
+
+/// A group of settings on a card: rows, switches and fields inside get the
+/// card's inner padding (tiles with zero content padding line up with text).
+class SettingsCard extends StatelessWidget {
+  const SettingsCard({
+    super.key,
+    required this.children,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+  });
+
+  final List<Widget> children;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: padding,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
+}
+
+/// A settings page: app bar and a list of cards, at most 760 px wide so it
+/// reads well in the desktop content pane.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({
+    super.key,
+    required this.title,
+    required this.children,
+    this.actions,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final List<Widget>? actions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title), actions: actions),
+    body: Align(
+      alignment: Alignment.topLeft,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 760),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            for (final (i, c) in children.indexed) ...[
+              if (i > 0) const SizedBox(height: 12),
+              c,
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Rounded square with an icon (settings hub rows).
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key});
+
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: c.surface2,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Icon(icon, size: 19, color: c.accentText),
+    );
+  }
+}

@@ -9,6 +9,7 @@ import '../bridge/bridge_connection.dart';
 import '../bridge/bridge_service.dart';
 import '../bridge/codec.dart';
 import '../l10n/strings.dart';
+import '../theme/kestrel_widgets.dart';
 import '../providers.dart';
 import 'bridge_setup_screen.dart';
 import 'bridge_widgets.dart';
@@ -31,46 +32,48 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('add_device'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          InvitePane(onUnavailable: () => setState(() => _other = true)),
-          const SizedBox(height: 8),
-          TextButton.icon(
-            key: const ValueKey('other-options'),
-            icon: Icon(_other ? Icons.expand_less : Icons.expand_more),
-            label: Text(s.t('pair_other_options')),
-            onPressed: () => setState(() => _other = !_other),
-          ),
-          if (_other) ...[
+    return SettingsPage(
+      title: s.t('add_device'),
+      children: [
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          children: [
+            InvitePane(onUnavailable: () => setState(() => _other = true)),
             const SizedBox(height: 8),
-            SegmentedButton<bool>(
-              key: const ValueKey('pair-mode'),
-              segments: [
-                ButtonSegment(
-                  value: false,
-                  label: Text(s.t('pair_approve_title')),
-                  icon: const Icon(Icons.verified_user_outlined),
-                ),
-                ButtonSegment(
-                  value: true,
-                  label: Text(s.t('pair_new_title')),
-                  icon: const Icon(Icons.qr_code_2),
-                ),
-              ],
-              selected: {_newDevice},
-              onSelectionChanged: (v) => setState(() => _newDevice = v.first),
+            TextButton.icon(
+              key: const ValueKey('other-options'),
+              icon: Icon(_other ? Icons.expand_less : Icons.expand_more),
+              label: Text(s.t('pair_other_options')),
+              onPressed: () => setState(() => _other = !_other),
             ),
-            const SizedBox(height: 16),
-            if (_newDevice)
-              const NewDevicePane()
-            else
-              const ApproveDevicePane(),
+            if (_other) ...[
+              const SizedBox(height: 8),
+              SegmentedButton<bool>(
+                key: const ValueKey('pair-mode'),
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    label: Text(s.t('pair_approve_title')),
+                    icon: const Icon(Icons.verified_user_outlined),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text(s.t('pair_new_title')),
+                    icon: const Icon(Icons.qr_code_2),
+                  ),
+                ],
+                selected: {_newDevice},
+                onSelectionChanged: (v) => setState(() => _newDevice = v.first),
+              ),
+              const SizedBox(height: 16),
+              if (_newDevice)
+                const NewDevicePane()
+              else
+                const ApproveDevicePane(),
+            ],
           ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -177,8 +180,12 @@ class _InvitePaneState extends ConsumerState<InvitePane> {
         if (inv != null && !expired)
           Center(
             child: Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(8),
+              // QR codes need a light background in every theme
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.all(10),
               child: QrImageView(
                 key: const ValueKey('invite-qr'),
                 data: inv.text,
@@ -317,8 +324,12 @@ class _NewDevicePaneState extends ConsumerState<NewDevicePane> {
         if (_code != null)
           Center(
             child: Container(
-              color: Colors.white,
-              padding: const EdgeInsets.all(8),
+              // QR codes need a light background in every theme
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              padding: const EdgeInsets.all(10),
               child: QrImageView(
                 key: const ValueKey('pair-qr'),
                 data: _code!,
@@ -444,7 +455,6 @@ class _ApproveDevicePaneState extends ConsumerState<ApproveDevicePane> {
           decoration: InputDecoration(
             labelText: s.t('pair_paste_hint'),
             errorText: _error,
-            border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
