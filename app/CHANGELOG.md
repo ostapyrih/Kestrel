@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.1...app-v0.20.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **app:** press and hold lifts the message in place on phones ([5fdba0c](https://github.com/ostapyrih/Kestrel/commit/5fdba0c80337f33118d34f688eab469d1a7be30d))
+
 ## [0.20.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.0...app-v0.20.1) (2026-12-03)
 
 
