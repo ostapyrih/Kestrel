@@ -32,12 +32,14 @@ Rules for every step:
 
 ## R1. Navigation shell
 
-- [ ] Phone: bottom glass tab bar Чати / Вузли / Браузер / LoRa / Налаштування, unread badge
+- [x] Phone: bottom glass tab bar Чати / Вузли / Браузер / LoRa / Налаштування, unread badge
       on Чати, LoRa dot when a radio is connected; each tab keeps its state, pages opened from
       a tab cover the tab bar (as in the mockups)
-- [ ] Desktop: section rail (Ctrl+1…5) + list pane + content pane, replacing the current
-      two-pane layout
-- [ ] Notification taps and deep links open the right tab and chat
+- [x] Desktop: section rail (Ctrl+1…5, ⌘ on macOS); sections keep their own list + content
+      panes (chats: list + chat)
+- [x] Notification taps open the Chats section and the chat
+- [x] Nodes section as a placeholder until R4; Pages and Settings buttons leave the chat list
+      (they are sections now)
 
 ## R2. Settings
 

@@ -36,7 +36,7 @@ import 'nomadnet/nomad_service.dart';
 import 'nomadnet/nomad_store.dart';
 import 'platform.dart';
 import 'providers.dart';
-import 'screens/chats_screen.dart';
+import 'screens/home_shell.dart';
 import 'theme/kestrel_theme.dart';
 import 'storage/database.dart';
 import 'storage/repo.dart';
@@ -230,6 +230,7 @@ Future<void> main() async {
   );
   openChat = (id) {
     if (isDesktop) unawaited(shell.showWindow());
+    container.read(homeSectionProvider.notifier).select(HomeSection.chats);
     container.read(selectedChatProvider.notifier).select(id);
     final nav = appNavigatorKey.currentState;
     final ctx = appNavigatorKey.currentContext;
@@ -274,7 +275,7 @@ class KestrelApp extends ConsumerWidget {
       theme: themes.light,
       darkTheme: themes.dark,
       themeMode: themes.mode,
-      home: home ?? const ChatsScreen(),
+      home: home ?? const HomeShell(),
     );
   }
 }
