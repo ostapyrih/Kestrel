@@ -54,7 +54,7 @@ Stream<List<LoraDevice>> scanBleRNodes({
 /// characteristics.
 class BleRNodeLink implements RNodeLink {
   BleRNodeLink._(this._device, this._rx)
-    : _noResponse = _rx.properties.writeWithoutResponse;
+      : _noResponse = _rx.properties.writeWithoutResponse;
 
   final BluetoothDevice _device;
   final BluetoothCharacteristic _rx;
@@ -153,8 +153,9 @@ class BleRNodeLink implements RNodeLink {
       );
       return await found.future.timeout(
         const Duration(seconds: 9),
-        onTimeout: () =>
-            throw StateError('RNode not found nearby: is it on and in range?'),
+        onTimeout: () => throw StateError(
+          'RNode not found nearby: is it on and in range?',
+        ),
       );
     } finally {
       await sub.cancel();

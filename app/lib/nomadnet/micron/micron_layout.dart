@@ -20,7 +20,9 @@ void registerMicronFontLicense() {
     yield LicenseEntryWithLineBreaks(['JetBrains Mono'], text);
   });
   LicenseRegistry.addLicense(() async* {
-    final text = await rootBundle.loadString('assets/fonts/inter/LICENSE.txt');
+    final text = await rootBundle.loadString(
+      'assets/fonts/inter/LICENSE.txt',
+    );
     yield LicenseEntryWithLineBreaks(['Inter'], text);
   });
 }

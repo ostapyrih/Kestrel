@@ -33,9 +33,8 @@ class SettingsScreen extends ConsumerWidget {
     final host = ref.watch(settingProvider(SettingKeys.serverHost)).value;
     final port = ref.watch(settingProvider(SettingKeys.serverPort)).value;
 
-    void open(Widget page) =>
-        Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => page));
+    void open(Widget page) => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
 
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings'))),
@@ -124,12 +123,12 @@ class _Entry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: onTap,
-  );
+        leading: Icon(icon),
+        title: Text(title),
+        subtitle: Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
+      );
 }
 
 /// A settings page: title and padded list.
@@ -141,9 +140,12 @@ class _Page extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: ListView(padding: const EdgeInsets.all(16), children: children),
-  );
+        appBar: AppBar(title: Text(title)),
+        body: ListView(
+          padding: const EdgeInsets.all(16),
+          children: children,
+        ),
+      );
 }
 
 // ---------------------------------------------------------------- network
@@ -237,9 +239,9 @@ class NotificationSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Page(
-    title: Strings.of(context).t('st_notifications'),
-    children: const [NotificationSettingsSection()],
-  );
+        title: Strings.of(context).t('st_notifications'),
+        children: const [NotificationSettingsSection()],
+      );
 }
 
 // -------------------------------------------------------------------- app
@@ -250,9 +252,9 @@ class AppSettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Page(
-    title: Strings.of(context).t('st_app'),
-    children: const [UpdateSettingsSection(), DesktopSettingsSection()],
-  );
+        title: Strings.of(context).t('st_app'),
+        children: const [UpdateSettingsSection(), DesktopSettingsSection()],
+      );
 }
 
 // ------------------------------------------------------------------ device
@@ -334,20 +336,17 @@ class BridgeSettingsScreen extends ConsumerWidget {
     final bridge = ref.watch(bridgeModeProvider);
     final configured = ref.watch(bridgeConfiguredProvider).value ?? false;
     final status = ref.watch(bridgeStatusProvider).value;
-    final fbSetting = ref
-        .watch(settingProvider(SettingKeys.bridgeLxmfFallback))
-        .value;
+    final fbSetting =
+        ref.watch(settingProvider(SettingKeys.bridgeLxmfFallback)).value;
     final ownRoles =
         ref.watch(settingProvider(SettingKeys.bridgeOwnRoles)).value ?? '';
     // default on for field devices
-    final fallback = fbSetting == null
-        ? ownRoles.contains('field')
-        : fbSetting == '1';
+    final fallback =
+        fbSetting == null ? ownRoles.contains('field') : fbSetting == '1';
     final text = Theme.of(context).textTheme;
 
-    void open(Widget page) =>
-        Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => page));
+    void open(Widget page) => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
 
     return _Page(
       title: s.t('bridge'),

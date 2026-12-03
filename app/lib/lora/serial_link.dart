@@ -99,23 +99,17 @@ class SerialRNodeLink implements RNodeLink {
     final cfg = port.config;
     try {
       // Set DTR high, RTS low (typical reset sequence for ESP32)
-      cfg
-        ..dtr = SerialPortDtr.on
-        ..rts = SerialPortRts.off;
+      cfg..dtr = SerialPortDtr.on..rts = SerialPortRts.off;
       port.config = cfg;
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
       // Set DTR low, RTS high
-      cfg
-        ..dtr = SerialPortDtr.off
-        ..rts = SerialPortRts.on;
+      cfg..dtr = SerialPortDtr.off..rts = SerialPortRts.on;
       port.config = cfg;
       await Future<void>.delayed(const Duration(milliseconds: 100));
 
       // Set both low (normal operation)
-      cfg
-        ..dtr = SerialPortDtr.off
-        ..rts = SerialPortRts.off;
+      cfg..dtr = SerialPortDtr.off..rts = SerialPortRts.off;
       port.config = cfg;
     } on Object {
       // Some USB-serial adapters don't support DTR/RTS control; ignore and continue
@@ -158,12 +152,16 @@ class SerialRNodeLink implements RNodeLink {
     final pending = _writeTail.then((_) async {
       if (_done || _closed.isCompleted) throw StateError('port closed');
       try {
-        await writeSerialBytes(payload, (remaining) {
-          if (_done || _closed.isCompleted) {
-            throw StateError('port closed');
-          }
-          return _port.write(remaining);
-        }, portName);
+        await writeSerialBytes(
+          payload,
+          (remaining) {
+            if (_done || _closed.isCompleted) {
+              throw StateError('port closed');
+            }
+            return _port.write(remaining);
+          },
+          portName,
+        );
       } on Object {
         _finish();
         rethrow;

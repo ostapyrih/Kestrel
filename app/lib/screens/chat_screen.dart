@@ -237,10 +237,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 onTap: chat?.peerHash == null
                     ? null
                     : () => showContactSheet(
-                        context,
-                        chat!.displayTitle,
-                        chat.peerHash!,
-                      ),
+                          context,
+                          chat!.displayTitle,
+                          chat.peerHash!,
+                        ),
                 child: Text(
                   chat?.displayTitle ?? _draftTitle(),
                   maxLines: 1,
@@ -686,8 +686,9 @@ class _MuteButton extends ConsumerWidget {
 Future<void> copyWithSnack(BuildContext context, String text) async {
   await Clipboard.setData(ClipboardData(text: text));
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(Strings.of(context).t('copied'))));
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(Strings.of(context).t('copied'))),
+  );
 }
 
 /// The contact's name and full address, selectable and copyable.
@@ -695,39 +696,38 @@ Future<void> showContactSheet(
   BuildContext context,
   String name,
   String address,
-) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  builder: (ctx) {
-    final s = Strings.of(ctx);
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(name, style: Theme.of(ctx).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(
-              s.t('contact_address'),
-              style: Theme.of(ctx).textTheme.labelMedium,
+) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) {
+        final s = Strings.of(ctx);
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: Theme.of(ctx).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(s.t('contact_address'),
+                    style: Theme.of(ctx).textTheme.labelMedium),
+                SelectableText(
+                  address,
+                  key: const ValueKey('contact-address'),
+                  style: const TextStyle(fontFamily: 'JetBrainsMono'),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.tonalIcon(
+                  key: const ValueKey('contact-copy'),
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: Text(s.t('copy_address')),
+                  onPressed: () => copyWithSnack(ctx, address),
+                ),
+              ],
             ),
-            SelectableText(
-              address,
-              key: const ValueKey('contact-address'),
-              style: const TextStyle(fontFamily: 'JetBrainsMono'),
-            ),
-            const SizedBox(height: 8),
-            FilledButton.tonalIcon(
-              key: const ValueKey('contact-copy'),
-              icon: const Icon(Icons.copy, size: 18),
-              label: Text(s.t('copy_address')),
-              onPressed: () => copyWithSnack(ctx, address),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
-  },
-);

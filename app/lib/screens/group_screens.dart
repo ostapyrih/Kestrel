@@ -16,9 +16,8 @@ import 'settings_screen.dart' show DeviceNameField;
 
 /// Progress of the history backfill on a freshly paired device (null while
 /// no backfill runs). Polled: the runtime starts and stops with the router.
-final historyBackfillProvider = StreamProvider.autoDispose<BackfillProgress?>((
-  ref,
-) async* {
+final historyBackfillProvider =
+    StreamProvider.autoDispose<BackfillProgress?>((ref) async* {
   final node = ref.watch(nodeProvider);
   var disposed = false;
   ref.onDispose(() => disposed = true);
@@ -48,9 +47,8 @@ final historyBackfillProvider = StreamProvider.autoDispose<BackfillProgress?>((
 
 /// Per-sibling sync diagnostics, polled (presence changes without a group
 /// change event).
-final siblingStatusProvider = StreamProvider.autoDispose<List<SiblingStatus>>((
-  ref,
-) async* {
+final siblingStatusProvider =
+    StreamProvider.autoDispose<List<SiblingStatus>>((ref) async* {
   final node = ref.watch(nodeProvider);
   var disposed = false;
   ref.onDispose(() => disposed = true);
@@ -70,13 +68,13 @@ final siblingStatusProvider = StreamProvider.autoDispose<List<SiblingStatus>>((
 });
 
 String _statusText(Strings s, SiblingStatus st) => [
-  st.heardAgoSec == null
-      ? s.t('sync_never_heard')
-      : '${s.t('sync_heard')} ${st.heardAgoSec}s',
-  if (st.viaAnnounce) s.t('sync_via_announce'),
-  if (st.isOnline && st.announcing) s.t('announcer_badge'),
-  st.pathKnown ? s.t('sync_path_ok') : s.t('sync_path_missing'),
-].join(' · ');
+      st.heardAgoSec == null
+          ? s.t('sync_never_heard')
+          : '${s.t('sync_heard')} ${st.heardAgoSec}s',
+      if (st.viaAnnounce) s.t('sync_via_announce'),
+      if (st.isOnline && st.announcing) s.t('announcer_badge'),
+      st.pathKnown ? s.t('sync_path_ok') : s.t('sync_path_missing'),
+    ].join(' · ');
 
 /// "My devices": the devices of the group (all share one address), add,
 /// join, rename, remove.

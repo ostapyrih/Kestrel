@@ -37,13 +37,15 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
   Future<void> _copy(String v) async {
     await Clipboard.setData(ClipboardData(text: v));
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(Strings.of(context).t('copied'))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(Strings.of(context).t('copied'))),
+    );
   }
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<bool> _confirm({
@@ -271,10 +273,7 @@ class _ValueRow extends StatelessWidget {
               child: SelectableText(
                 value,
                 key: valueKey,
-                style: const TextStyle(
-                  fontFamily: 'JetBrainsMono',
-                  fontSize: 12,
-                ),
+                style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12),
               ),
             ),
             IconButton(
