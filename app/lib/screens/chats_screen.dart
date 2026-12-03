@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../lora/lora_providers.dart';
-import '../nomadnet/nomad_screen.dart';
-import '../nomadnet/nomad_strings.dart';
 import '../node/node_service.dart';
 import '../platform.dart';
 import '../providers.dart';
@@ -17,7 +15,6 @@ import 'delete_chat.dart';
 import 'group_screens.dart';
 import 'new_chat_screen.dart';
 import 'rooms_screen.dart';
-import 'settings_screen.dart';
 import 'widgets.dart';
 
 class ChatsScreen extends ConsumerStatefulWidget {
@@ -124,6 +121,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                     },
                   ),
                 ),
+                const SizedBox(width: 8),
                 if (bridgeMode &&
                     (ref.watch(bridgeConfiguredProvider).value ?? false))
                   IconButton(
@@ -136,25 +134,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                       ),
                     ),
                   ),
-                IconButton(
-                  key: const ValueKey('open-pages'),
-                  tooltip: nt(context, 'nn_title'),
-                  icon: const Icon(Icons.public),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NomadScreen(),
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: s.t('settings'),
-                  icon: const Icon(Icons.settings_outlined),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SettingsScreen(),
-                    ),
-                  ),
-                ),
+                const SizedBox(width: 8),
               ],
             ),
       body: Column(

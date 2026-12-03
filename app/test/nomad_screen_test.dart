@@ -7,7 +7,7 @@ import 'package:kestrel/nomadnet/nomad_providers.dart';
 import 'package:kestrel/nomadnet/nomad_screen.dart';
 import 'package:kestrel/nomadnet/nomad_service.dart';
 import 'package:kestrel/nomadnet/nomad_store.dart';
-import 'package:kestrel/screens/chats_screen.dart';
+import 'package:kestrel/screens/home_shell.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/main.dart';
 import 'package:reticulum/reticulum.dart';
@@ -214,11 +214,10 @@ void main() {
     expect(back.onPressed, isNull);
   });
 
-  testWidgets('entry point in the chat list opens the pages screen', (
-    tester,
-  ) async {
-    await show(tester, home: const ChatsScreen());
-    await tester.tap(find.byKey(const ValueKey('open-pages')));
+  testWidgets('the Browser tab opens the pages screen', (tester) async {
+    await show(tester, home: const HomeShell());
+    expect(find.byType(NomadScreen), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('tab-browser')));
     await settle(tester);
     expect(find.byType(NomadScreen), findsOneWidget);
   });
