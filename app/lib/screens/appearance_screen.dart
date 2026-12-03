@@ -19,11 +19,29 @@ class AppearanceScreen extends ConsumerWidget {
     final repo = ref.read(repoProvider);
     Future<void> set(String key, String value) => repo.setSetting(key, value);
 
+    final desktop = SettingsPage.isDesktopPane(context);
     return Scaffold(
-      appBar: TopBarNav(title: s.t('st_appearance')),
+      appBar: desktop ? null : TopBarNav(title: s.t('st_appearance')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: EdgeInsets.only(
+          top: desktop ? 28 : 0,
+          bottom: 24,
+          left: desktop ? 24 : 0,
+          right: desktop ? 24 : 0,
+        ),
         children: [
+          if (desktop)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                s.t('st_appearance'),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+              ),
+            ),
           SectionTitle(s.t('appearance_theme')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),

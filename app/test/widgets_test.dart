@@ -11,6 +11,7 @@ import 'package:kestrel/screens/chat_screen.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/screens/new_chat_screen.dart';
 import 'package:kestrel/screens/profile_screen.dart';
+import 'package:kestrel/theme/kestrel_widgets.dart' show TopBarNav;
 import 'package:kestrel/screens/settings_screen.dart';
 import 'package:kestrel/screens/widgets.dart';
 import 'package:kestrel/storage/repo.dart';
@@ -388,6 +389,20 @@ void main() {
       expect(port.controller!.text, '4242');
     });
 
+    testWidgets('desktop settings pane: heading, no top bar, save at the end', (
+      tester,
+    ) async {
+      await show(tester, const ProfileScreen(), size: const Size(1200, 860));
+      await tester.pump();
+      expect(find.byType(TopBarNav), findsNothing);
+      expect(find.text('Профіль'), findsOneWidget);
+      expect(find.byKey(const ValueKey('save-name')), findsOneWidget);
+      expect(
+        find.widgetWithText(OutlinedButton, 'Копіювати адресу'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('saving the display name and the server call the node', (
       tester,
     ) async {
@@ -486,7 +501,7 @@ void main() {
         find.byKey(const ValueKey('device-name')),
         'Studio PC',
       );
-      await tester.tap(find.byKey(const ValueKey('save-device')));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pump();
       expect(bridge.deviceNames, ['Studio PC']);
     });

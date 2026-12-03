@@ -160,6 +160,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
       _name.text = stored.value ?? '';
     }
     final info = ref.watch(identityInfoProvider);
+    final desktop = SettingsPage.isDesktopPane(context);
     return SettingsPage(
       title: s.t('profile'),
       actions: [
@@ -173,97 +174,40 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
         ),
       ],
       children: [
-        KField(
-          label: s.t('profile_name'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextField(
-                key: const ValueKey('display-name'),
-                controller: _name,
-                style: const TextStyle(fontSize: 15),
-                onSubmitted: (v) => ref.read(nodeProvider).setDisplayName(v),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                s.t('display_name_hint'),
-                style: TextStyle(color: c.muted, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-        info.when(
-          data: (i) => SettingsCard(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Center(
-                child: Container(
-                  // QR codes need a light background in every theme
-                  width: 196,
-                  height: 196,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Semantics(
-                    image: true,
-                    label: s.t('address_qr'),
-                    child: QrImageView(
-                      key: const ValueKey('address-qr'),
-                      data: 'lxmf://${i.address}',
-                      padding: EdgeInsets.zero,
-                      eyeStyle: const QrEyeStyle(
-                        eyeShape: QrEyeShape.square,
-                        color: Color(0xFF1D1A17),
-                      ),
-                      dataModuleStyle: const QrDataModuleStyle(
-                        dataModuleShape: QrDataModuleShape.square,
-                        color: Color(0xFF1D1A17),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                s.t('your_address'),
-                style: TextStyle(color: c.muted, fontSize: 13),
-              ),
-              const SizedBox(height: 6),
-              Row(
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: desktop ? 420 : double.infinity,
+            ),
+            child: KField(
+              label: s.t('profile_name'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: SelectableText(
-                      i.address,
-                      key: const ValueKey('lxmf-address'),
-                      style: monoStyle(context, fontSize: 13, color: c.text),
-                    ),
+                  TextField(
+                    key: const ValueKey('display-name'),
+                    controller: _name,
+                    style: const TextStyle(fontSize: 15),
+                    onSubmitted: (v) =>
+                        ref.read(nodeProvider).setDisplayName(v),
                   ),
-                  const SizedBox(width: 8),
-                  Material(
-                    color: c.surface2,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: RoundIconButton(
-                      key: const ValueKey('copy-address'),
-                      kicon: KIcons.copy,
-                      size: 34,
-                      iconSize: 16,
-                      outlined: false,
-                      tooltip: s.t('copy_address'),
-                      onPressed: () => _copy(i.address),
-                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    s.t('display_name_hint'),
+                    style: TextStyle(color: c.muted, fontSize: 12),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              OutlinedButton(
-                key: const ValueKey('copy-public-key'),
-                onPressed: () => _copy(i.publicKey),
-                child: Text(s.t('copy_public_key')),
-              ),
-            ],
+            ),
+          ),
+        ),
+        info.when(
+          data: (i) => _AddressCard(
+            address: i.address,
+            desktop: desktop,
+            onCopyAddress: () => _copy(i.address),
+            onCopyKey: () => _copy(i.publicKey),
           ),
           loading: () => Text(s.t('starting')),
           error: (e, _) => Text('$e'),
@@ -295,6 +239,136 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
             ),
           ],
         ),
+      ],
+    );
+  }
+}
+
+/// The address card of `Profile.dc.html` (QR on top, round copy button) and
+/// `DesktopProfile.dc.html` (QR on the left, two copy buttons).
+class _AddressCard extends StatelessWidget {
+  const _AddressCard({
+    required this.address,
+    required this.desktop,
+    required this.onCopyAddress,
+    required this.onCopyKey,
+  });
+
+  final String address;
+  final bool desktop;
+  final VoidCallback onCopyAddress;
+  final VoidCallback onCopyKey;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = KestrelColors.of(context);
+    final qr = Container(
+      // QR codes need a light background in every theme
+      width: desktop ? 176 : 196,
+      height: desktop ? 176 : 196,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Semantics(
+        image: true,
+        label: s.t('address_qr'),
+        child: QrImageView(
+          key: const ValueKey('address-qr'),
+          data: 'lxmf://$address',
+          padding: EdgeInsets.zero,
+          eyeStyle: const QrEyeStyle(
+            eyeShape: QrEyeShape.square,
+            color: Color(0xFF1D1A17),
+          ),
+          dataModuleStyle: const QrDataModuleStyle(
+            dataModuleShape: QrDataModuleShape.square,
+            color: Color(0xFF1D1A17),
+          ),
+        ),
+      ),
+    );
+    final label = Text(
+      s.t('your_address'),
+      style: TextStyle(color: c.muted, fontSize: 13),
+    );
+    final value = SelectableText(
+      address,
+      key: const ValueKey('lxmf-address'),
+      style: monoStyle(context, fontSize: desktop ? 14 : 13, color: c.text),
+    );
+    final copyKey = OutlinedButton(
+      key: const ValueKey('copy-public-key'),
+      onPressed: onCopyKey,
+      child: Text(s.t('copy_public_key')),
+    );
+    if (desktop) {
+      return SettingsCard(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Row(
+            children: [
+              qr,
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    label,
+                    const SizedBox(height: 10),
+                    value,
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton(
+                          key: const ValueKey('copy-address'),
+                          onPressed: onCopyAddress,
+                          child: Text(s.t('copy_address')),
+                        ),
+                        copyKey,
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    return SettingsCard(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Center(child: qr),
+        const SizedBox(height: 12),
+        label,
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Expanded(child: value),
+            const SizedBox(width: 8),
+            Material(
+              color: c.surface2,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: RoundIconButton(
+                key: const ValueKey('copy-address'),
+                kicon: KIcons.copy,
+                size: 34,
+                iconSize: 16,
+                outlined: false,
+                tooltip: s.t('copy_address'),
+                onPressed: onCopyAddress,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        copyKey,
       ],
     );
   }
