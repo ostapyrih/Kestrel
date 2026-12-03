@@ -10,6 +10,7 @@ import '../providers.dart';
 import '../storage/database.dart';
 import '../update/update_ui.dart';
 import 'add_device_screen.dart';
+import 'appearance_screen.dart';
 import 'bridge_setup_screen.dart';
 import 'bridge_widgets.dart';
 import 'devices_screen.dart';
@@ -73,6 +74,13 @@ class SettingsScreen extends ConsumerWidget {
             title: s.t('st_notifications'),
             subtitle: s.t('st_notifications_hint'),
             onTap: () => open(const NotificationSettingsScreen()),
+          ),
+          _Entry(
+            key: const ValueKey('settings-appearance'),
+            icon: Icons.palette_outlined,
+            title: s.t('st_appearance'),
+            subtitle: s.t('st_appearance_hint'),
+            onTap: () => open(const AppearanceScreen()),
           ),
           if (isDesktop)
             _Entry(

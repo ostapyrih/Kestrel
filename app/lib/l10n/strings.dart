@@ -40,6 +40,23 @@ class Strings {
   }
 
   static const _uk = <String, String>{
+    'soon': 'Скоро',
+    'st_appearance': 'Вигляд',
+    'st_appearance_hint': 'Тема, прозорість, щільність списків',
+    'appearance_theme': 'Тема',
+    'theme_kestrel': 'Боривітер',
+    'theme_light': 'Світла',
+    'theme_dusk': 'Сутінки',
+    'theme_moss': 'Мох',
+    'theme_graphite': 'Графіт',
+    'theme_ocean': 'Океан',
+    'theme_paper': 'Папір',
+    'appearance_system': 'Як у системі',
+    'appearance_system_hint': 'Удень «{light}», увечері «{dark}»',
+    'appearance_less_glass': 'Менше прозорості',
+    'appearance_less_glass_hint': 'Суцільні панелі замість скла',
+    'appearance_compact': 'Компактні списки',
+    'appearance_compact_hint': 'Більше рядків на екрані',
     'group_devices': 'Мої пристрої',
     'history_syncing': 'Синхронізація історії…',
     'history_sync_retrying':
@@ -348,6 +365,23 @@ class Strings {
   };
 
   static const _en = <String, String>{
+    'soon': 'Soon',
+    'st_appearance': 'Appearance',
+    'st_appearance_hint': 'Theme, transparency, list density',
+    'appearance_theme': 'Theme',
+    'theme_kestrel': 'Kestrel',
+    'theme_light': 'Light',
+    'theme_dusk': 'Dusk',
+    'theme_moss': 'Moss',
+    'theme_graphite': 'Graphite',
+    'theme_ocean': 'Ocean',
+    'theme_paper': 'Paper',
+    'appearance_system': 'Follow the system',
+    'appearance_system_hint': '"{light}" by day, "{dark}" at night',
+    'appearance_less_glass': 'Less transparency',
+    'appearance_less_glass_hint': 'Solid panels instead of glass',
+    'appearance_compact': 'Compact lists',
+    'appearance_compact_hint': 'More rows on screen',
     'group_devices': 'My devices',
     'history_syncing': 'Syncing history…',
     'history_sync_retrying': 'History sync ran into a problem; retrying…',
