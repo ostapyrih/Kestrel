@@ -3,6 +3,15 @@
 ## [0.20.3](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.2...app-v0.20.3) (2026-12-03)
 
 
+The Appearance, Bridge and About settings pages now use the same cards and rows as the rest
+of the redesign. About shows the Reticulum version, and on desktop it holds the update
+check, automatic checks and close to tray in one card. The bridge page shows its state as a
+chip with the protocol and bridge versions, and history sync has its own section.
+
+### Compatibility
+
+No protocol changes: works with bridge 0.x as before (`protocol_version` unchanged).
+
 ### Bug Fixes
 
 * **app:** appearance, bridge and about pages match the mockups ([d02e20b](https://github.com/ostapyrih/Kestrel/commit/d02e20b31c10e79f623bce2d081cf42ee836a544))
