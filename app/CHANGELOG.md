@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.19.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.18.0...app-v0.19.0) (2026-12-03)
+
+
+### Features
+
+* **app:** shared component library for the mockups and the app ([#97](https://github.com/ostapyrih/Kestrel/issues/97)) ([b30b88c](https://github.com/ostapyrih/Kestrel/commit/b30b88c403c4f9889d246bce93c424cfb951255a))
+
+
+### Bug Fixes
+
+* **app:** announces no longer freeze new chat or pile up in memory ([#98](https://github.com/ostapyrih/Kestrel/issues/98)) ([e22adc8](https://github.com/ostapyrih/Kestrel/commit/e22adc814cb1eed8cc10e3353ab378d9d6f3a83f))
+* **app:** history sync runs silently in the chat list ([#99](https://github.com/ostapyrih/Kestrel/issues/99)) ([31d8be5](https://github.com/ostapyrih/Kestrel/commit/31d8be56597409b68ccbf63e7dd2eae7d64b8e91))
+* **app:** reaction row spacing as in the mockup ([#95](https://github.com/ostapyrih/Kestrel/issues/95)) ([e2e8a05](https://github.com/ostapyrih/Kestrel/commit/e2e8a050910bce46e61a479ddd1e1cfa04d007e1))
+
 ## [0.18.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.1...app-v0.18.0) (2026-12-03)
 
 
