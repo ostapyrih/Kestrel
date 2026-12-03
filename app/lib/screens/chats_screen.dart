@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:kestrel_core/kestrel_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -255,26 +254,16 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
                 semanticsLabel: s.t('bridge_syncing'),
               ),
           ],
-          if (ref.watch(historyBackfillProvider) case AsyncData(:final value?))
-            Column(
+          // history sync runs by itself (it resumes when a sibling device
+          // comes online): only a thin bar while history is arriving, no
+          // text; its state lives in Settings -> My devices
+          if (ref.watch(historyBackfillProvider) case AsyncData(:final value?)
+              when value.active && !value.done && value.issue == null)
+            LinearProgressIndicator(
               key: const ValueKey('history-syncing'),
-              children: [
-                if (value.active && !value.done)
-                  LinearProgressIndicator(
-                    value: (value.fraction ?? 0) > 0 ? value.fraction : null,
-                  ),
-                Padding(
-                  padding: const EdgeInsets.all(6),
-                  child: Text(switch (value.issue) {
-                    null => s.t('history_syncing'),
-                    BackfillIssue.noSibling => s.t('history_sync_no_siblings'),
-                    BackfillIssue.serveFailed => s.t(
-                      'history_sync_serve_failed',
-                    ),
-                    _ => s.t('history_sync_retrying'),
-                  }, style: TextStyle(color: c.muted, fontSize: 13)),
-                ),
-              ],
+              minHeight: 2,
+              value: (value.fraction ?? 0) > 0 ? value.fraction : null,
+              semanticsLabel: s.t('history_syncing'),
             ),
           Expanded(child: body),
         ],
