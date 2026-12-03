@@ -391,6 +391,21 @@ void main() {
       expect(i.bitrate, RNodeInterface.bitrateOf(7, 6, 250000).round());
     });
 
+    test('a power above the board maximum is capped by the firmware and '
+        'accepted', () async {
+      emu = EmulatedRNode();
+      i = _iface(emu);
+      await i.start();
+      await _until(() => i.online);
+      await i.reconfigure(
+        const RNodeConfig(frequency: 869525000, txPower: 27),
+      );
+      expect(i.online, isTrue);
+      expect(i.status.error, isNull);
+      expect(emu.txPower, 22);
+      expect(i.status.reportedTxPower, 22);
+    });
+
     test('reconfigure rejects invalid values and survives a refused one',
         () async {
       emu = EmulatedRNode();
