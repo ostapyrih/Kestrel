@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.0...app-v0.20.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **app:** anchored menus and dialogs on desktop ([e1a6468](https://github.com/ostapyrih/Kestrel/commit/e1a6468a51f40f3ca906111577a968e147ea9314))
+
 ## [0.20.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.19.0...app-v0.20.0) (2026-12-03)
 
 
