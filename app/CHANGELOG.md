@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.20.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.19.0...app-v0.20.0) (2026-12-03)
+
+
+### Features
+
+* **app:** own window title bar, timed chat mutes, tray unread badge ([8e24eb5](https://github.com/ostapyrih/Kestrel/commit/8e24eb592c09a04f2094a82c4059d936916eecd5))
+
+
+### Bug Fixes
+
+* **app:** desktop rail highlight, status chips on desktop, visible switch track ([d7347b7](https://github.com/ostapyrih/Kestrel/commit/d7347b7c3f22da372c9b6032e17dca4c0cef21ca))
+* **app:** my devices, add device and desktop settings panes match the mockups ([e81d03c](https://github.com/ostapyrih/Kestrel/commit/e81d03c1faab46a7d2875856647a0cdc484a0420))
+* **app:** network and notifications settings match the mockups ([f3bc86a](https://github.com/ostapyrih/Kestrel/commit/f3bc86a105a4c91d24522002a2bca43b67c8be36))
+* **app:** phone chat list, tab bar and profile match the mockups ([4f44f48](https://github.com/ostapyrih/Kestrel/commit/4f44f4875a7574de6f10c722e4f056523ae1e92d))
+
 ## [0.19.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.18.0...app-v0.19.0) (2026-12-03)
 
 
