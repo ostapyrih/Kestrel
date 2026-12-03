@@ -591,7 +591,6 @@ class _DeviceNameState extends ConsumerState<DeviceNameField> {
           decoration: InputDecoration(
             labelText: s.t('device_name'),
             helperText: s.t('device_name_hint'),
-            border: const OutlineInputBorder(),
           ),
           onSubmitted: (_) => _save(),
         ),

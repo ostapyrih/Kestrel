@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../node/node_service.dart';
 import '../providers.dart';
+import '../theme/kestrel_widgets.dart';
 import 'propagation_widgets.dart';
 
 /// Full list of known propagation nodes, opened by "Change" in Settings:
@@ -38,6 +39,7 @@ class _PropagationNodesScreenState
     final node = ref.read(nodeProvider);
     final v = ref.watch(propagationProvider).value;
     final text = Theme.of(context).textTheme;
+    final choices = <Widget>[];
     final children = <Widget>[];
     if (v != null) {
       final defHex = toHex(v.defaultNodeOrConst);
@@ -64,7 +66,7 @@ class _PropagationNodesScreenState
         for (final r in rows)
           if (_matches(r.hash, r.node?.name)) r,
       ];
-      children.addAll([
+      choices.addAll([
         ListTile(
           key: const ValueKey('mail-node-auto'),
           leading: const Icon(Icons.auto_mode),
@@ -83,7 +85,6 @@ class _PropagationNodesScreenState
               : null,
           onTap: () => _choose(node.resetPropagationNode),
         ),
-        const Divider(),
       ]);
       if (shown.isEmpty) {
         children.add(
@@ -140,30 +141,34 @@ class _PropagationNodesScreenState
         );
       }
     }
-    return Scaffold(
-      appBar: AppBar(title: Text(pt(context, 'mail_nodes_title'))),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: TextField(
-              key: const ValueKey('mail-search'),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: pt(context, 'mail_search'),
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-              onChanged: (q) => setState(() => _query = q),
-            ),
+    return SettingsPage(
+      title: pt(context, 'mail_nodes_title'),
+      children: [
+        TextField(
+          key: const ValueKey('mail-search'),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: pt(context, 'mail_search'),
+            isDense: true,
           ),
-          Expanded(
-            child: v == null
-                ? const Center(child: CircularProgressIndicator())
-                : ListView(children: children),
+          onChanged: (q) => setState(() => _query = q),
+        ),
+        if (v == null)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else ...[
+          SettingsCard(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            children: choices,
+          ),
+          SettingsCard(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            children: children,
           ),
         ],
-      ),
+      ],
     );
   }
 }

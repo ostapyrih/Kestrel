@@ -49,8 +49,8 @@ Rules for every step:
       Notifications, Appearance, Bridge (+ vault)
 - [x] About Kestrel (version, updates and tray on desktop, update channels on phones,
       licences); replaces the desktop-only "App" page
-- [ ] Inner pages still in the old layout: Add device, Join group, Bridge setup, the mail
-      node list, the update dialog (restyled with their screens later)
+- [x] Inner pages in cards too: Add device, Add group device, Join group, Bridge setup, the
+      mail node list, the update dialog notes; outlined input borders and square QR boxes gone
 
 ## R3. Chats
 

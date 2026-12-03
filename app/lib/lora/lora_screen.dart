@@ -221,7 +221,6 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
               initialValue: _preset,
               decoration: InputDecoration(
                 labelText: lt(context, 'lora_preset'),
-                border: const OutlineInputBorder(),
               ),
               items: [
                 for (final p in LoraPreset.all)
@@ -265,7 +264,6 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
                     initialValue: _sf,
                     decoration: InputDecoration(
                       labelText: lt(context, 'lora_sf'),
-                      border: const OutlineInputBorder(),
                     ),
                     items: [
                       for (var i = 5; i <= 12; i++)
@@ -288,7 +286,6 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
                     initialValue: _cr,
                     decoration: InputDecoration(
                       labelText: lt(context, 'lora_cr'),
-                      border: const OutlineInputBorder(),
                     ),
                     items: [
                       for (var i = 5; i <= 8; i++)
@@ -387,7 +384,6 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
         errorText: _errors[errKey],
         helperText: helper,
         helperMaxLines: 3,
-        border: const OutlineInputBorder(),
       ),
     ),
   );

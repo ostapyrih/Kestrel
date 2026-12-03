@@ -257,7 +257,6 @@ class _NodeListPaneState extends ConsumerState<NodeListPane> {
               controller: _address,
               decoration: InputDecoration(
                 isDense: true,
-                border: const OutlineInputBorder(),
                 hintText: nt(context, 'nn_address_hint'),
                 suffixIcon: IconButton(
                   tooltip: nt(context, 'nn_go'),
@@ -305,7 +304,6 @@ class _NodeListPaneState extends ConsumerState<NodeListPane> {
                     isDense: true,
                     prefixIcon: const Icon(Icons.search),
                     hintText: nt(context, 'nn_search'),
-                    border: const OutlineInputBorder(),
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -744,7 +742,6 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
               style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 13),
               decoration: InputDecoration(
                 isDense: true,
-                border: const OutlineInputBorder(),
                 hintText: nt(context, 'nn_address_hint'),
               ),
               onSubmitted: (v) {

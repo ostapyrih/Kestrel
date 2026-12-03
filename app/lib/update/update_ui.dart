@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../platform.dart';
 import '../providers.dart';
+import '../theme/kestrel_theme.dart';
 import 'release_key.dart';
 import 'releases.dart';
 import 'update_outcome.dart';
@@ -196,9 +197,17 @@ class UpdateDialog extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
-              SelectableText(
-                notes.isEmpty ? release.tag : notes,
-                key: const ValueKey('update-notes'),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: KestrelColors.of(context).surface2,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: SelectableText(
+                  notes.isEmpty ? release.tag : notes,
+                  key: const ValueKey('update-notes'),
+                ),
               ),
               if (status != null) ...[
                 const SizedBox(height: 16),

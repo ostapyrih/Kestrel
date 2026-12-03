@@ -401,42 +401,51 @@ class _AddGroupState extends ConsumerState<AddGroupDeviceScreen> {
   Widget build(BuildContext context) {
     final s = Strings.of(context);
     final text = _host?.invite.encode();
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('add_group_device'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(s.t('pair_host_hint')),
-          const SizedBox(height: 16),
-          if (_error != null) Text(_error!),
-          if (text != null && !_done)
-            Center(
-              child: Container(
-                color: Colors.white,
-                padding: const EdgeInsets.all(8),
-                child: QrImageView(
-                  key: const ValueKey('group-invite-qr'),
-                  data: text,
-                  size: 240,
-                  errorCorrectionLevel: QrErrorCorrectLevel.L,
+    return SettingsPage(
+      title: s.t('add_group_device'),
+      children: [
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          children: [
+            Text(s.t('pair_host_hint')),
+            const SizedBox(height: 16),
+            if (_error != null) Text(_error!),
+            if (text != null && !_done)
+              Center(
+                child: Container(
+                  // QR codes need a light background in every theme
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.all(10),
+                  child: QrImageView(
+                    key: const ValueKey('group-invite-qr'),
+                    data: text,
+                    size: 240,
+                    errorCorrectionLevel: QrErrorCorrectLevel.L,
+                  ),
                 ),
               ),
-            ),
-          const SizedBox(height: 12),
-          if (text != null && !_done)
-            SelectableText(
-              text,
-              key: const ValueKey('group-invite-text'),
-              style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
-            ),
-          if (text != null && !_done)
-            TextButton(
-              onPressed: () => Clipboard.setData(ClipboardData(text: text)),
-              child: Text(s.t('copy')),
-            ),
-          if (_done) Text(s.t('join_done'), key: const ValueKey('pair-done')),
-        ],
-      ),
+            const SizedBox(height: 12),
+            if (text != null && !_done)
+              SelectableText(
+                text,
+                key: const ValueKey('group-invite-text'),
+                style: const TextStyle(
+                  fontFamily: 'JetBrainsMono',
+                  fontSize: 11,
+                ),
+              ),
+            if (text != null && !_done)
+              TextButton(
+                onPressed: () => Clipboard.setData(ClipboardData(text: text)),
+                child: Text(s.t('copy')),
+              ),
+            if (_done) Text(s.t('join_done'), key: const ValueKey('pair-done')),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -520,51 +529,52 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('join_group'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(s.t('join_hint')),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('join-text'),
-            controller: _text,
-            minLines: 2,
-            maxLines: 4,
-            decoration: const InputDecoration(border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              if (canScanQr)
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(s.t('bridge_scan')),
-                  onPressed: _busy ? null : _scan,
+    return SettingsPage(
+      title: s.t('join_group'),
+      children: [
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          children: [
+            Text(s.t('join_hint')),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('join-text'),
+              controller: _text,
+              minLines: 2,
+              maxLines: 4,
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (canScanQr)
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: Text(s.t('bridge_scan')),
+                    onPressed: _busy ? null : _scan,
+                  ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  key: const ValueKey('join-button'),
+                  onPressed: _busy ? null : _join,
+                  child: Text(s.t('join_button')),
                 ),
-              const SizedBox(width: 8),
-              FilledButton(
-                key: const ValueKey('join-button'),
-                onPressed: _busy ? null : _join,
-                child: Text(s.t('join_button')),
+              ],
+            ),
+            if (_code != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                s.t('join_code', {'code': _code!}),
+                key: const ValueKey('join-code'),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
             ],
-          ),
-          if (_code != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              s.t('join_code', {'code': _code!}),
-              key: const ValueKey('join-code'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            if (_message != null) ...[
+              const SizedBox(height: 12),
+              Text(_message!, key: const ValueKey('join-message')),
+            ],
           ],
-          if (_message != null) ...[
-            const SizedBox(height: 12),
-            Text(_message!, key: const ValueKey('join-message')),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

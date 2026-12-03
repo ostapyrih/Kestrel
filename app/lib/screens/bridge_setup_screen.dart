@@ -6,6 +6,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../bridge/codec.dart';
 import '../l10n/strings.dart';
+import '../theme/kestrel_widgets.dart';
 import '../providers.dart';
 import 'bridge_widgets.dart';
 
@@ -109,43 +110,44 @@ class _BridgeSetupScreenState extends ConsumerState<BridgeSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('bridge_setup'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            key: const ValueKey('bridge-key'),
-            controller: _text,
-            minLines: 3,
-            maxLines: 6,
-            style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12),
-            decoration: InputDecoration(
-              labelText: s.t('bridge_key_hint'),
-              errorText: _error,
-              border: const OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (canScanQr)
-                OutlinedButton.icon(
-                  key: const ValueKey('bridge-scan'),
-                  icon: const Icon(Icons.qr_code_scanner),
-                  label: Text(s.t('bridge_scan_invite')),
-                  onPressed: _scan,
-                ),
-              const Spacer(),
-              FilledButton(
-                key: const ValueKey('bridge-connect'),
-                onPressed: _busy ? null : _connect,
-                child: Text(s.t('bridge_connect')),
+    return SettingsPage(
+      title: s.t('bridge_setup'),
+      children: [
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          children: [
+            TextField(
+              key: const ValueKey('bridge-key'),
+              controller: _text,
+              minLines: 3,
+              maxLines: 6,
+              style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12),
+              decoration: InputDecoration(
+                labelText: s.t('bridge_key_hint'),
+                errorText: _error,
               ),
-            ],
-          ),
-        ],
-      ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (canScanQr)
+                  OutlinedButton.icon(
+                    key: const ValueKey('bridge-scan'),
+                    icon: const Icon(Icons.qr_code_scanner),
+                    label: Text(s.t('bridge_scan_invite')),
+                    onPressed: _scan,
+                  ),
+                const Spacer(),
+                FilledButton(
+                  key: const ValueKey('bridge-connect'),
+                  onPressed: _busy ? null : _connect,
+                  child: Text(s.t('bridge_connect')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
