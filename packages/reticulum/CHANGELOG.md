@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.6.2+1)
+## 1.6.2+1
 
 - Resources larger than 16 KiB are decrypted, decompressed and hashed on a background
   isolate, so receiving a large page or file no longer blocks the caller's isolate
