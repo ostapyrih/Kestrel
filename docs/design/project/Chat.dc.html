@@ -16,10 +16,37 @@
 
   <div style="position: absolute; inset: 0; padding: 120px 14px 104px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px">
     <span class="chip" style="align-self: center; font-size: 12px">Сьогодні</span>
-    <sc-for list="{{msgs}}" as="m" hint-placeholder-count="5">
+    <sc-for list="{{msgs}}" as="m" hint-placeholder-count="6">
       <div style="display: flex; flex-direction: column; align-items: {{m.align}}; gap: 3px">
-        <div class="bubble {{m.cls}}">{{m.text}}</div>
+        <sc-if value="{{m.isText}}" hint-placeholder-val="{{ true }}">
+          <a class="bubble {{m.cls}}" href="ReactSheet.dc.html" style="text-decoration: none">{{m.text}}</a>
+        </sc-if>
+        <sc-if value="{{m.isLocation}}" hint-placeholder-val="{{ false }}">
+          <a class="card" href="LocationShare.dc.html" style="width: 230px; overflow: hidden; text-decoration: none; color: inherit; border-radius: 18px; border-bottom-right-radius: 6px; background: var(--bubble-out)">
+            <div class="map" style="height: 110px">
+              <svg class="roads" viewBox="0 0 230 110" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M-10 70 C 60 50, 120 90, 240 60" stroke-width="8"></path><path d="M80 -10 L 110 120" stroke-width="5"></path></svg>
+              <div class="pin" style="left: 115px; top: 62px"><b style="background: var(--accent)"></b></div>
+            </div>
+            <div style="padding: 8px 12px; display: flex; flex-direction: column; gap: 1px">
+              <span style="font-size: 14px; font-weight: 600">Моє місце</span>
+              <span class="muted" style="font-size: 12px">точність 12 м · ділюсь ще 14 хв</span>
+            </div>
+          </a>
+        </sc-if>
+        <sc-if value="{{m.isVoice}}" hint-placeholder-val="{{ false }}">
+          <div class="bubble in stub" style="display: flex; align-items: center; gap: 10px; min-width: 200px">
+            <button class="fab" aria-label="Слухати" style="width: 32px; height: 32px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></button>
+            <svg width="110" height="24" viewBox="0 0 110 24" aria-hidden="true" style="color: var(--muted)"><g fill="currentColor"><rect x="0" y="9" width="3" height="6" rx="1.5"></rect><rect x="6" y="5" width="3" height="14" rx="1.5"></rect><rect x="12" y="2" width="3" height="20" rx="1.5"></rect><rect x="18" y="7" width="3" height="10" rx="1.5"></rect><rect x="24" y="4" width="3" height="16" rx="1.5"></rect><rect x="30" y="9" width="3" height="6" rx="1.5"></rect><rect x="36" y="6" width="3" height="12" rx="1.5"></rect><rect x="42" y="3" width="3" height="18" rx="1.5"></rect><rect x="48" y="8" width="3" height="8" rx="1.5"></rect><rect x="54" y="5" width="3" height="14" rx="1.5"></rect><rect x="60" y="9" width="3" height="6" rx="1.5"></rect><rect x="66" y="6" width="3" height="12" rx="1.5"></rect><rect x="72" y="10" width="3" height="4" rx="1.5"></rect><rect x="78" y="7" width="3" height="10" rx="1.5"></rect><rect x="84" y="9" width="3" height="6" rx="1.5"></rect><rect x="90" y="10" width="3" height="4" rx="1.5"></rect></g></svg>
+            <span class="muted" style="font-size: 12px">0:07</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}">
+          <div class="reactions">
+            <sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}">{{r.e}} {{r.n}}</span></sc-for>
+          </div>
+        </sc-if>
         <div class="meta">
+          <sc-if value="{{m.isVoice}}" hint-placeholder-val="{{ false }}"><span class="chip chip-soon" style="padding: 0 6px; font-size: 10px">Скоро</span></sc-if>
           <sc-if value="{{m.hasRoute}}" hint-placeholder-val="{{ false }}"><span style="color: var(--lora); font-weight: 600">{{m.route}}</span></sc-if>
           <span>{{m.time}}</span>
           <sc-if value="{{m.out}}" hint-placeholder-val="{{ false }}"><span style="color: var(--accent-text)">{{m.state}}</span></sc-if>
@@ -37,18 +64,21 @@
       <span style="font-weight: 600; font-size: 16px">Оксана</span>
       <span class="muted mono" style="font-size: 12px">a3f2…9c1e · в мережі</span>
     </a>
-    <button class="icon-btn glass" aria-label="Копіювати адресу">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>
-    </button>
+    <a class="icon-btn glass stub" href="Call.dc.html" aria-label="Дзвінок (скоро)">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>
+    </a>
   </header>
 
   <div style="position: absolute; left: 10px; right: 10px; bottom: 28px; display: flex; align-items: flex-end; gap: 8px; z-index: 2">
-    <button class="icon-btn glass" aria-label="Додати" style="width: 46px; height: 46px; border-radius: 23px">
+    <a class="icon-btn glass" href="AttachSheet.dc.html" aria-label="Додати: фото, місце, файл" style="width: 46px; height: 46px; border-radius: 23px">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-    </button>
-    <div class="glass" style="flex: 1; min-height: 46px; border-radius: 23px; display: flex; align-items: center; padding: 0 5px 0 16px; box-sizing: border-box">
+    </a>
+    <div class="glass" style="flex: 1; min-height: 46px; border-radius: 23px; display: flex; align-items: center; padding: 0 5px 0 16px; box-sizing: border-box; gap: 4px">
       <label for="composer" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Повідомлення</label>
       <input id="composer" placeholder="Повідомлення" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font: inherit; font-size: 15px">
+      <button class="icon-btn stub" aria-label="Голосове (скоро)" style="width: 36px; height: 36px; color: var(--muted)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>
+      </button>
       <button class="fab" aria-label="Надіслати" style="width: 36px; height: 36px">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
       </button>
@@ -61,20 +91,26 @@ class Component extends DCLogic {
   renderVals() {
     const msgs = [
       { out: false, text: 'Привіт! Ти вже на місці?', time: '14:20' },
-      { out: true, text: 'Ще 10 хвилин. Сервер тут ловить погано, якщо що пишу через LoRa', time: '14:22', state: 'доставлено' },
-      { out: false, text: 'Ок, бачу тебе в мережі', time: '14:24', route: 'LoRa' },
-      { out: true, text: 'Взяв антену і павербанк', time: '14:28', state: 'доставлено', route: 'LoRa' },
-      { out: false, text: 'Добре, до зустрічі біля мосту', time: '14:32' }
+      { out: true, text: 'Ще 10 хвилин. Сервер тут ловить погано, якщо що пишу через LoRa', time: '14:22', state: 'доставлено', reactions: [{ e: '👍', n: 1 }] },
+      { out: true, kind: 'location', time: '14:23', state: 'доставлено', route: 'LoRa' },
+      { out: false, text: 'Бачу тебе на карті, я біля мосту', time: '14:24', route: 'LoRa', reactions: [{ e: '❤️', n: 1, mine: true }] },
+      { out: false, kind: 'voice', time: '14:30' },
+      { out: false, text: 'Добре, до зустрічі', time: '14:32' }
     ];
     return {
       theme: this.props.theme ?? 'kestrel',
       msgs: msgs.map((m) => ({
         ...m,
+        isText: !m.kind,
+        isLocation: m.kind === 'location',
+        isVoice: m.kind === 'voice',
         cls: m.out ? 'out' : 'in',
         align: m.out ? 'flex-end' : 'flex-start',
         hasRoute: !!m.route,
         route: m.route || '',
-        state: m.state || ''
+        state: m.state || '',
+        hasReactions: !!m.reactions,
+        reactions: (m.reactions || []).map((r) => ({ ...r, cls: r.mine ? 'mine' : '' }))
       }))
     };
   }

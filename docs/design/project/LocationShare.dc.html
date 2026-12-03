@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: надіслати місце</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="map" style="position: absolute; inset: 0" role="img" aria-label="Карта з вашим місцем">
+    <svg class="roads" viewBox="0 0 390 844" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+      <path d="M-20 260 C 100 240, 200 320, 410 290" stroke-width="10"></path>
+      <path d="M150 -10 C 170 180, 120 420, 190 860" stroke-width="7"></path>
+      <path d="M-10 480 L 400 420" stroke-width="5"></path>
+      <path d="M300 -10 L 330 860" stroke-width="4"></path>
+    </svg>
+    <svg viewBox="0 0 390 844" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true">
+      <circle cx="190" cy="330" r="34" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1"></circle>
+    </svg>
+    <div class="pin" style="left: 190px; top: 338px"><b style="background: var(--accent); width: 18px; height: 18px; border-radius: 9px"></b></div>
+  </div>
+
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Chat.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Місце для Оксани</h1>
+  </header>
+
+  <section class="glass sheet" aria-labelledby="ls">
+    <div class="grabber"></div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span class="row-main"><span id="ls" class="h2" style="font-size: 16px">Поточне місце</span><span class="row-sub mono">50.4501, 30.5234 · ±12 м</span></span>
+      <button class="btn" style="padding: 8px 12px">Уточнити</button>
+    </div>
+    <button class="btn btn-primary btn-block">Надіслати один раз</button>
+    <h3 class="section-title" style="margin: 0 2px">Ділитися наживо</h3>
+    <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="group" aria-label="Тривалість">
+      <button aria-pressed="true">15 хв</button><button aria-pressed="false">1 год</button><button aria-pressed="false">8 год</button>
+    </div>
+    <button class="btn btn-block">Почати ділитися</button>
+    <p class="hint" style="font-size: 12px">Місце йде в полі телеметрії LXMF, тож його побачать і в Sideband. Через LoRa оновлення рідшають, щоб не забивати ефір.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

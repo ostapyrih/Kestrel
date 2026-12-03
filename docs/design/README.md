@@ -8,16 +8,21 @@ one `project/*.dc.html` file.
 
 | Page | Files |
 |---|---|
-| Main (phone tabs) | `Main` (chat list), `Chat`, `Browser`, `Lora`, `Settings`, `TabBar` (imported by the tab screens: `active`, `unread`, `loraOn`) |
+| Main (phone tabs) | `Main` (chat list), `Nodes` (announces: people, pages, propagation nodes), `Chat`, `Browser`, `Lora`, `Settings`, `TabBar` (imported by the tab screens: `active`, `unread`, `loraOn`) |
+| New and planned | `ReactSheet` (reactions and message actions), `AttachSheet`, `LocationShare` (once or live), `PaperMessage`, `Call`, `NodesMap` |
 | Chats | `NewChat`, `ChatSelect` (multi-select), `DeleteChat` (dialog), `ContactSheet`, `MessageSheet` |
 | Settings | `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `About`, `UpdateDialog` |
 | Browser and LoRa | `BrowserNodes`, `Bookmarks`, `LoraDevice` (BLE/USB scan), `LoraChannel` (presets, parameters, legal max), `LoraRegs` (dialog) |
 | Bridge | `BridgeSettings`, `BridgeSetup`, `Rooms`, `Room` |
-| Desktop | `Desktop` (chats), `DesktopBrowser`, `DesktopLora`, `DesktopSettings`: section rail, list, content |
+| Desktop | `Desktop` (chats), `DesktopNodes` (list and map), `DesktopBrowser`, `DesktopLora`, `DesktopSettings`: section rail, list, content |
 | Palette | `Palette`: tune colours live |
 
 Back buttons, rows and tabs are prototype links between the files, so the canvas can play
 the flows.
+
+Stubs: a dashed outline (`.stub`) and a "Скоро" chip (`.chip-soon`) mark places for
+planned features (voice, calls, photos and files, the LoRa node map, replies), so the layout
+already has room for them.
 
 ## Colours
 

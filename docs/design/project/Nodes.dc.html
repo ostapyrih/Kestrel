@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: вузли</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+
+  <div style="position: absolute; inset: 0; padding: 186px 0 120px 0; display: flex; flex-direction: column">
+    <sc-for list="{{nodes}}" as="n" hint-placeholder-count="8">
+      <a class="row" href="{{n.href}}" style="padding: 10px 20px">
+        <span class="avatar avatar-sm" style="border-radius: {{n.radius}}; background: {{n.bg}}; color: {{n.fg}}">{{n.init}}</span>
+        <span class="row-main">
+          <span style="display: flex; align-items: center; gap: 6px"><span class="row-title" style="flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{n.name}}</span><sc-if value="{{n.isLora}}" hint-placeholder-val="{{ false }}"><span class="tag-lora">LoRa</span></sc-if></span>
+          <span class="row-sub">{{n.kind}} · {{n.sub}}</span>
+        </span>
+      </a>
+    </sc-for>
+  </div>
+
+  <header class="glass topbar" style="display: flex; flex-direction: column; gap: 10px; padding-right: 16px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <h1 class="h1" style="flex: 1">Вузли</h1>
+      <a class="icon-btn glass" href="NodesMap.dc.html" aria-label="Карта вузлів">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>
+      </a>
+    </div>
+    <div class="seg" style="grid-template-columns: repeat(4, minmax(0, 1fr))" role="tablist" aria-label="Тип вузлів">
+      <button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Сторінки</button><button role="tab" aria-selected="false">Пошта</button>
+    </div>
+    <span class="muted" style="font-size: 12.5px">42 вузли чути · оновлено щойно</span>
+  </header>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2">
+    <dc-import name="TabBar" active="nodes" theme="{{theme}}" hint-size="390px,112px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nodes = [
+      { name: 'Оксана', kind: 'людина', sub: '2 стрибки · 1 хв тому', type: 'person', lora: true },
+      { name: 'Міська дошка', kind: 'сторінка', sub: '3 стрибки · 4 хв тому', type: 'page' },
+      { name: 'Київ-пошта', kind: 'вузол пошти', sub: '2 стрибки · 6 хв тому', type: 'prop' },
+      { name: 'Андрій', kind: 'людина', sub: '1 стрибок · 9 хв тому', type: 'person', lora: true },
+      { name: 'Погода на горі', kind: 'сторінка', sub: '4 стрибки · 1 год тому', type: 'page', lora: true },
+      { name: 'Марта', kind: 'людина', sub: '5 стрибків · 2 год тому', type: 'person' },
+      { name: 'Львів LXMF', kind: 'вузол пошти', sub: '3 стрибки · вчора', type: 'prop' },
+      { name: 'Бібліотека Сітки', kind: 'сторінка', sub: '6 стрибків · вчора', type: 'page' }
+    ];
+    const look = {
+      person: { radius: '19px', bg: 'var(--surface-2)', fg: 'var(--text)', href: 'Chat.dc.html' },
+      page: { radius: '10px', bg: 'var(--accent-soft)', fg: 'var(--accent-text)', href: 'Browser.dc.html' },
+      prop: { radius: '10px', bg: 'var(--lora-soft)', fg: 'var(--lora)', href: 'PropNodes.dc.html' }
+    };
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      nodes: nodes.map((n) => ({ ...n, ...look[n.type], init: n.name[0], isLora: !!n.lora }))
+    };
+  }
+}
+</script>
+</body>
+</html>
