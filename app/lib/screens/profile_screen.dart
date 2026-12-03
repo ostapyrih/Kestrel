@@ -11,6 +11,8 @@ import '../l10n/strings.dart';
 import '../node/node_service.dart';
 import '../providers.dart';
 import '../storage/database.dart';
+import '../theme/kestrel_theme.dart';
+import '../theme/kestrel_widgets.dart';
 import '../storage/repo.dart' show shortHash;
 
 /// Who you are on the network: name, address, public key and QR, and the
@@ -37,15 +39,13 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
   Future<void> _copy(String v) async {
     await Clipboard.setData(ClipboardData(text: v));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(Strings.of(context).t('copied'))),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(Strings.of(context).t('copied'))));
   }
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<bool> _confirm({
@@ -159,91 +159,104 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
     }
     final info = ref.watch(identityInfoProvider);
     final text = Theme.of(context).textTheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('profile'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextField(
-            key: const ValueKey('display-name'),
-            controller: _name,
-            decoration: InputDecoration(
-              labelText: s.t('display_name'),
-              helperText: s.t('display_name_hint'),
-              border: const OutlineInputBorder(),
+    return SettingsPage(
+      title: s.t('profile'),
+      children: [
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
+          children: [
+            TextField(
+              key: const ValueKey('display-name'),
+              controller: _name,
+              decoration: InputDecoration(
+                labelText: s.t('display_name'),
+                helperText: s.t('display_name_hint'),
+              ),
+              onSubmitted: (v) => ref.read(nodeProvider).setDisplayName(v),
             ),
-            onSubmitted: (v) => ref.read(nodeProvider).setDisplayName(v),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              key: const ValueKey('save-name'),
-              onPressed: () =>
-                  ref.read(nodeProvider).setDisplayName(_name.text),
-              child: Text(s.t('save')),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                key: const ValueKey('save-name'),
+                onPressed: () =>
+                    ref.read(nodeProvider).setDisplayName(_name.text),
+                child: Text(s.t('save')),
+              ),
             ),
-          ),
-          const Divider(height: 32),
-          Text(s.t('my_address_hint'), style: text.bodySmall),
-          const SizedBox(height: 12),
-          info.when(
-            data: (i) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _ValueRow(
-                  label: s.t('your_address'),
-                  value: i.address,
-                  valueKey: const ValueKey('lxmf-address'),
-                  onCopy: () => _copy(i.address),
-                ),
-                const SizedBox(height: 12),
-                _ValueRow(
-                  label: s.t('your_public_key'),
-                  value: i.publicKey,
-                  valueKey: const ValueKey('public-key'),
-                  onCopy: () => _copy(i.publicKey),
-                ),
-                const SizedBox(height: 12),
-                Center(
-                  child: Container(
-                    color: Colors.white,
-                    padding: const EdgeInsets.all(8),
-                    child: QrImageView(
-                      key: const ValueKey('public-key-qr'),
-                      data: i.publicKey,
-                      size: 180,
+          ],
+        ),
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          children: [
+            Text(s.t('my_address_hint'), style: text.bodySmall),
+            const SizedBox(height: 12),
+            info.when(
+              data: (i) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _ValueRow(
+                    label: s.t('your_address'),
+                    value: i.address,
+                    valueKey: const ValueKey('lxmf-address'),
+                    onCopy: () => _copy(i.address),
+                  ),
+                  const SizedBox(height: 12),
+                  _ValueRow(
+                    label: s.t('your_public_key'),
+                    value: i.publicKey,
+                    valueKey: const ValueKey('public-key'),
+                    onCopy: () => _copy(i.publicKey),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: Container(
+                      // QR codes need a light background in every theme
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      padding: const EdgeInsets.all(10),
+                      child: QrImageView(
+                        key: const ValueKey('public-key-qr'),
+                        data: i.publicKey,
+                        size: 180,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
+              loading: () => Text(s.t('starting')),
+              error: (e, _) => Text('$e'),
             ),
-            loading: () => Text(s.t('starting')),
-            error: (e, _) => Text('$e'),
-          ),
-          const Divider(height: 32),
-          Text(s.t('profile_key'), style: text.titleSmall),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const ValueKey('export-identity'),
-            onPressed: _busy ? null : _exportKey,
-            icon: const Icon(Icons.upload_file),
-            label: Text(s.t('export_identity')),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            key: const ValueKey('import-identity'),
-            onPressed: _busy ? null : _importKey,
-            icon: const Icon(Icons.download),
-            label: Text(s.t('import_identity')),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.tonal(
-            key: const ValueKey('change-address'),
-            onPressed: _busy ? null : _change,
-            child: Text(s.t('change_address')),
-          ),
-        ],
-      ),
+          ],
+        ),
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+          children: [
+            Text(s.t('profile_key'), style: text.titleSmall),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('export-identity'),
+              onPressed: _busy ? null : _exportKey,
+              icon: const Icon(Icons.upload_file),
+              label: Text(s.t('export_identity')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('import-identity'),
+              onPressed: _busy ? null : _importKey,
+              icon: const Icon(Icons.download),
+              label: Text(s.t('import_identity')),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonal(
+              key: const ValueKey('change-address'),
+              onPressed: _busy ? null : _change,
+              child: Text(s.t('change_address')),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -273,7 +286,11 @@ class _ValueRow extends StatelessWidget {
               child: SelectableText(
                 value,
                 key: valueKey,
-                style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12),
+                style: monoStyle(
+                  context,
+                  fontSize: 12,
+                  color: KestrelColors.of(context).text,
+                ),
               ),
             ),
             IconButton(

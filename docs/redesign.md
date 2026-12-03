@@ -4,6 +4,7 @@ Implementation of the mockups in [design/](design/) (Claude Design canvas). Plan
 [PLAN.md](PLAN.md). Each step is its own PR and leaves the app working; old screens are replaced,
 not kept side by side. Settings come right after the navigation shell (owner decision
 2026-12-03): they hold Appearance and are the simplest screens to settle the new look on.
+The Nodes tab comes after Browser and LoRa, right before Rooms (owner decision 2026-12-03).
 
 Rules for every step:
 
@@ -38,15 +39,18 @@ Rules for every step:
 - [x] Desktop: section rail (Ctrl+1…5, ⌘ on macOS); sections keep their own list + content
       panes (chats: list + chat)
 - [x] Notification taps open the Chats section and the chat
-- [x] Nodes section as a placeholder until R4; Pages and Settings buttons leave the chat list
+- [x] Nodes section as a placeholder until R6; Pages and Settings buttons leave the chat list
       (they are sections now)
 
 ## R2. Settings
 
-- [ ] Hub in the new style; desktop settings nav pane
-- [ ] Profile, Devices, Add device, Join group, Network, Mail via node, Notifications,
-      Appearance, About, update dialog
-- [ ] Bridge settings and setup
+- [x] Hub in the new style (profile card, grouped cards); desktop: areas pane + page
+- [x] Pages on cards: Profile, My devices, Network (server, LoRa, mail via node),
+      Notifications, Appearance, Bridge (+ vault)
+- [x] About Kestrel (version, updates and tray on desktop, update channels on phones,
+      licences); replaces the desktop-only "App" page
+- [ ] Inner pages still in the old layout: Add device, Join group, Bridge setup, the mail
+      node list, the update dialog (restyled with their screens later)
 
 ## R3. Chats
 
@@ -60,13 +64,7 @@ Rules for every step:
 - [ ] New chat: address field, QR scan, recent announces
 - [ ] Desktop: chat list pane + chat pane + contact aside
 
-## R4. Nodes (new tab)
-
-- [ ] Announce list with Люди / Сторінки / Вузли пошти filter, last heard, hops, LoRa tag
-- [ ] Row actions: write, open page, use as mail node
-- [ ] Map view as a stub (planned with 6b)
-
-## R5. Browser
+## R4. Browser
 
 - [ ] Вузли / Закладки / Історія tabs, search
 - [ ] Address bar, back, reload, bookmark, identify button ("Представлено") with the
@@ -74,11 +72,17 @@ Rules for every step:
 - [ ] Micron page in the theme colours (page colours still win where the page sets them)
 - [ ] Desktop: node list pane + page
 
-## R6. LoRa
+## R5. LoRa
 
 - [ ] Status card (signal, channel load, battery), connect / disconnect
 - [ ] Device scan (BLE / USB), channel presets and parameters, legal-limit dialog
 - [ ] Desktop: LoRa section + connect page
+
+## R6. Nodes (new tab)
+
+- [ ] Announce list with Люди / Сторінки / Вузли пошти filter, last heard, hops, LoRa tag
+- [ ] Row actions: write, open page, use as mail node
+- [ ] Map view as a stub (planned with 6b)
 
 ## R7. Rooms
 

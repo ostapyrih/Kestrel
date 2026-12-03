@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../group/group_runtime.dart';
 import '../l10n/strings.dart';
+import '../theme/kestrel_widgets.dart';
 import '../providers.dart';
 import '../storage/repo.dart' show shortHash;
 import 'bridge_setup_screen.dart';
@@ -16,8 +17,9 @@ import 'settings_screen.dart' show DeviceNameField;
 
 /// Progress of the history backfill on a freshly paired device (null while
 /// no backfill runs). Polled: the runtime starts and stops with the router.
-final historyBackfillProvider =
-    StreamProvider.autoDispose<BackfillProgress?>((ref) async* {
+final historyBackfillProvider = StreamProvider.autoDispose<BackfillProgress?>((
+  ref,
+) async* {
   final node = ref.watch(nodeProvider);
   var disposed = false;
   ref.onDispose(() => disposed = true);
@@ -47,8 +49,9 @@ final historyBackfillProvider =
 
 /// Per-sibling sync diagnostics, polled (presence changes without a group
 /// change event).
-final siblingStatusProvider =
-    StreamProvider.autoDispose<List<SiblingStatus>>((ref) async* {
+final siblingStatusProvider = StreamProvider.autoDispose<List<SiblingStatus>>((
+  ref,
+) async* {
   final node = ref.watch(nodeProvider);
   var disposed = false;
   ref.onDispose(() => disposed = true);
@@ -68,13 +71,13 @@ final siblingStatusProvider =
 });
 
 String _statusText(Strings s, SiblingStatus st) => [
-      st.heardAgoSec == null
-          ? s.t('sync_never_heard')
-          : '${s.t('sync_heard')} ${st.heardAgoSec}s',
-      if (st.viaAnnounce) s.t('sync_via_announce'),
-      if (st.isOnline && st.announcing) s.t('announcer_badge'),
-      st.pathKnown ? s.t('sync_path_ok') : s.t('sync_path_missing'),
-    ].join(' · ');
+  st.heardAgoSec == null
+      ? s.t('sync_never_heard')
+      : '${s.t('sync_heard')} ${st.heardAgoSec}s',
+  if (st.viaAnnounce) s.t('sync_via_announce'),
+  if (st.isOnline && st.announcing) s.t('announcer_badge'),
+  st.pathKnown ? s.t('sync_path_ok') : s.t('sync_path_missing'),
+].join(' · ');
 
 /// "My devices": the devices of the group (all share one address), add,
 /// join, rename, remove.
@@ -89,150 +92,167 @@ class MyDevicesScreen extends ConsumerWidget {
     final g = node.group;
     final devices = g.devices;
     final rt = node.groupRuntime;
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('group_devices'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(s.t('group_devices_hint')),
-          const SizedBox(height: 16),
-          const DeviceNameField(),
-          Consumer(
-            builder: (context, ref, _) {
-              final bf = ref.watch(historyBackfillProvider).value;
-              final statuses =
-                  ref.watch(siblingStatusProvider).value ?? const [];
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (rt != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      rt.isAnnouncer
-                          ? '${s.t('this_device')}: ${s.t('announcer_badge')}'
-                          : '${s.t('this_device')}: silent',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    Text(
-                      '${s.t('devices_online')}: '
-                      '${statuses.where((x) => x.isOnline).length}'
-                      '/${statuses.length}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                  if (bf != null) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'History sync: ${bf.applied}/${bf.total}'
-                            '${bf.issue == null ? '' : ' (${bf.issue!.name})'}',
-                            style: Theme.of(context).textTheme.bodySmall,
+    return SettingsPage(
+      title: s.t('group_devices'),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            s.t('group_devices_hint'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        SettingsCard(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+          children: [
+            const DeviceNameField(),
+            Consumer(
+              builder: (context, ref, _) {
+                final bf = ref.watch(historyBackfillProvider).value;
+                final statuses =
+                    ref.watch(siblingStatusProvider).value ?? const [];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (rt != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        rt.isAnnouncer
+                            ? '${s.t('this_device')}: ${s.t('announcer_badge')}'
+                            : '${s.t('this_device')}: silent',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      Text(
+                        '${s.t('devices_online')}: '
+                        '${statuses.where((x) => x.isOnline).length}'
+                        '/${statuses.length}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                    if (bf != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'History sync: ${bf.applied}/${bf.total}'
+                              '${bf.issue == null ? '' : ' (${bf.issue!.name})'}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                           ),
-                        ),
-                        if (bf.active && rt != null)
-                          IconButton(
-                            icon: const Icon(Icons.close, size: 18),
-                            tooltip: s.t('cancel'),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => unawaited(rt.backfill.cancel()),
-                          ),
-                      ],
-                    ),
+                          if (bf.active && rt != null)
+                            IconButton(
+                              icon: const Icon(Icons.close, size: 18),
+                              tooltip: s.t('cancel'),
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => unawaited(rt.backfill.cancel()),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
-                ],
-              );
-            },
-          ),
-          const SizedBox(height: 12),
-          for (final d in devices)
-            ListTile(
-              key: ValueKey('group-device-${d.id}'),
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(_icon(d.platform)),
-              title: Text(
-                d.id == g.ownId ? '${d.name} (${s.t('this_device')})' : d.name,
-              ),
-              subtitle: Consumer(
-                builder: (context, ref, _) {
-                  final statuses =
-                      ref.watch(siblingStatusProvider).value ?? const [];
-                  SiblingStatus? st;
-                  for (final x in statuses) {
-                    if (x.id == d.id) {
-                      st = x;
-                      break;
-                    }
-                  }
-                  return Text(
-                    [
-                      d.platform,
-                      shortHash(d.id),
-                      if (rt != null && rt.isAnnouncer && d.id == g.ownId)
-                        s.t('announcer_badge'),
-                      if (d.id != g.ownId && st != null) _statusText(s, st),
-                    ].join(' · '),
-                  );
-                },
-              ),
-              trailing: PopupMenuButton<String>(
-                key: ValueKey('group-device-menu-${d.id}'),
-                onSelected: (v) => v == 'rename'
-                    ? _rename(context, ref, d)
-                    : _remove(context, ref, d),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'rename',
-                    child: Text(s.t('device_rename')),
-                  ),
-                  if (d.id != g.ownId)
-                    PopupMenuItem(
-                      value: 'remove',
-                      child: Text(s.t('device_remove')),
-                    ),
-                ],
-              ),
-            ),
-          const Divider(height: 32),
-          ListTile(
-            key: const ValueKey('group-add'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.qr_code_2),
-            title: Text(s.t('add_group_device')),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const AddGroupDeviceScreen(),
-              ),
-            ),
-          ),
-          ListTile(
-            key: const ValueKey('group-join'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.login),
-            title: Text(s.t('join_group')),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const JoinGroupScreen()),
-            ),
-          ),
-          if (g.isGroup)
-            ListTile(
-              key: const ValueKey('group-sync-now'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.sync),
-              title: Text(s.t('group_sync_now')),
-              subtitle: Text(s.t('group_sync_now_hint')),
-              onTap: () async {
-                await node.catchUp(force: true);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(s.t('group_sync_now_started'))),
-                  );
-                }
+                );
               },
             ),
-        ],
-      ),
+          ],
+        ),
+        SettingsCard(
+          children: [
+            for (final d in devices)
+              ListTile(
+                key: ValueKey('group-device-${d.id}'),
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(_icon(d.platform)),
+                title: Text(
+                  d.id == g.ownId
+                      ? '${d.name} (${s.t('this_device')})'
+                      : d.name,
+                ),
+                subtitle: Consumer(
+                  builder: (context, ref, _) {
+                    final statuses =
+                        ref.watch(siblingStatusProvider).value ?? const [];
+                    SiblingStatus? st;
+                    for (final x in statuses) {
+                      if (x.id == d.id) {
+                        st = x;
+                        break;
+                      }
+                    }
+                    return Text(
+                      [
+                        d.platform,
+                        shortHash(d.id),
+                        if (rt != null && rt.isAnnouncer && d.id == g.ownId)
+                          s.t('announcer_badge'),
+                        if (d.id != g.ownId && st != null) _statusText(s, st),
+                      ].join(' · '),
+                    );
+                  },
+                ),
+                trailing: PopupMenuButton<String>(
+                  key: ValueKey('group-device-menu-${d.id}'),
+                  onSelected: (v) => v == 'rename'
+                      ? _rename(context, ref, d)
+                      : _remove(context, ref, d),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'rename',
+                      child: Text(s.t('device_rename')),
+                    ),
+                    if (d.id != g.ownId)
+                      PopupMenuItem(
+                        value: 'remove',
+                        child: Text(s.t('device_remove')),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        SettingsCard(
+          children: [
+            ListTile(
+              key: const ValueKey('group-add'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.qr_code_2),
+              title: Text(s.t('add_group_device')),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AddGroupDeviceScreen(),
+                ),
+              ),
+            ),
+            ListTile(
+              key: const ValueKey('group-join'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.login),
+              title: Text(s.t('join_group')),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const JoinGroupScreen(),
+                ),
+              ),
+            ),
+            if (g.isGroup)
+              ListTile(
+                key: const ValueKey('group-sync-now'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.sync),
+                title: Text(s.t('group_sync_now')),
+                subtitle: Text(s.t('group_sync_now_hint')),
+                onTap: () async {
+                  await node.catchUp(force: true);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.t('group_sync_now_started'))),
+                    );
+                  }
+                },
+              ),
+          ],
+        ),
+      ],
     );
   }
 

@@ -201,6 +201,15 @@ ThemeData buildKestrelTheme(
       selectedTileColor: c.accentSoft,
     ),
     iconTheme: IconThemeData(color: c.text),
+    // section headings inside settings cards and pages
+    textTheme: TextTheme(
+      titleSmall: TextStyle(
+        color: c.muted,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.2,
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.field,
