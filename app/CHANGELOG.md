@@ -3,16 +3,32 @@
 ## [0.18.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.1...app-v0.18.0) (2026-12-03)
 
 
+The first big step of the redesign: seven colour themes, a new navigation, and settings
+and chats rebuilt to match the design mockups. Sync between your devices now pulls
+history in both directions.
+
 ### Features
 
-* **app:** chats in the new style ([#94](https://github.com/ostapyrih/Kestrel/issues/94)) ([4cfee20](https://github.com/ostapyrih/Kestrel/commit/4cfee20a2d11574ab01a3e2b76cbba4cf62ae515))
-* **app:** redesign foundation: seven themes and the Appearance page ([#89](https://github.com/ostapyrih/Kestrel/issues/89)) ([d96392d](https://github.com/ostapyrih/Kestrel/commit/d96392dfba5bbf98fa6341f8fd9c3fbb26bb3004))
-* **app:** settings in the new style ([#92](https://github.com/ostapyrih/Kestrel/issues/92)) ([34ea0de](https://github.com/ostapyrih/Kestrel/commit/34ea0def1f9d0724b7db84e741cd54861ed5538f))
+* **app:** seven themes (Kestrel, light, dusk, moss, graphite, ocean, paper) with an Appearance page: follow the system, less glass, compact rows ([#89](https://github.com/ostapyrih/Kestrel/issues/89))
+* **app:** new navigation: bottom tabs on phones (Chats, Nodes, Browser, LoRa, Settings) and a section rail on desktop with Ctrl+1…5 ([#89](https://github.com/ostapyrih/Kestrel/issues/89))
+* **app:** settings and all inner settings pages in the new style: cards, rows, switches and labelled fields ([#92](https://github.com/ostapyrih/Kestrel/issues/92))
+* **app:** chats in the new style ([#94](https://github.com/ostapyrih/Kestrel/issues/94)):
+  * chat list with search, Усі / Люди / Кімнати filter and server / LoRa / devices chips; desktop list pane with Ctrl+N and Ctrl+K
+  * messages show the time and delivery state as text, and the route only when it is LoRa, a propagation node or the bridge
+  * message sheet with copy text / hash, delivery facts and the delivery log; right-click menu on desktop
+  * contact sheet (phone) and contact pane (desktop): address, copy, QR, rename, mute, delete. Mute and delete moved here from the old chat menu
+  * new chat screen with paste, QR scan and peers heard nearby
+  * planned features are shown as "Скоро" stubs: calls, voice, photos, files, location, paper messages, reactions, reply, forward
 
 
 ### Bug Fixes
 
-* **core:** pull device history both ways ([#93](https://github.com/ostapyrih/Kestrel/issues/93)) ([3fcc711](https://github.com/ostapyrih/Kestrel/commit/3fcc7111c66c59e6bca379e2cf95a1de7ec24bb9))
+* **sync:** history is pulled from every sibling device, not only from the one that pushed first, so chats started on a phone also appear on the desktop ([#93](https://github.com/ostapyrih/Kestrel/issues/93))
+
+
+### Compatibility
+
+* Bridge: unchanged; `protocol_version` unchanged. Works with the current bridge release.
 
 ## [0.17.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.0...app-v0.17.1) (2026-12-03)
 
