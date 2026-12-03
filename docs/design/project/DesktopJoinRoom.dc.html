@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, приєднатись до кімнати</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="#загальна" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<main style="flex: 1"></main>
+<a class="scrim" href="DesktopRoom.dc.html" aria-label="Закрити"></a>
+<section class="dialog" role="dialog" aria-labelledby="jr" style="left: 50%; right: auto; width: 560px; transform: translate(-50%, -50%)">
+  <h2 id="jr" class="h2">Кімната RRC</h2>
+  <p class="hint">Кімната живе на хабі. Хаб можна знайти у Вузлах або за посиланням на сторінці NomadNet.</p>
+  <div class="field"><label for="hb">Хаб</label><div class="card list" style="background: var(--surface-2)">
+    <button class="row"><span class="check on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="row-main"><span class="row-title">Київ RRC</span><span class="row-sub">2 стрибки · 4 кімнати</span></span></button>
+    <button class="row"><span class="check"></span><span class="row-main"><span class="row-title">Хаб майстерні</span><span class="row-sub">3 стрибки · 2 кімнати</span></span></button>
+  </div><input id="hb" class="input mono" placeholder="Або адреса хаба: 32 символи hex" style="font-size: 13px"></div>
+  <div class="field"><label for="rm">Кімната</label><input id="rm" class="input" value="#антени"></div>
+  <div style="display: flex; gap: 8px; flex-wrap: wrap"><span class="chip">#загальна · 12</span><span class="chip chip-accent">#антени · 5</span><span class="chip">#погода · 8</span><span class="chip">#обмін · 4</span></div>
+  <div style="display: flex; align-items: center; gap: 8px"><span class="chip chip-soon">Скоро</span><span class="muted" style="font-size: 13px">Напряму, без мосту MeshChatX</span></div>
+  <div style="display: flex; gap: 8px; justify-content: flex-end"><a class="btn" href="DesktopRoom.dc.html" style="text-decoration: none">Скасувати</a><a class="btn btn-primary" href="DesktopRoom.dc.html" style="text-decoration: none">Приєднатись</a></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

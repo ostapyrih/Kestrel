@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, голосове</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<div style="flex: none; position: relative">
+  <dc-import name="DesktopChatPane" w="{{ 1016 }}" theme="{{theme}}" hint-size="1016px,900px"></dc-import>
+  <div class="glass stub" style="position: absolute; left: 20px; right: 20px; bottom: 18px; border-radius: 16px; padding: 8px 8px 8px 16px; display: flex; align-items: center; gap: 12px; background: var(--surface)">
+    <span style="width: 10px; height: 10px; border-radius: 5px; background: var(--danger)"></span>
+    <span class="mono" style="font-size: 14px">0:07</span>
+    <svg width="360" height="24" viewBox="0 0 360 24" aria-hidden="true" style="flex: 1; color: var(--accent)"><g fill="currentColor"><rect x="0" y="9" width="3" height="6" rx="1.5"></rect><rect x="8" y="5" width="3" height="14" rx="1.5"></rect><rect x="16" y="2" width="3" height="20" rx="1.5"></rect><rect x="24" y="7" width="3" height="10" rx="1.5"></rect><rect x="32" y="4" width="3" height="16" rx="1.5"></rect><rect x="40" y="9" width="3" height="6" rx="1.5"></rect><rect x="48" y="6" width="3" height="12" rx="1.5"></rect><rect x="56" y="3" width="3" height="18" rx="1.5"></rect><rect x="64" y="8" width="3" height="8" rx="1.5"></rect><rect x="72" y="5" width="3" height="14" rx="1.5"></rect><rect x="80" y="10" width="3" height="4" rx="1.5"></rect></g></svg>
+    <span class="chip chip-soon">Скоро</span>
+    <span class="muted" style="font-size: 12px">LoRa: Codec2, ~1 КБ за 10 с</span>
+    <button class="btn">Скасувати</button>
+    <button class="btn btn-primary">Надіслати</button>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

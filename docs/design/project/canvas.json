@@ -32,7 +32,7 @@
   },
   {
    "id": "bridge",
-   "name": "Міст"
+   "name": "Кімнати RRC і міст"
   },
   {
    "id": "desktop",
@@ -456,17 +456,17 @@
    "is_interactive": true
   },
   "DesktopRoom.dc.html": {
-   "x": 3040,
-   "y": 1020,
+   "x": 0,
+   "y": 2040,
    "w": 1440,
    "h": 900,
-   "title": "Комп: кімната через міст",
+   "title": "Комп: кімната RRC",
    "page": "desktop",
    "is_interactive": true
   },
   "DesktopNodes.dc.html": {
    "x": 0,
-   "y": 2040,
+   "y": 3060,
    "w": 1440,
    "h": 900,
    "title": "Комп: вузли і карта",
@@ -475,7 +475,7 @@
   },
   "DesktopBrowser.dc.html": {
    "x": 1520,
-   "y": 2040,
+   "y": 3060,
    "w": 1440,
    "h": 900,
    "title": "Комп: браузер",
@@ -483,8 +483,8 @@
    "is_interactive": true
   },
   "DesktopLora.dc.html": {
-   "x": 3040,
-   "y": 2040,
+   "x": 4560,
+   "y": 3060,
    "w": 1440,
    "h": 900,
    "title": "Комп: LoRa",
@@ -492,8 +492,8 @@
    "is_interactive": true
   },
   "DesktopLoraConnect.dc.html": {
-   "x": 4560,
-   "y": 2040,
+   "x": 6080,
+   "y": 3060,
    "w": 1440,
    "h": 900,
    "title": "Комп: підключити плату",
@@ -502,7 +502,7 @@
   },
   "DesktopProfile.dc.html": {
    "x": 0,
-   "y": 3060,
+   "y": 4080,
    "w": 1440,
    "h": 900,
    "title": "Комп: профіль",
@@ -511,7 +511,7 @@
   },
   "DesktopDevices.dc.html": {
    "x": 1520,
-   "y": 3060,
+   "y": 4080,
    "w": 1440,
    "h": 900,
    "title": "Комп: мої пристрої",
@@ -520,7 +520,7 @@
   },
   "DesktopNetwork.dc.html": {
    "x": 3040,
-   "y": 3060,
+   "y": 4080,
    "w": 1440,
    "h": 900,
    "title": "Комп: мережа",
@@ -529,7 +529,7 @@
   },
   "DesktopNotifications.dc.html": {
    "x": 4560,
-   "y": 3060,
+   "y": 4080,
    "w": 1440,
    "h": 900,
    "title": "Комп: сповіщення",
@@ -538,7 +538,7 @@
   },
   "DesktopSettings.dc.html": {
    "x": 0,
-   "y": 4080,
+   "y": 5100,
    "w": 1440,
    "h": 900,
    "title": "Комп: вигляд",
@@ -547,7 +547,7 @@
   },
   "DesktopBridge.dc.html": {
    "x": 1520,
-   "y": 4080,
+   "y": 5100,
    "w": 1440,
    "h": 900,
    "title": "Комп: міст",
@@ -556,7 +556,7 @@
   },
   "DesktopAbout.dc.html": {
    "x": 3040,
-   "y": 4080,
+   "y": 5100,
    "w": 1440,
    "h": 900,
    "title": "Комп: про застосунок й оновлення",
@@ -602,6 +602,52 @@
    "h": 900,
    "title": "Сім тем поруч",
    "page": "palette"
+  },
+  "DesktopAttach.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: меню «+»",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopVoice.dc.html": {
+   "x": 4560,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: запис голосового (скоро)",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopJoinRoom.dc.html": {
+   "x": 1520,
+   "y": 2040,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: приєднатись до кімнати RRC",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopBrowserHistory.dc.html": {
+   "x": 3040,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: історія браузера",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "RoomJoin.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Приєднатись до кімнати RRC",
+   "page": "bridge",
+   "is_interactive": true,
+   "radius": 44
   }
  },
  "order": [
@@ -660,6 +706,11 @@
   "DesktopSettings.dc.html",
   "DesktopBridge.dc.html",
   "DesktopAbout.dc.html",
+  "DesktopAttach.dc.html",
+  "DesktopVoice.dc.html",
+  "DesktopJoinRoom.dc.html",
+  "DesktopBrowserHistory.dc.html",
+  "RoomJoin.dc.html",
   "DesktopRail.dc.html",
   "DesktopChatList.dc.html",
   "DesktopChatPane.dc.html",
@@ -712,9 +763,9 @@
   "bridgeT": {
    "x": 0,
    "y": -300,
-   "text": "Міст MeshChatX (необовʼязковий)",
+   "text": "Кімнати RRC і міст MeshChatX",
    "kind": "title1",
-   "maxW": 1800,
+   "maxW": 2270,
    "page": "bridge"
   },
   "desktopT": {
@@ -722,7 +773,7 @@
    "y": -300,
    "text": "Комп: бічна панель розділів (Ctrl+1…5), список і вміст",
    "kind": "title1",
-   "maxW": 5960,
+   "maxW": 7520,
    "page": "desktop"
   },
   "paletteT": {

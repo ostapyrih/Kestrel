@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: приєднатись до кімнати RRC</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 12px">
+    <p class="hint">RRC — групові кімнати в Reticulum, як IRC. Кімната живе на хабі; хаб можна знайти у Вузлах або за посиланням на сторінці NomadNet.</p>
+    <h2 class="section-title">Хаб</h2>
+    <div class="card list">
+      <sc-for list="{{hubs}}" as="h" hint-placeholder-count="3">
+        <button class="row">
+          <span class="check {{h.cls}}"><sc-if value="{{h.picked}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if></span>
+          <span class="row-main"><span class="row-title">{{h.name}}</span><span class="row-sub">{{h.sub}}</span></span>
+        </button>
+      </sc-for>
+    </div>
+    <div class="field"><label for="hub">Або адреса хаба</label><input id="hub" class="input mono" placeholder="32 символи hex" style="font-size: 13px"></div>
+    <div class="field"><label for="room">Кімната</label><input id="room" class="input" value="#антени"></div>
+    <h2 class="section-title">Кімнати на «Київ RRC»</h2>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <span class="chip">#загальна · 12</span><span class="chip chip-accent">#антени · 5</span><span class="chip">#погода · 8</span><span class="chip">#обмін · 4</span>
+    </div>
+    <div class="card list">
+      <div class="row">
+        <span class="row-main"><span class="row-title">Напряму, без мосту</span><span class="row-sub">Зараз кімнати працюють лише через міст MeshChatX</span></span>
+        <span class="chip chip-soon">Скоро</span>
+      </div>
+    </div>
+    <a class="btn btn-primary btn-block" href="Room.dc.html" style="text-decoration: none">Приєднатись</a>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Rooms.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Кімната RRC</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const hubs = [
+      { name: 'Київ RRC', sub: '2 стрибки · 4 кімнати', picked: true },
+      { name: 'Хаб майстерні', sub: '3 стрибки · 2 кімнати' },
+      { name: 'Без назви', sub: '9e21…40ab · давно не чути' }
+    ];
+    return { theme: this.props.theme ?? 'kestrel', hubs: hubs.map((h) => ({ ...h, picked: !!h.picked, cls: h.picked ? 'on' : '' })) };
+  }
+}
+</script>
+</body>
+</html>

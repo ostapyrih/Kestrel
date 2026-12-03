@@ -29,6 +29,13 @@
             <div style="padding: 8px 12px; display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: 600">Моє місце</span><span class="muted" style="font-size: 12px">±12 м · ділюсь ще 14 хв</span></div>
           </a>
         </sc-if>
+        <sc-if value="{{m.isVoice}}" hint-placeholder-val="{{ false }}">
+          <div class="bubble in stub" style="display: flex; align-items: center; gap: 10px; min-width: 240px">
+            <button class="fab" aria-label="Слухати" style="width: 32px; height: 32px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></button>
+            <svg width="140" height="24" viewBox="0 0 140 24" aria-hidden="true" style="color: var(--muted)"><g fill="currentColor"><rect x="0" y="9" width="3" height="6" rx="1.5"></rect><rect x="7" y="5" width="3" height="14" rx="1.5"></rect><rect x="14" y="2" width="3" height="20" rx="1.5"></rect><rect x="21" y="7" width="3" height="10" rx="1.5"></rect><rect x="28" y="4" width="3" height="16" rx="1.5"></rect><rect x="35" y="9" width="3" height="6" rx="1.5"></rect><rect x="42" y="6" width="3" height="12" rx="1.5"></rect><rect x="49" y="3" width="3" height="18" rx="1.5"></rect><rect x="56" y="8" width="3" height="8" rx="1.5"></rect><rect x="63" y="5" width="3" height="14" rx="1.5"></rect><rect x="70" y="9" width="3" height="6" rx="1.5"></rect><rect x="77" y="6" width="3" height="12" rx="1.5"></rect><rect x="84" y="10" width="3" height="4" rx="1.5"></rect><rect x="91" y="7" width="3" height="10" rx="1.5"></rect><rect x="98" y="9" width="3" height="6" rx="1.5"></rect></g></svg>
+            <span class="muted" style="font-size: 12px">0:07</span><span class="chip chip-soon" style="padding: 0 6px; font-size: 10px">Скоро</span>
+          </div>
+        </sc-if>
         <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}"><div class="reactions"><sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}">{{r.e}} {{r.n}}</span></sc-for></div></sc-if>
         <span class="meta"><sc-if value="{{m.lora}}" hint-placeholder-val="{{ false }}"><span class="tag-lora" style="font-size: 10px">LoRa</span></sc-if>{{m.meta}}</span>
       </div>
@@ -36,9 +43,9 @@
   </div>
   <div style="padding: 0 20px 18px 20px">
     <div class="glass" style="display: flex; align-items: center; gap: 6px; border-radius: 16px; padding: 6px 6px 6px 8px; box-shadow: none">
-      <a class="icon-btn" href="DesktopLocation.dc.html" aria-label="Додати: місце, файл" style="width: 36px; height: 36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+      <a class="icon-btn" href="DesktopAttach.dc.html" aria-label="Додати: місце, голосове, файл" style="width: 36px; height: 36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
       <input class="input" placeholder="Повідомлення · Enter надіслати, Shift+Enter новий рядок" aria-label="Повідомлення" style="background: none; border: 0; padding: 8px 0; font-size: 14.5px">
-      <button class="icon-btn stub" aria-label="Голосове (скоро)" style="width: 36px; height: 36px; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
+      <a class="icon-btn stub" href="DesktopVoice.dc.html" aria-label="Голосове (скоро)" style="width: 36px; height: 36px; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></a>
       <button class="btn btn-primary">Надіслати</button>
     </div>
   </div>
@@ -48,10 +55,10 @@
 class Component extends DCLogic {
   renderVals() {
     const msgs = [
-      { out: false, text: 'Привіт! Ти вже на місці?', meta: '14:20' },
-      { out: true, text: 'Ще 10 хвилин. Сервер тут ловить погано, якщо що пишу через LoRa', meta: '14:22 · доставлено', reactions: [{ e: '👍', n: 1 }] },
+            { out: true, text: 'Ще 10 хвилин. Сервер тут ловить погано, якщо що пишу через LoRa', meta: '14:22 · доставлено', reactions: [{ e: '👍', n: 1 }] },
       { out: true, kind: 'location', meta: '14:23 · доставлено', lora: true },
       { out: false, text: 'Бачу тебе на карті, я біля мосту', meta: '14:24', lora: true, reactions: [{ e: '❤️', n: 1, mine: true }] },
+      { out: false, kind: 'voice', meta: '14:30', lora: true },
       { out: false, text: 'Добре, до зустрічі', meta: '14:32' }
     ];
     return {
@@ -59,7 +66,7 @@ class Component extends DCLogic {
       w: this.props.w ?? 1016,
       msgs: msgs.map((m) => ({
         ...m,
-        isText: !m.kind, isLocation: m.kind === 'location', lora: !!m.lora,
+        isText: !m.kind, isLocation: m.kind === 'location', isVoice: m.kind === 'voice', lora: !!m.lora,
         side: m.out ? 'out' : 'in', align: m.out ? 'flex-end' : 'flex-start',
         hasReactions: !!m.reactions, reactions: (m.reactions || []).map((r) => ({ ...r, cls: r.mine ? 'mine' : '' }))
       }))
