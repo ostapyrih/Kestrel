@@ -506,8 +506,9 @@ class NodeService {
         r.setDefaultNode(fromHex(kDefaultPropagationNode));
         r.setPinnedNode(null);
     }
-    r.fallbackToPropagation =
-        (await repo.getSetting(SettingKeys.propagationFallback)) != '0';
+    // a message the recipient cannot take now always waits on the node:
+    // that is what the node is for, not an option
+    r.fallbackToPropagation = true;
     final iv = await _intervalSetting();
     r.setSyncInterval(iv == 0 ? null : Duration(minutes: iv));
   }
@@ -590,13 +591,6 @@ class NodeService {
     _runtime?.deviceRouter
       ?..setPinnedNode(null)
       ..setDefaultNode(fromHex(kDefaultPropagationNode));
-  }
-
-  Future<void> setPropagationFallback(bool on) async {
-    await repo.setSetting(SettingKeys.propagationFallback, on ? '1' : '0');
-    await ready;
-    router.fallbackToPropagation = on;
-    router.setPinnedNode(router.pinnedNode); // notifies listeners
   }
 
   /// Sets the periodic sync interval; 0 turns it off.

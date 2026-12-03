@@ -114,7 +114,7 @@ class NotificationCoordinator {
     }
     for (final c in _shown.keys.toList()) {
       final k = muteKeyOfChat[c];
-      if (k != null && p.mutedChats.contains(k)) await _clear(c);
+      if (k != null && p.isMutedKey(k)) await _clear(c);
     }
   }
 

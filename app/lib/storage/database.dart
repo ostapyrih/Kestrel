@@ -397,7 +397,6 @@ abstract final class SettingKeys {
   // or absent/empty (= the default node);
   // the interval is in minutes (0 = off).
   static const propagationNode = 'propagation_node';
-  static const propagationFallback = 'propagation_fallback';
   static const propagationInterval = 'propagation_interval';
   static const propagationLastSync = 'propagation_last_sync';
 

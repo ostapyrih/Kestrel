@@ -41,6 +41,7 @@ class NotificationPrefs {
     this.showContent = true,
     this.sound = true,
     this.mutedChats = const {},
+    this.mutedUntil = const {},
   });
 
   final bool enabled;
@@ -49,11 +50,28 @@ class NotificationPrefs {
   final bool showContent;
   final bool sound;
 
-  /// [muteKey]s of the muted chats.
+  /// [muteKey]s of the muted chats (expired mutes included).
   final Set<String> mutedChats;
 
-  bool isMuted(String identity, String? peerHash) =>
-      mutedChats.contains(muteKey(identity, peerHash));
+  /// When a timed mute ends (ms since epoch); absent = muted until unmuted.
+  final Map<String, int> mutedUntil;
+
+  /// The chat with this [muteKey] is muted [now].
+  bool isMutedKey(String key, {DateTime? now}) {
+    if (!mutedChats.contains(key)) return false;
+    final until = mutedUntil[key];
+    return until == null ||
+        until > (now ?? DateTime.now()).millisecondsSinceEpoch;
+  }
+
+  bool isMuted(String identity, String? peerHash, {DateTime? now}) =>
+      isMutedKey(muteKey(identity, peerHash), now: now);
+
+  /// When the mute of [key] ends; null = until unmuted (or not muted).
+  DateTime? muteEnds(String key) {
+    final until = mutedUntil[key];
+    return until == null ? null : DateTime.fromMillisecondsSinceEpoch(until);
+  }
 }
 
 /// Mutes follow the conversation, not the local row id (which does not

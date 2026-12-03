@@ -226,5 +226,17 @@ void main() {
       'B:aa',
       'A:bb',
     });
+    const stored = 'B:aa\t2000\nA:bb';
+    expect(NotificationPrefsStore.parseMuted(stored), {'B:aa', 'A:bb'});
+    expect(NotificationPrefsStore.parseMuteUntil(stored), {'B:aa': 2000});
+    final p = NotificationPrefs(
+      mutedChats: NotificationPrefsStore.parseMuted(stored),
+      mutedUntil: NotificationPrefsStore.parseMuteUntil(stored),
+    );
+    final at = DateTime.fromMillisecondsSinceEpoch(1000);
+    final later = DateTime.fromMillisecondsSinceEpoch(3000);
+    expect(p.isMuted('B', 'aa', now: at), isTrue);
+    expect(p.isMuted('B', 'aa', now: later), isFalse);
+    expect(p.isMuted('A', 'bb', now: later), isTrue);
   });
 }

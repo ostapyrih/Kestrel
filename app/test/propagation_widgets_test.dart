@@ -312,7 +312,7 @@ void main() {
       expect(node.resetCalls, 1);
     });
 
-    testWidgets('interval and fallback toggle are applied', (tester) async {
+    testWidgets('the check interval is applied', (tester) async {
       final node = FakeNode();
       await show(tester, const NetworkSettingsScreen(), node: node);
       await reveal(tester, 'mail-interval');
@@ -321,11 +321,6 @@ void main() {
       await tester.tap(find.text('кожні 30 хв').last);
       await tester.pumpAndSettle();
       expect(node.intervalCalls, [30]);
-
-      await reveal(tester, 'mail-fallback-switch');
-      await tester.tap(find.byKey(const ValueKey('mail-fallback-switch')));
-      await tester.pump();
-      expect(node.fallbackCalls, [false]);
     });
 
     testWidgets('Check mail now syncs; disabled and shows progress meanwhile', (

@@ -40,6 +40,14 @@ const _uk = <String, String>{
   'n_battery_off': 'Вимкнена для Kestrel',
   'n_muted_section': 'Вимкнені чати',
   'n_unmute': 'Увімкнути',
+  'n_mute_for': 'Вимкнути сповіщення',
+  'n_mute_hour': 'На годину',
+  'n_mute_morning': 'До ранку',
+  'n_mute_forever': 'Доки не ввімкну',
+  'n_muted_forever': 'завжди',
+  'n_muted_morning': 'до ранку',
+  'n_muted_until': 'до {t}',
+  'n_tray_badge': 'Лічильник на значку в треї',
 };
 
 const _en = <String, String>{
@@ -80,6 +88,14 @@ const _en = <String, String>{
   'n_battery_off': 'Off for Kestrel',
   'n_muted_section': 'Muted chats',
   'n_unmute': 'Unmute',
+  'n_mute_for': 'Mute notifications',
+  'n_mute_hour': 'For an hour',
+  'n_mute_morning': 'Until morning',
+  'n_mute_forever': 'Until I unmute',
+  'n_muted_forever': 'always',
+  'n_muted_morning': 'until morning',
+  'n_muted_until': 'until {t}',
+  'n_tray_badge': 'Unread count on the tray icon',
 };
 
 String notifText(

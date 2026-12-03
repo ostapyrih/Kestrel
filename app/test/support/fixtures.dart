@@ -99,7 +99,6 @@ class FakeNode extends Fake implements NodeService {
   );
   final pinnedCalls = <String?>[];
   int resetCalls = 0;
-  final fallbackCalls = <bool>[];
   final intervalCalls = <int>[];
   int syncCalls = 0;
   final viewChanges = StreamController<PropagationView>.broadcast();
@@ -125,9 +124,6 @@ class FakeNode extends Fake implements NodeService {
 
   @override
   Future<void> resetPropagationNode() async => resetCalls++;
-
-  @override
-  Future<void> setPropagationFallback(bool on) async => fallbackCalls.add(on);
 
   @override
   Future<void> setPropagationInterval(int minutes) async =>

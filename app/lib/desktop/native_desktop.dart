@@ -3,10 +3,13 @@
 // ignore_for_file: deprecated_member_use
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:nativeapi/nativeapi.dart' show Application;
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:nativeapi/nativeapi.dart' show Application, Image;
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/legacy.dart' as wm;
 
@@ -71,6 +74,7 @@ class NativeTrayHost implements TrayHost {
       return false;
     }
     icon.icon = image;
+    _plain = image;
     // macOS: a black silhouette the menu bar tints for light/dark
     if (Platform.isMacOS) icon.isIconTemplate = true;
     icon.setTooltip(labels.tooltip(0));
@@ -121,13 +125,72 @@ class NativeTrayHost implements TrayHost {
 
   @override
   Future<void> setBadge(int unread) async {
-    // dock badge on macOS only; elsewhere the tooltip carries the count
-    if (!Platform.isMacOS) return;
     try {
-      Application.instance.setBadgeLabel(unread > 0 ? '$unread' : '');
+      if (Platform.isMacOS) {
+        Application.instance.setBadgeLabel(unread > 0 ? '$unread' : '');
+        return;
+      }
+      final icon = _icon;
+      if (icon == null || unread == _shownBadge) return;
+      _shownBadge = unread;
+      if (unread <= 0) {
+        icon.icon = _plain;
+        return;
+      }
+      final png = await _badgedIcon(unread);
+      final image = Image.fromBase64(base64Encode(png));
+      // a platform that cannot load it keeps the plain icon (and the tooltip)
+      if (image != null) {
+        icon.icon = image;
+        _badged = image; // the icon must outlive the call
+      }
     } catch (e) {
       debugPrint('badge: $e');
     }
+  }
+
+  Image? _plain;
+  // ignore: unused_field, the native icon must outlive the call
+  Image? _badged;
+  int _shownBadge = 0;
+
+  /// The tray icon with [unread] in an accent circle in the lower right.
+  static Future<Uint8List> _badgedIcon(int unread) async {
+    final data = await rootBundle.load('assets/tray/tray.png');
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final base = (await codec.getNextFrame()).image;
+    const size = 64.0;
+    final rec = ui.PictureRecorder();
+    final canvas = ui.Canvas(rec);
+    canvas.drawImageRect(
+      base,
+      ui.Rect.fromLTWH(0, 0, base.width.toDouble(), base.height.toDouble()),
+      const ui.Rect.fromLTWH(0, 0, size, size),
+      ui.Paint()..filterQuality = ui.FilterQuality.high,
+    );
+    final label = unread > 99 ? '99+' : '$unread';
+    const r = 17.0;
+    const center = ui.Offset(size - r, size - r);
+    canvas.drawCircle(
+      center,
+      r,
+      ui.Paint()..color = const ui.Color(0xFFE2603A),
+    );
+    final pb =
+        ui.ParagraphBuilder(
+            ui.ParagraphStyle(
+              textAlign: ui.TextAlign.center,
+              fontSize: label.length > 2 ? 15 : (label.length > 1 ? 19 : 24),
+              fontWeight: ui.FontWeight.w800,
+            ),
+          )
+          ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFFFFFFF)))
+          ..addText(label);
+    final p = pb.build()..layout(const ui.ParagraphConstraints(width: r * 2));
+    canvas.drawParagraph(p, ui.Offset(center.dx - r, center.dy - p.height / 2));
+    final img = await rec.endRecording().toImage(size.toInt(), size.toInt());
+    final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+    return bytes!.buffer.asUint8List();
   }
 
   @override
