@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.19.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.18.0...app-v0.19.0) (2026-12-03)
+
+
+Busy networks no longer slow the app down: "+ new chat" opens instantly and the app stays
+light in the tray. History sync between your devices now runs quietly in the background.
+The chat screens are built from one shared component library that matches the mockups.
+
+### Features
+
+* **app:** shared component library for the mockups and the app ([#97](https://github.com/ostapyrih/Kestrel/issues/97)):
+  * a tap on a message opens the message menu (reactions bar and actions); delivery details are one of its items
+  * on desktop "+" in the composer opens the attach menu above it
+  * top bars, chat header, composer, attach tiles and the contact address field look the same on every screen
+
+### Bug Fixes
+
+* **app:** "+ new chat" froze the app on a network with thousands of announced peers; "heard nearby" now lists the 30 most recent ([#98](https://github.com/ostapyrih/Kestrel/issues/98))
+* **app:** memory and CPU no longer grow with announces: peers are written in batches and no longer wake every screen ([#98](https://github.com/ostapyrih/Kestrel/issues/98))
+* **app:** history sync shows no banners in the chat list, only a thin bar while history arrives; it resumes by itself when another device comes online ([#99](https://github.com/ostapyrih/Kestrel/issues/99))
+* **app:** reaction row spacing as in the mockup ([#95](https://github.com/ostapyrih/Kestrel/issues/95))
+
+### Compatibility
+
+* Bridge: unchanged; `protocol_version` unchanged. Works with the current bridge release.
+
 ## [0.18.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.1...app-v0.18.0) (2026-12-03)
 
 
