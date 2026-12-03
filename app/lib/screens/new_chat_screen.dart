@@ -16,8 +16,15 @@ import 'chats_screen.dart' show formatChatTime, shortAddress;
 
 /// Start a chat by pasting an LXMF address (or picking an announced peer).
 class NewChatScreen extends ConsumerStatefulWidget {
-  const NewChatScreen({super.key, this.returnTarget = false});
+  const NewChatScreen({
+    super.key,
+    this.returnTarget = false,
+    this.dialog = false,
+  });
   final bool returnTarget;
+
+  /// Desktop (`DesktopNewChat.dc.html`): a [KDialog] over the chat list.
+  final bool dialog;
 
   @override
   ConsumerState<NewChatScreen> createState() => _NewChatScreenState();
@@ -130,20 +137,138 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     String peerName(PeerRow p) => p.displayName?.isNotEmpty == true
         ? p.displayName!
         : shortAddress(p.hash);
-    final children = <Widget>[
-      KField(
-        label: s.t('address'),
-        child: TextField(
-          key: const ValueKey('address-field'),
-          controller: _address,
-          style: monoStyle(context).copyWith(fontSize: 15),
-          decoration: InputDecoration(
-            hintText: s.t('address_hint'),
-            errorText: _error,
-          ),
-          onChanged: (_) => setState(() => _error = null),
+    Widget peerTile(PeerRow p) => InkWell(
+      key: ValueKey('peer-${p.hash}'),
+      onTap: () => setState(() {
+        _address.text = p.hash;
+        _name.text = p.displayName ?? '';
+        _error = null;
+      }),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            KestrelAvatar(name: peerName(p), size: 38),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    peerName(p),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    shortAddress(p.hash),
+                    style: monoStyle(context)
+                        .copyWith(fontSize: 12, color: c.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              p.hops == null
+                  ? formatChatTime(s, p.lastSeen)
+                  : s.t('hops_n', {'n': '${p.hops}'}),
+              style: TextStyle(color: c.muted, fontSize: 12.5),
+            ),
+          ],
         ),
       ),
+    );
+    final identityField = !bridgeMode
+        ? null
+        : KField(
+            label: s.t('new_chat_as'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                KestrelSegmented<String>(
+                  key: const ValueKey('new-chat-identity'),
+                  keyPrefix: 'new-chat-identity',
+                  values: const ['A', 'B'],
+                  labels: [
+                    s.account('A'),
+                    s.account('B', device: ref.watch(ownDeviceNameProvider)),
+                  ],
+                  selected: identity,
+                  onChanged: (v) => setState(() => _identity = v),
+                ),
+                if (upstreamDown)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      s.t('new_chat_a_queued'),
+                      key: const ValueKey('new-chat-a-queued'),
+                      style: TextStyle(color: c.muted, fontSize: 13),
+                    ),
+                  ),
+              ],
+            ),
+          );
+    final addressField = KField(
+      label: s.t('address'),
+      child: TextField(
+        key: const ValueKey('address-field'),
+        controller: _address,
+        autofocus: widget.dialog,
+        style: monoStyle(context).copyWith(fontSize: widget.dialog ? 14 : 15),
+        decoration: InputDecoration(
+          hintText: s.t('address_hint'),
+          errorText: _error,
+        ),
+        onChanged: (_) => setState(() => _error = null),
+        onSubmitted: (_) => _open(),
+      ),
+    );
+    final nameField = KField(
+      label: s.t('name_optional'),
+      child: TextField(
+        key: const ValueKey('name-field'),
+        controller: _name,
+        style: const TextStyle(fontSize: 15),
+        decoration: InputDecoration(hintText: s.t('name_hint')),
+        onSubmitted: (_) => _open(),
+      ),
+    );
+    if (widget.dialog) {
+      return KDialog(
+        key: const ValueKey('new-chat-dialog'),
+        title: s.t('new_chat'),
+        actions: [
+          OutlinedButton(
+            key: const ValueKey('new-chat-cancel'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.t('cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey('open-chat'),
+            onPressed: _open,
+            child: Text(s.t('open_chat')),
+          ),
+        ],
+        children: [
+          addressField,
+          nameField,
+          ?identityField,
+          if (peers.isNotEmpty) ...[
+            SectionTitle(s.t('recently_heard')),
+            KCardList(
+              color: c.surface2,
+              children: [for (final p in peers.take(5)) peerTile(p)],
+            ),
+          ],
+        ],
+      );
+    }
+    final children = <Widget>[
+      addressField,
       Row(
         children: [
           Expanded(
@@ -165,44 +290,8 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
           ],
         ],
       ),
-      KField(
-        label: s.t('name_optional'),
-        child: TextField(
-          key: const ValueKey('name-field'),
-          controller: _name,
-          style: const TextStyle(fontSize: 15),
-          decoration: InputDecoration(hintText: s.t('name_hint')),
-        ),
-      ),
-      if (bridgeMode)
-        KField(
-          label: s.t('new_chat_as'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              KestrelSegmented<String>(
-                key: const ValueKey('new-chat-identity'),
-                keyPrefix: 'new-chat-identity',
-                values: const ['A', 'B'],
-                labels: [
-                  s.account('A'),
-                  s.account('B', device: ref.watch(ownDeviceNameProvider)),
-                ],
-                selected: identity,
-                onChanged: (v) => setState(() => _identity = v),
-              ),
-              if (upstreamDown)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    s.t('new_chat_a_queued'),
-                    key: const ValueKey('new-chat-a-queued'),
-                    style: TextStyle(color: c.muted, fontSize: 13),
-                  ),
-                ),
-            ],
-          ),
-        ),
+      nameField,
+      ?identityField,
       FilledButton(
         key: const ValueKey('open-chat'),
         onPressed: _open,
@@ -215,59 +304,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
           style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
         )
       else
-        KCardList(
-          children: [
-            for (final p in peers)
-              InkWell(
-                key: ValueKey('peer-${p.hash}'),
-                onTap: () => setState(() {
-                  _address.text = p.hash;
-                  _name.text = p.displayName ?? '';
-                  _error = null;
-                }),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      KestrelAvatar(name: peerName(p), size: 38),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              peerName(p),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            Text(
-                              shortAddress(p.hash),
-                              style: monoStyle(context)
-                                  .copyWith(fontSize: 12, color: c.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        p.hops == null
-                            ? formatChatTime(s, p.lastSeen)
-                            : s.t('hops_n', {'n': '${p.hops}'}),
-                        style: TextStyle(color: c.muted, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
+        KCardList(children: [for (final p in peers) peerTile(p)]),
     ];
     return Scaffold(
       body: Column(

@@ -215,35 +215,35 @@ DateTime nextMorning(DateTime now) {
   return now.isBefore(today) ? today : today.add(const Duration(days: 1));
 }
 
-/// Asks how long to mute a chat: an hour, until morning, or until unmuted.
-/// Null when dismissed; `until` null = until unmuted.
-Future<({DateTime? until})?> pickMuteDuration(BuildContext context) {
+/// Asks how long to mute a chat: a [MenuCard] next to [anchor] (the mute
+/// switch) with an hour, until morning, or until unmuted. Null when
+/// dismissed; `until` null = until unmuted.
+Future<({DateTime? until})?> pickMuteDuration(BuildContext anchor) async {
   final now = DateTime.now();
-  return showDialog<({DateTime? until})>(
-    context: context,
-    builder: (ctx) => SimpleDialog(
-      key: const ValueKey('mute-duration'),
-      title: Text(nf(ctx, 'n_mute_for')),
-      children: [
-        SimpleDialogOption(
-          key: const ValueKey('mute-hour'),
-          onPressed: () =>
-              Navigator.pop(ctx, (until: now.add(const Duration(hours: 1)))),
-          child: Text(nf(ctx, 'n_mute_hour')),
-        ),
-        SimpleDialogOption(
-          key: const ValueKey('mute-morning'),
-          onPressed: () => Navigator.pop(ctx, (until: nextMorning(now))),
-          child: Text(nf(ctx, 'n_mute_morning')),
-        ),
-        SimpleDialogOption(
-          key: const ValueKey('mute-forever'),
-          onPressed: () => Navigator.pop(ctx, (until: null)),
-          child: Text(nf(ctx, 'n_mute_forever')),
-        ),
-      ],
-    ),
+  ({DateTime? until})? picked;
+  await showMenuCard(
+    anchor,
+    key: const ValueKey('mute-duration'),
+    width: 220,
+    items: [
+      MenuCardItem(
+        nf(anchor, 'n_mute_hour'),
+        key: const ValueKey('mute-hour'),
+        onTap: () => picked = (until: now.add(const Duration(hours: 1))),
+      ),
+      MenuCardItem(
+        nf(anchor, 'n_mute_morning'),
+        key: const ValueKey('mute-morning'),
+        onTap: () => picked = (until: nextMorning(now)),
+      ),
+      MenuCardItem(
+        nf(anchor, 'n_mute_forever'),
+        key: const ValueKey('mute-forever'),
+        onTap: () => picked = (until: null),
+      ),
+    ],
   );
+  return picked;
 }
 
 /// "до ранку", "до 14:30", "до 05.12 14:30" or "завжди".

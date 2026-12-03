@@ -22,96 +22,107 @@ class AppearanceScreen extends ConsumerWidget {
     final desktop = SettingsPage.isDesktopPane(context);
     return Scaffold(
       appBar: desktop ? null : TopBarNav(title: s.t('st_appearance')),
-      body: ListView(
-        padding: EdgeInsets.only(
-          top: desktop ? 28 : 0,
-          bottom: 24,
-          left: desktop ? 24 : 0,
-          right: desktop ? 24 : 0,
-        ),
-        children: [
-          if (desktop)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                s.t('st_appearance'),
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
+      body: Align(
+        alignment: desktop ? Alignment.topCenter : Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: desktop ? 760 : double.infinity,
+          ),
+          child: ListView(
+            padding: EdgeInsets.only(
+              top: desktop ? 28 : 0,
+              bottom: 24,
+              left: desktop ? 24 : 0,
+              right: desktop ? 24 : 0,
+            ),
+            children: [
+              if (desktop)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Text(
+                    s.t('st_appearance'),
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+              SectionTitle(s.t('appearance_theme')),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final cols = (box.maxWidth / 150).floor().clamp(2, 7);
+                    return GridView.count(
+                      crossAxisCount: cols,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.95,
+                      children: [
+                        for (final t in KestrelThemeId.values)
+                          ThemePreview(
+                            key: ValueKey('theme-${t.name}'),
+                            theme: t,
+                            label: s.t('theme_${t.name}'),
+                            selected: t == a.theme,
+                            onTap: () =>
+                                set(SettingKeys.appearanceTheme, t.name),
+                          ),
+                      ],
+                    );
+                  },
                 ),
               ),
-            ),
-          SectionTitle(s.t('appearance_theme')),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: LayoutBuilder(
-              builder: (context, box) {
-                final cols = (box.maxWidth / 150).floor().clamp(2, 7);
-                return GridView.count(
-                  crossAxisCount: cols,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.95,
-                  children: [
-                    for (final t in KestrelThemeId.values)
-                      ThemePreview(
-                        key: ValueKey('theme-${t.name}'),
-                        theme: t,
-                        label: s.t('theme_${t.name}'),
-                        selected: t == a.theme,
-                        onTap: () => set(SettingKeys.appearanceTheme, t.name),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        key: const ValueKey('appearance-system'),
+                        title: Text(s.t('appearance_system')),
+                        subtitle: Text(
+                          s.t('appearance_system_hint', {
+                            'light': s.t('theme_${a.lightPartner.name}'),
+                            'dark': s.t('theme_${a.darkPartner.name}'),
+                          }),
+                        ),
+                        value: a.followSystem,
+                        onChanged: (v) => set(
+                          SettingKeys.appearanceFollowSystem,
+                          v ? '1' : '0',
+                        ),
                       ),
-                  ],
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  SwitchListTile(
-                    key: const ValueKey('appearance-system'),
-                    title: Text(s.t('appearance_system')),
-                    subtitle: Text(
-                      s.t('appearance_system_hint', {
-                        'light': s.t('theme_${a.lightPartner.name}'),
-                        'dark': s.t('theme_${a.darkPartner.name}'),
-                      }),
-                    ),
-                    value: a.followSystem,
-                    onChanged: (v) =>
-                        set(SettingKeys.appearanceFollowSystem, v ? '1' : '0'),
+                      const Divider(),
+                      SwitchListTile(
+                        key: const ValueKey('appearance-less-glass'),
+                        title: Text(s.t('appearance_less_glass')),
+                        subtitle: Text(s.t('appearance_less_glass_hint')),
+                        value: a.lessGlass,
+                        onChanged: (v) =>
+                            set(SettingKeys.appearanceLessGlass, v ? '1' : '0'),
+                      ),
+                      const Divider(),
+                      SwitchListTile(
+                        key: const ValueKey('appearance-compact'),
+                        title: Text(s.t('appearance_compact')),
+                        subtitle: Text(s.t('appearance_compact_hint')),
+                        value: a.compact,
+                        onChanged: (v) =>
+                            set(SettingKeys.appearanceCompact, v ? '1' : '0'),
+                      ),
+                    ],
                   ),
-                  const Divider(),
-                  SwitchListTile(
-                    key: const ValueKey('appearance-less-glass'),
-                    title: Text(s.t('appearance_less_glass')),
-                    subtitle: Text(s.t('appearance_less_glass_hint')),
-                    value: a.lessGlass,
-                    onChanged: (v) =>
-                        set(SettingKeys.appearanceLessGlass, v ? '1' : '0'),
-                  ),
-                  const Divider(),
-                  SwitchListTile(
-                    key: const ValueKey('appearance-compact'),
-                    title: Text(s.t('appearance_compact')),
-                    subtitle: Text(s.t('appearance_compact_hint')),
-                    value: a.compact,
-                    onChanged: (v) =>
-                        set(SettingKeys.appearanceCompact, v ? '1' : '0'),
-                  ),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

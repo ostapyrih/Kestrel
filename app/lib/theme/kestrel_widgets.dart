@@ -418,7 +418,8 @@ class SettingsPage extends StatelessWidget {
           ? null
           : TopBarNav(title: title, actions: actions ?? const []),
       body: Align(
-        alignment: Alignment.topLeft,
+        // desktop: the page sits in the middle of the pane
+        alignment: desktop ? Alignment.topCenter : Alignment.topLeft,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: ListView(
@@ -1178,10 +1179,14 @@ class MenuCardItem {
     this.danger = false,
     this.onTap,
     this.key,
+    this.selected = false,
   });
 
   final String label;
   final KIconData? icon;
+
+  /// The current choice of a picker: a check on the right.
+  final bool selected;
 
   /// Keyboard shortcut shown on the right (desktop), e.g. `Ctrl+C`.
   final String? keys;
@@ -1225,6 +1230,8 @@ class MenuCard extends StatelessWidget {
             ),
             if (i.soon)
               const SoonChip()
+            else if (i.selected)
+              KIcon(KIcons.check, size: 16, color: c.accentText)
             else if (i.keys != null)
               Text(
                 i.keys!,
@@ -1283,6 +1290,172 @@ class MenuCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// `.dialog` of the mockups (`DesktopNewChat.dc.html`): a centred card with
+/// a title, the [children] 14 px apart and the [actions] on the right.
+class KDialog extends StatelessWidget {
+  const KDialog({
+    super.key,
+    required this.title,
+    required this.children,
+    this.actions = const [],
+    this.width = 520,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final List<Widget> actions;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final items = [
+      Text(
+        title,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+      ),
+      ...children,
+      if (actions.isNotEmpty)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            for (final (i, a) in actions.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              a,
+            ],
+          ],
+        ),
+    ];
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: width,
+          maxHeight: MediaQuery.sizeOf(context).height - 48,
+        ),
+        child: Container(
+          margin: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(26),
+            border: Border.all(color: c.line),
+            boxShadow: [
+              BoxShadow(
+                color: c.shadow,
+                blurRadius: 60,
+                offset: const Offset(0, 20),
+              ),
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, w) in items.indexed) ...[
+                    if (i > 0) const SizedBox(height: 14),
+                    w,
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shows a [KDialog] (or any page [builder] returns) over the mockups'
+/// scrim.
+Future<T?> showKDialog<T>(BuildContext context, WidgetBuilder builder) =>
+    showDialog<T>(
+      context: context,
+      barrierColor: KestrelColors.of(context).scrim,
+      builder: builder,
+    );
+
+/// Opens a [MenuCard] next to [anchor] (the widget that was tapped): under
+/// it, right edges aligned, or above it when there is no room below; kept
+/// inside the window. An item's `onTap` runs after the card closes.
+Future<void> showMenuCard(
+  BuildContext anchor, {
+  required List<MenuCardItem> items,
+  double width = 240,
+  Key? key,
+}) {
+  final box = anchor.findRenderObject() as RenderBox?;
+  final rect = box == null
+      ? Rect.zero
+      : box.localToGlobal(Offset.zero) & box.size;
+  return showGeneralDialog<void>(
+    context: anchor,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(anchor).modalBarrierDismissLabel,
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 120),
+    pageBuilder: (ctx, _, _) => CustomSingleChildLayout(
+      delegate: _MenuCardLayout(rect),
+      child: Material(
+        type: MaterialType.transparency,
+        child: MenuCard(
+          key: key,
+          width: width,
+          items: [
+            for (final i in items)
+              MenuCardItem(
+                i.label,
+                key: i.key,
+                icon: i.icon,
+                keys: i.keys,
+                soon: i.soon,
+                danger: i.danger,
+                selected: i.selected,
+                onTap: i.onTap == null
+                    ? null
+                    : () {
+                        Navigator.of(ctx).pop();
+                        i.onTap!();
+                      },
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _MenuCardLayout extends SingleChildLayoutDelegate {
+  _MenuCardLayout(this.anchor);
+  final Rect anchor;
+
+  static const _gap = 6.0;
+  static const _margin = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints c) => BoxConstraints(
+    maxWidth: c.maxWidth - 2 * _margin,
+    maxHeight: c.maxHeight - 2 * _margin,
+  );
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    var x = anchor.right - child.width;
+    x = x.clamp(_margin, size.width - child.width - _margin);
+    var y = anchor.bottom + _gap;
+    if (y + child.height > size.height - _margin) {
+      y = anchor.top - _gap - child.height;
+    }
+    y = y.clamp(_margin, size.height - child.height - _margin);
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(_MenuCardLayout old) => old.anchor != anchor;
 }
 
 /// `AttachTile.dc.html`: one item of the attach grid (phone).
