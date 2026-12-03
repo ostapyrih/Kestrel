@@ -111,9 +111,21 @@ final deliveryLogProvider = StreamProvider.family<List<LogRow>, int>((ref, id) {
   return repo.watch(() => repo.log(id));
 });
 
+/// Peers heard most recently ("heard nearby" in a new chat).
 final peersProvider = StreamProvider<List<PeerRow>>((ref) {
   final repo = ref.watch(repoProvider);
-  return repo.watch(repo.peers);
+  return repo.watch(
+    () => repo.peers(limit: recentPeersLimit),
+    on: DbTopics.onlyPeers,
+  );
+});
+
+const recentPeersLimit = 30;
+
+/// One announced peer (contact sheet and pane).
+final peerProvider = StreamProvider.family<PeerRow?, String>((ref, hash) {
+  final repo = ref.watch(repoProvider);
+  return repo.watch(() => repo.peer(hash), on: DbTopics.onlyPeers);
 });
 
 final settingProvider = StreamProvider.family<String?, String>((ref, key) {
