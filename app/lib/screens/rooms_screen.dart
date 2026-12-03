@@ -8,6 +8,7 @@ import '../bridge/bridge_store.dart';
 import '../l10n/strings.dart';
 import '../providers.dart';
 import 'bridge_widgets.dart';
+import '../theme/kestrel_widgets.dart';
 import 'widgets.dart';
 
 /// RRC rooms of account A (read and write through the bridge).
@@ -36,12 +37,9 @@ class _RoomsScreenState extends ConsumerState<RoomsScreen> {
     final s = Strings.of(context);
     final rooms = ref.watch(rrcRoomsProvider).value ?? const <RrcRoomRow>[];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.t('rooms')),
-        actions: [
-          Center(child: IdentityBadge('A')),
-          const SizedBox(width: 12),
-        ],
+      appBar: TopBarNav(
+        title: s.t('rooms'),
+        actions: [Center(child: IdentityBadge('A'))],
       ),
       body: rooms.isEmpty
           ? Center(child: Text(s.t('rooms_empty')))

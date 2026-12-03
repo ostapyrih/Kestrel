@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/kestrel_widgets.dart';
 import 'lora_model.dart';
 import 'lora_providers.dart';
 import 'lora_service.dart';
@@ -166,7 +167,7 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
     final warn = Theme.of(context).colorScheme.error;
     final s = v.settings;
     return Scaffold(
-      appBar: AppBar(title: Text(lt(context, 'lora_title'))),
+      appBar: TopBarNav(title: lt(context, 'lora_title')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

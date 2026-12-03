@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент AttachTile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: 100%; min-width: 100px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <a class="card {{stubCls}}" href="{{href}}" style="padding: 14px 8px 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: inherit">
+    <span style="width: 44px; height: 44px; border-radius: 22px; background: {{bg}}; color: {{fg}}; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{icon}}"></path></svg>
+    </span>
+    <span style="font-size: 13px; font-weight: 600; text-align: center">{{label}}</span>
+    <sc-if value="{{soon}}" hint-placeholder-val="{{ false }}"><span class="chip chip-soon">Скоро</span></sc-if>
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Місце"},"icon":{"editor":"text","default":"M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5a2.5 2.5 0 1 0 0 5"},"main":{"editor":"boolean","default":true},"soon":{"editor":"boolean","default":false},"href":{"editor":"text","default":"#"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":110,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const main = this.props.main ?? true;
+    const soon = !!this.props.soon;
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      label: this.props.label ?? 'Місце',
+      icon: this.props.icon ?? 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5a2.5 2.5 0 1 0 0 5',
+      href: this.props.href ?? '#',
+      soon,
+      stubCls: soon ? 'stub' : '',
+      bg: main ? 'var(--accent)' : 'var(--surface-2)',
+      fg: main ? 'var(--on-accent)' : 'var(--text)'
+    };
+  }
+}
+</script>
+</body>
+</html>

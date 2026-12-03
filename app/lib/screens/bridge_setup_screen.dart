@@ -32,7 +32,7 @@ class _QrScanScreenState extends State<QrScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(Strings.of(context).t('bridge_scan'))),
+      appBar: TopBarNav(title: Strings.of(context).t('bridge_scan')),
       body: MobileScanner(
         onDetect: (capture) {
           if (_done) return;

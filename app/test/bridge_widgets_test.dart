@@ -83,6 +83,8 @@ void main() {
       await show(tester, const ChatScreen(chatId: 2));
       await tester.tap(find.text('З айфона'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('msg-menu-details')));
+      await tester.pumpAndSettle();
       expect(
         tester
             .widget<SelectableText>(find.byKey(const ValueKey('detail-origin')))
@@ -287,6 +289,10 @@ void main() {
       expect(meta(tester, 2), matches(RegExp(r'^\d\d:\d\d доставлено$')));
       // the details sheet has no sender-account row either
       await tester.tap(find.text('Вітаю, як справи?'));
+      await tester.pumpAndSettle();
+      // a tap opens the message menu; the details are one of its items
+      expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('msg-menu-details')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('msg-sheet')), findsOneWidget);
       expect(find.text('Відправник'), findsNothing);

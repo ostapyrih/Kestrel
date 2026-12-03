@@ -9,6 +9,7 @@ import '../l10n/strings.dart';
 import '../providers.dart';
 import 'add_device_screen.dart';
 import 'bridge_widgets.dart';
+import '../theme/kestrel_widgets.dart';
 import 'widgets.dart';
 
 /// Settings -> My devices: the device registry of the bridge.
@@ -122,8 +123,8 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
         ref.watch(bridgeDevicesProvider).value ?? const <DeviceRecord>[];
     final own = ref.watch(ownDeviceIdProvider);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(s.t('my_devices')),
+      appBar: TopBarNav(
+        title: s.t('my_devices'),
         actions: [
           IconButton(
             tooltip: 'Refresh',

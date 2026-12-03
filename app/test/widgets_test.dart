@@ -246,6 +246,10 @@ void main() {
       await show(tester, const ChatScreen(chatId: 1));
       await tester.tap(find.text('Вітаю, як справи?'));
       await tester.pumpAndSettle();
+      // a tap opens the message menu; the details are one of its items
+      expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('msg-menu-details')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('msg-sheet')), findsOneWidget);
       // the short hash, as in the mockup; the full one is copied
       expect(find.text('ab12…cd34'), findsOneWidget);

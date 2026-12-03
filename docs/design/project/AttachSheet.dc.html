@@ -22,13 +22,7 @@
     <h2 id="at" class="h2">Додати</h2>
     <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
       <sc-for list="{{items}}" as="i" hint-placeholder-count="6">
-        <a class="card {{i.stubCls}}" href="{{i.href}}" style="padding: 14px 8px 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: inherit; position: relative">
-          <span style="width: 44px; height: 44px; border-radius: 22px; background: {{i.bg}}; color: {{i.fg}}; display: flex; align-items: center; justify-content: center">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{i.icon}}"></path></svg>
-          </span>
-          <span style="font-size: 13px; font-weight: 600; text-align: center">{{i.label}}</span>
-          <sc-if value="{{i.soon}}" hint-placeholder-val="{{ false }}"><span class="chip chip-soon">Скоро</span></sc-if>
-        </a>
+        <dc-import name="AttachTile" label="{{i.label}}" icon="{{i.icon}}" main="{{i.main}}" soon="{{i.soon}}" href="{{i.href}}" theme="{{theme}}" hint-size="100%,120px"></dc-import>
       </sc-for>
     </div>
     <p class="hint" style="font-size: 12px">Через LoRa підуть лише місце й короткий текст. Фото й файли чекатимуть швидкого зʼєднання, і про це буде видно в чаті.</p>
@@ -51,6 +45,7 @@ class Component extends DCLogic {
       items: items.map((i) => ({
         ...i,
         soon: !!i.soon,
+        main: !!i.main,
         stubCls: i.soon ? 'stub' : '',
         bg: i.main ? 'var(--accent)' : 'var(--surface-2)',
         fg: i.main ? 'var(--on-accent)' : 'var(--text)'

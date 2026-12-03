@@ -232,9 +232,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ? IdentityBadge(identity)
         : null;
 
-    final topBar = _ChatTopBar(
+    final topBar = ChatTopBar(
       title: title,
-      peer: peer,
+      subtitle: peer == null ? null : shortAddress(peer),
       badge: badge,
       desktop: desktop,
       onTitle: chat?.peerHash == null ? null : openContact,
@@ -247,8 +247,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           stub: true,
           iconSize: 18,
         ),
-        if (desktop && chat?.peerHash != null) ...[
-          const SizedBox(width: 8),
+        if (desktop && chat?.peerHash != null)
           RoundIconButton(
             key: const ValueKey('chat-info'),
             kicon: KIcons.info,
@@ -256,7 +255,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             onPressed: openContact,
             iconSize: 18,
           ),
-        ],
       ],
     );
 
@@ -301,119 +299,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       );
     }
 
-    final input = Focus(
-      onKeyEvent: _onKey,
-      canRequestFocus: false,
-      skipTraversal: true,
-      child: TextField(
-        key: const ValueKey('composer-input'),
-        focusNode: _focus,
-        controller: _text,
-        minLines: 1,
-        maxLines: 5,
-        textCapitalization: TextCapitalization.sentences,
-        style: TextStyle(fontSize: desktop ? 14.5 : 15),
-        decoration: InputDecoration(
-          hintText: desktop ? s.t('message_hint_desktop') : s.t('message_hint'),
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          filled: false,
-          isDense: true,
-          contentPadding: const EdgeInsets.symmetric(vertical: 10),
-        ),
-        onSubmitted: (_) => _send(),
-      ),
+    final composer = Composer(
+      controller: _text,
+      focusNode: _focus,
+      onSend: _send,
+      onKey: _onKey,
+      desktop: desktop,
+      onAttach: desktop
+          ? () => showAttachMenu(context)
+          : () => showAttachSheet(context),
     );
-    final voice = RoundIconButton(
-      key: const ValueKey('composer-voice'),
-      kicon: KIcons.mic,
-      tooltip: s.t('voice_soon'),
-      onPressed: null,
-      stub: true,
-      color: c.muted,
-      size: 36,
-      iconSize: 18,
-    );
-
-    final Widget composer;
-    if (desktop) {
-      composer = Padding(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-        child: GlassSurface(
-          borderRadius: BorderRadius.circular(16),
-          padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
-          child: Row(
-            children: [
-              RoundIconButton(
-                key: const ValueKey('composer-attach'),
-                kicon: KIcons.plus,
-                tooltip: s.t('attach'),
-                outlined: false,
-                size: 36,
-                onPressed: () => showAttachSheet(context),
-              ),
-              const SizedBox(width: 6),
-              Expanded(child: input),
-              voice,
-              const SizedBox(width: 6),
-              FilledButton(
-                key: const ValueKey('composer-send'),
-                onPressed: _send,
-                child: Text(s.t('send')),
-              ),
-            ],
-          ),
-        ),
-      );
-    } else {
-      composer = SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              GlassSurface(
-                borderRadius: BorderRadius.circular(23),
-                child: RoundIconButton(
-                  key: const ValueKey('composer-attach'),
-                  kicon: KIcons.plus,
-                  tooltip: s.t('attach'),
-                  size: 46,
-                  outlined: false,
-                  onPressed: () => showAttachSheet(context),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: GlassSurface(
-                  borderRadius: BorderRadius.circular(23),
-                  padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Expanded(child: input),
-                      voice,
-                      const SizedBox(width: 4),
-                      RoundIconButton(
-                        key: const ValueKey('composer-send'),
-                        kicon: KIcons.send,
-                        tooltip: s.t('send'),
-                        filled: true,
-                        size: 36,
-                        iconSize: 18,
-                        onPressed: _send,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
 
     final conversation = Column(
       children: [
@@ -498,199 +393,132 @@ String _hm(int ms) {
   return '${two(d.hour)}:${two(d.minute)}';
 }
 
-/// Top bar of a conversation. Phone (Chat.dc.html): glass, back, avatar,
-/// name and short address, call. Desktop (DesktopChatPane.dc.html): no
-/// back, accent avatar, call and contact info.
-class _ChatTopBar extends StatelessWidget {
-  const _ChatTopBar({
-    required this.title,
-    required this.peer,
-    required this.badge,
-    required this.onTitle,
-    required this.actions,
-    required this.desktop,
-  });
-
-  final String title;
-  final String? peer;
-  final Widget? badge;
-  final VoidCallback? onTitle;
-  final List<Widget> actions;
-  final bool desktop;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    final canPop = Navigator.of(context).canPop();
-    return GlassSurface(
-      border: false,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: c.glassLine)),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: desktop
-                ? const EdgeInsets.fromLTRB(20, 14, 20, 14)
-                : EdgeInsets.fromLTRB(canPop ? 8 : 16, 8, 12, 10),
-            child: Row(
-              children: [
-                if (canPop && !desktop) ...[
-                  IconButton(
-                    key: const ValueKey('chat-back'),
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
-                    icon: KIcon(KIcons.back, color: c.text),
-                    onPressed: () => Navigator.of(context).maybePop(),
-                  ),
-                  const SizedBox(width: 0),
+/// "+" in the composer (AttachSheet.dc.html). Nothing here works yet:
+/// every tile is a planned feature (phase M, paper messages).
+Future<void> showAttachSheet(
+  BuildContext context,
+) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  builder: (ctx) {
+    final s = Strings.of(ctx);
+    final c = KestrelColors.of(ctx);
+    // nothing works yet: every tile is planned
+    final items = [
+      AttachTile(
+        icon: KIcons.place,
+        label: s.t('attach_location'),
+        main: true,
+        soon: true,
+      ),
+      AttachTile(icon: KIcons.photo, label: s.t('attach_photo'), soon: true),
+      AttachTile(icon: KIcons.file, label: s.t('attach_file'), soon: true),
+      AttachTile(icon: KIcons.voice, label: s.t('attach_voice'), soon: true),
+      AttachTile(icon: KIcons.paper, label: s.t('attach_paper'), soon: true),
+      AttachTile(
+        icon: KIcons.contact,
+        label: s.t('attach_contact'),
+        soon: true,
+      ),
+    ];
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        child: Column(
+          key: const ValueKey('attach-sheet'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SheetHeader(s.t('attach_title')),
+            for (var r = 0; r < items.length; r += 3) ...[
+              if (r > 0) const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (var i = r; i < r + 3; i++) ...[
+                    if (i > r) const SizedBox(width: 10),
+                    Expanded(child: items[i]),
+                  ],
                 ],
-                KestrelAvatar(name: title, size: 38, accent: desktop),
-                SizedBox(width: desktop ? 12 : 8),
-                Expanded(
-                  child: InkWell(
-                    key: const ValueKey('chat-title'),
-                    borderRadius: BorderRadius.circular(10),
-                    onTap: onTitle,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                              if (badge != null) ...[
-                                const SizedBox(width: 8),
-                                Flexible(child: badge!),
-                              ],
-                            ],
-                          ),
-                          if (peer != null)
-                            Text(
-                              shortAddress(peer!),
-                              maxLines: 1,
-                              style: monoStyle(context)
-                                  .copyWith(fontSize: 12, color: c.muted),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                ...actions,
-              ],
+              ),
+            ],
+            const SizedBox(height: 14),
+            Text(
+              s.t('attach_hint'),
+              style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
             ),
-          ),
+          ],
         ),
       ),
     );
-  }
-}
+  },
+);
 
-/// "+" in the composer (AttachSheet.dc.html). Nothing here works yet:
-/// every tile is a planned feature (phase M, paper messages).
-Future<void> showAttachSheet(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) {
-        final s = Strings.of(ctx);
-        final c = KestrelColors.of(ctx);
-        Widget tile(KIconData icon, String label, {bool main = false}) =>
-            StubOutline(
-              radius: 20,
-              padding: EdgeInsets.zero,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
-                decoration: BoxDecoration(
-                  color: c.surface,
-                  border: Border.all(color: c.line),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: main ? c.accent : c.surface2,
-                        shape: BoxShape.circle,
-                      ),
-                      child: KIcon(
-                        icon,
-                        size: 22,
-                        color: main ? c.onAccent : c.text,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const SoonChip(),
-                  ],
-                ),
-              ),
-            );
-        final items = [
-          tile(KIcons.place, s.t('attach_location'), main: true),
-          tile(KIcons.photo, s.t('attach_photo')),
-          tile(KIcons.file, s.t('attach_file')),
-          tile(KIcons.voice, s.t('attach_voice')),
-          tile(KIcons.paper, s.t('attach_paper')),
-          tile(KIcons.contact, s.t('attach_contact')),
-        ];
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              key: const ValueKey('attach-sheet'),
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SheetHeader(s.t('attach_title')),
-                for (var r = 0; r < items.length; r += 3) ...[
-                  if (r > 0) const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      for (var i = r; i < r + 3; i++) ...[
-                        if (i > r) const SizedBox(width: 10),
-                        Expanded(child: items[i]),
-                      ],
-                    ],
+/// "+" in the desktop composer (DesktopAttach.dc.html): a [MenuCard]
+/// above the composer, at the left of the conversation pane. Every item
+/// is planned.
+Future<void> showAttachMenu(BuildContext context) {
+  final s = Strings.of(context);
+  final box = context.findRenderObject() as RenderBox?;
+  final origin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
+  final paneBottom = origin.dy + (box?.size.height ?? 0);
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 120),
+    pageBuilder: (ctx, _, _) {
+      final height = MediaQuery.sizeOf(ctx).height;
+      return Stack(
+        children: [
+          Positioned(
+            left: origin.dx + 20,
+            bottom: height - paneBottom + 82,
+            child: Material(
+              type: MaterialType.transparency,
+              child: MenuCard(
+                key: const ValueKey('attach-menu'),
+                width: 250,
+                items: [
+                  MenuCardItem(
+                    s.t('attach_location'),
+                    icon: KIcons.place,
+                    soon: true,
+                  ),
+                  MenuCardItem(
+                    s.t('attach_voice'),
+                    icon: KIcons.voice,
+                    soon: true,
+                  ),
+                  MenuCardItem(
+                    s.t('attach_photo'),
+                    icon: KIcons.photo,
+                    soon: true,
+                  ),
+                  MenuCardItem(
+                    s.t('attach_file'),
+                    icon: KIcons.file,
+                    soon: true,
+                  ),
+                  MenuCardItem(
+                    s.t('attach_paper'),
+                    icon: KIcons.paper,
+                    soon: true,
+                  ),
+                  MenuCardItem(
+                    s.t('attach_contact'),
+                    icon: KIcons.contact,
+                    soon: true,
                   ),
                 ],
-                const SizedBox(height: 14),
-                Text(
-                  s.t('attach_hint'),
-                  style: TextStyle(color: c.muted, fontSize: 12, height: 1.45),
-                ),
-              ],
+              ),
             ),
           ),
-        );
-      },
-    );
+        ],
+      );
+    },
+  );
+}
 
 IconData statusIcon(String status) => switch (status) {
   MsgStatus.queued => Icons.schedule,
@@ -795,10 +623,17 @@ class MessageBubble extends StatelessWidget {
                 maxWidth: box.maxWidth * (desktop ? 0.62 : 0.78),
               ),
               child: GestureDetector(
-                onTap: () => showMessageDetails(context, m),
+                onTapUp: (d) => showMessageMenu(
+                  context,
+                  m,
+                  desktop ? d.globalPosition : null,
+                ),
                 onLongPress: () => copyWithSnack(context, m.text),
-                onSecondaryTapUp: (d) =>
-                    showMessageMenu(context, m, d.globalPosition),
+                onSecondaryTapUp: (d) => showMessageMenu(
+                  context,
+                  m,
+                  desktop ? d.globalPosition : null,
+                ),
                 child: bubble,
               ),
             ),
@@ -850,148 +685,120 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
-/// Desktop right click on a message (DesktopMessageMenu.dc.html): the
-/// reactions row and the actions; reply, forward, reactions and deleting
-/// one message are planned.
+/// The message menu: a [ReactionBar] over a [MenuCard]. Desktop
+/// (DesktopMessageMenu.dc.html, [at] is the click): floats at the click.
+/// Phone (ReactSheet.dc.html, [at] is null): a scrim with the bar, a copy
+/// of the bubble and the card. Reply, forward, reactions and deleting one
+/// message are planned.
 Future<void> showMessageMenu(
   BuildContext context,
   MessageRow m,
-  Offset at,
+  Offset? at,
 ) async {
   final s = Strings.of(context);
+  final desktop = at != null;
   final pick = await showGeneralDialog<String>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.transparent,
+    barrierColor: desktop
+        ? Colors.transparent
+        : KestrelColors.of(context).scrim,
     transitionDuration: const Duration(milliseconds: 120),
     pageBuilder: (ctx, _, _) {
       final c = KestrelColors.of(ctx);
       final size = MediaQuery.sizeOf(ctx);
-      final left = at.dx.clamp(8.0, size.width - 260);
-      // the reactions row and the card are about 300 px tall: open
-      // upwards when the click is too low for them
-      const menuHeight = 300.0;
-      final top =
-          (at.dy + menuHeight > size.height - 8 ? at.dy - menuHeight : at.dy)
-              .clamp(8.0, size.height - menuHeight - 8);
-      Widget row(
-        String label, {
-        String? value,
-        String? keys,
-        bool stub = false,
-        bool danger = false,
-      }) => InkWell(
-        key: value == null ? null : ValueKey('msg-menu-$value'),
-        onTap: stub || value == null
-            ? null
-            : () => Navigator.of(ctx).pop(value),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: danger ? c.danger : c.text,
-                  ),
+      void pop(String v) => Navigator.of(ctx).pop(v);
+      final card = MenuCard(
+        key: const ValueKey('message-menu'),
+        items: [
+          MenuCardItem(s.t('msg_reply'), soon: true),
+          MenuCardItem(
+            s.t('copy_text'),
+            key: const ValueKey('msg-menu-copy'),
+            keys: desktop ? 'Ctrl+C' : null,
+            onTap: () => pop('copy'),
+          ),
+          MenuCardItem(s.t('msg_forward'), soon: true),
+          MenuCardItem(
+            s.t('msg_details'),
+            key: const ValueKey('msg-menu-details'),
+            onTap: () => pop('details'),
+          ),
+          MenuCardItem(s.t('msg_delete_mine'), soon: true, danger: true),
+        ],
+      );
+      const bar = ReactionBar();
+      if (desktop) {
+        final left = at.dx.clamp(8.0, size.width - 360);
+        // the bar and the card are about 300 px tall: open upwards when
+        // the click is too low for them
+        const menuHeight = 300.0;
+        final top =
+            (at.dy + menuHeight > size.height - 8 ? at.dy - menuHeight : at.dy)
+                .clamp(8.0, size.height - menuHeight - 8);
+        return Stack(
+          children: [
+            Positioned(
+              left: left,
+              top: top,
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [bar, card],
                 ),
               ),
-              if (stub) const SoonChip(),
-              if (keys != null)
-                Text(
-                  keys,
-                  style: monoStyle(ctx).copyWith(fontSize: 11, color: c.muted),
-                ),
-            ],
-          ),
-        ),
-      );
-      final rows = [
-        row(s.t('msg_reply'), stub: true),
-        row(s.t('copy_text'), value: 'copy', keys: 'Ctrl+C'),
-        row(s.t('msg_forward'), stub: true),
-        row(s.t('msg_details'), value: 'details'),
-        row(s.t('msg_delete_mine'), stub: true, danger: true),
-      ];
-      return Stack(
-        children: [
-          Positioned(
-            left: left,
-            top: top,
+            ),
+          ],
+        );
+      }
+      final out = m.outgoing;
+      const r = Radius.circular(18);
+      const tail = Radius.circular(6);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Center(
             child: Material(
               type: MaterialType.transparency,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: out
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
+                spacing: 10,
                 children: [
-                  Tooltip(
-                    message: s.t('reactions_soon'),
-                    child: GlassSurface(
-                      borderRadius: BorderRadius.circular(24),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: 2,
-                        children: [
-                          for (final e in const [
-                            '👍',
-                            '❤️',
-                            '😂',
-                            '😮',
-                            '😢',
-                            '🙏',
-                          ])
-                            SizedBox(
-                              width: 38,
-                              height: 38,
-                              child: Center(
-                                child: Text(
-                                  e,
-                                  style: const TextStyle(fontSize: 20),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    key: const ValueKey('message-menu'),
-                    width: 240,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      color: c.surface,
-                      border: Border.all(color: c.line),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: c.shadow,
-                          blurRadius: 40,
-                          offset: const Offset(0, 14),
+                  bar,
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: size.width * 0.8),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
+                      decoration: BoxDecoration(
+                        color: out ? c.bubbleOut : c.bubbleIn,
+                        border: out ? null : Border.all(color: c.line),
+                        borderRadius: BorderRadius.only(
+                          topLeft: r,
+                          topRight: r,
+                          bottomLeft: out ? r : tail,
+                          bottomRight: out ? tail : r,
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        for (final (i, r) in rows.indexed) ...[
-                          if (i > 0) Divider(height: 1, color: c.line),
-                          r,
-                        ],
-                      ],
+                      ),
+                      child: Text(
+                        m.text,
+                        maxLines: 8,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, height: 1.38),
+                      ),
                     ),
                   ),
+                  card,
                 ],
               ),
             ),
           ),
-        ],
+        ),
       );
     },
   );
@@ -1383,47 +1190,9 @@ class _ContactSheetState extends ConsumerState<ContactSheet>
             ],
           ),
           const SizedBox(height: 14),
-          KField(
-            label: s.t('contact_address'),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
-              decoration: BoxDecoration(
-                color: c.field,
-                border: Border.all(color: c.line),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SelectableText(
-                      address,
-                      key: const ValueKey('contact-address'),
-                      style: monoStyle(context).copyWith(fontSize: 13),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Material(
-                    color: c.surface2,
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: const ValueKey('contact-copy'),
-                      onTap: () => copyWithSnack(context, address),
-                      child: Tooltip(
-                        message: s.t('copy_address'),
-                        child: SizedBox(
-                          width: 34,
-                          height: 34,
-                          child: Center(
-                            child: KIcon(KIcons.copy, size: 16, color: c.text),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          AddressField(
+            address: address,
+            onCopy: () => copyWithSnack(context, address),
           ),
           if (editable) ...[
             const SizedBox(height: 14),
@@ -1593,36 +1362,10 @@ class _ContactPaneState extends ConsumerState<ContactPane>
             style: TextStyle(color: c.muted, fontSize: 13),
           ),
           const SizedBox(height: 14),
-          KField(
-            label: s.t('contact_address'),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SelectableText(
-                    address,
-                    key: const ValueKey('contact-address'),
-                    style: monoStyle(context).copyWith(fontSize: 12.5),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  key: const ValueKey('contact-copy'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    textStyle: const TextStyle(
-                      fontFamily: kestrelFontFamily,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  onPressed: () => copyWithSnack(context, address),
-                  child: Text(s.t('copy')),
-                ),
-              ],
-            ),
+          AddressField(
+            address: address,
+            desktop: true,
+            onCopy: () => copyWithSnack(context, address),
           ),
           const SizedBox(height: 14),
           KCardList(

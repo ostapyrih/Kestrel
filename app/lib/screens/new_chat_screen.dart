@@ -272,7 +272,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     return Scaffold(
       body: Column(
         children: [
-          KTopBar(title: s.t('new_chat')),
+          TopBarNav(title: s.t('new_chat')),
           Expanded(
             child: Align(
               alignment: Alignment.topCenter,

@@ -14,7 +14,7 @@ class NodesScreen extends StatelessWidget {
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('tab_nodes_full'))),
+      appBar: TopBarNav(title: s.t('tab_nodes_full')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

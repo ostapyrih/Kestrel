@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент AddressField</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: 100%; min-width: 260px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <div class="field">
+    <span class="label">{{label}}</span>
+    <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; align-items: center; gap: 8px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px 10px 12px">
+        <span class="mono" style="flex: 1; font-size: 13px; word-break: break-all; user-select: text">{{address}}</span>
+        <button class="icon-btn" aria-label="Копіювати адресу" style="width: 34px; height: 34px; background: var(--surface-2)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg></button>
+      </div>
+    </sc-if>
+    <sc-if value="{{desktop}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="flex: 1; font-size: 12.5px; word-break: break-all; user-select: text">{{address}}</span><button class="btn" style="padding: 6px 10px; font-size: 12.5px">Копіювати</button></div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"address":{"editor":"text","default":"a3f2b07c19de4f2a8c55e01b6d7a9c1e"},"label":{"editor":"text","default":"Адреса"},"desktop":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":350,"height":80}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const desktop = !!this.props.desktop;
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      address: this.props.address ?? 'a3f2b07c19de4f2a8c55e01b6d7a9c1e',
+      label: this.props.label ?? 'Адреса',
+      desktop,
+      phone: !desktop
+    };
+  }
+}
+</script>
+</body>
+</html>
