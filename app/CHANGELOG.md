@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.17.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.0...app-v0.17.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **app:** LoRa sends at the legal maximum power by default ([#83](https://github.com/ostapyrih/Kestrel/issues/83)) ([fe2b7ec](https://github.com/ostapyrih/Kestrel/commit/fe2b7ecedf2622a035932fb25df14e50aa91877e))
+* **rns:** detect dead TCP links and stop rewriting known destinations ([#87](https://github.com/ostapyrih/Kestrel/issues/87)) ([dce63a7](https://github.com/ostapyrih/Kestrel/commit/dce63a718c95874fe8f9e3eeee4a1e8a841baa02))
+
 ## [0.17.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.6...app-v0.17.0) (2026-12-03)
 
 
