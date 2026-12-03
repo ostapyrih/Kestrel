@@ -1390,19 +1390,53 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       'hops': hops,
       'last_seen': DateTime.now().millisecondsSinceEpoch,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
-    adb.notify();
+    adb.notify(DbTopics.onlyPeers);
   }
 
-  Future<List<PeerRow>> peers() async {
-    final r = await _db.query('peers', orderBy: 'last_seen DESC');
-    return [
-      for (final m in r)
-        PeerRow(
-          m['hash']! as String,
-          m['display_name'] as String?,
-          m['last_seen']! as int,
-          m['hops'] as int?,
-        ),
-    ];
+  /// Writes many announced peers in one transaction (one notification).
+  Future<void> upsertPeers(
+    List<({String hash, String? displayName, double? stampCost, int? hops})>
+    peers,
+  ) async {
+    if (peers.isEmpty) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction((t) async {
+      final b = t.batch();
+      for (final p in peers) {
+        b.insert('peers', {
+          'hash': p.hash,
+          'display_name': p.displayName,
+          'stamp_cost': p.stampCost,
+          'hops': p.hops,
+          'last_seen': now,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await b.commit(noResult: true);
+    });
+    adb.notify(DbTopics.onlyPeers);
+  }
+
+  static PeerRow _peerRow(Map<String, Object?> m) => PeerRow(
+    m['hash']! as String,
+    m['display_name'] as String?,
+    m['last_seen']! as int,
+    m['hops'] as int?,
+  );
+
+  /// Peers heard most recently first. A busy network announces thousands
+  /// of them: screens ask for a [limit].
+  Future<List<PeerRow>> peers({int? limit}) async {
+    final r = await _db.query('peers', orderBy: 'last_seen DESC', limit: limit);
+    return [for (final m in r) _peerRow(m)];
+  }
+
+  Future<PeerRow?> peer(String hash) async {
+    final r = await _db.query(
+      'peers',
+      where: 'hash = ?',
+      whereArgs: [hash],
+      limit: 1,
+    );
+    return r.isEmpty ? null : _peerRow(r.first);
   }
 }
