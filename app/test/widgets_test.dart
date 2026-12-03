@@ -245,9 +245,9 @@ void main() {
       tester,
     ) async {
       await show(tester, const ChatScreen(chatId: 1));
-      await tester.tap(find.text('Вітаю, як справи?'));
+      await tester.longPress(find.text('Вітаю, як справи?'));
       await tester.pumpAndSettle();
-      // a tap opens the message menu; the details are one of its items
+      // press and hold opens the message menu; details are one of its items
       expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('msg-menu-details')));
       await tester.pumpAndSettle();

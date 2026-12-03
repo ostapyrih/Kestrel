@@ -116,9 +116,9 @@ void main() {
 
     testWidgets('message sheet: copy buttons, facts, log', (tester) async {
       await show(tester, const ChatScreen(chatId: 1));
-      await tester.tap(find.text('Вітаю, як справи?'));
+      await tester.longPress(find.text('Вітаю, як справи?'));
       await tester.pumpAndSettle();
-      // a tap opens the message menu; the details are one of its items
+      // press and hold opens the message menu; details are one of its items
       expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('msg-menu-details')));
       await tester.pumpAndSettle();
@@ -237,5 +237,40 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('new-chat-cancel')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('new-chat-dialog')), findsNothing);
+  });
+
+  testWidgets('phone: a tap does nothing, holding lifts the bubble in place', (
+    tester,
+  ) async {
+    await show(tester, const ChatScreen(chatId: 1));
+    final text = find.text('Вітаю, як справи?');
+    await tester.tap(text);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('message-menu')), findsNothing);
+    final before = tester.getRect(text);
+    await tester.longPress(text);
+    // the first frame: the copy sits exactly where the bubble was
+    await tester.pump();
+    await tester.pump();
+    expect(tester.getRect(text.last).topLeft, before.topLeft);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
+    expect(find.byKey(const ValueKey('reaction-bar')), findsOneWidget);
+    // the bar is above the lifted bubble, the menu below it
+    final lifted = tester.getRect(text.last);
+    expect(
+      tester.getRect(find.byKey(const ValueKey('reaction-bar'))).bottom,
+      lessThan(lifted.top),
+    );
+    expect(
+      tester.getRect(find.byKey(const ValueKey('message-menu'))).top,
+      greaterThan(lifted.bottom),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('message-menu-scrim')),
+      warnIfMissed: false,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('message-menu')), findsNothing);
   });
 }
