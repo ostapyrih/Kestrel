@@ -43,6 +43,10 @@
    "name": "Комп: компоненти"
   },
   {
+   "id": "parts",
+   "name": "Компоненти"
+  },
+  {
    "id": "palette",
    "name": "Палітра"
   }
@@ -657,6 +661,70 @@
    "title": "Браузер: представитись вузлу",
    "page": "browse",
    "radius": 44
+  },
+  "TopBarNav.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 103,
+   "page": "parts",
+   "title": "TopBarNav"
+  },
+  "ChatTopBar.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 103,
+   "page": "parts",
+   "title": "ChatTopBar"
+  },
+  "MessageBubble.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 362,
+   "h": 120,
+   "page": "parts",
+   "title": "MessageBubble"
+  },
+  "Composer.dc.html": {
+   "x": 1382,
+   "y": 0,
+   "w": 390,
+   "h": 74,
+   "page": "parts",
+   "title": "Composer"
+  },
+  "ReactionBar.dc.html": {
+   "x": 1852,
+   "y": 0,
+   "w": 362,
+   "h": 60,
+   "page": "parts",
+   "title": "ReactionBar"
+  },
+  "MenuCard.dc.html": {
+   "x": 2294,
+   "y": 0,
+   "w": 240,
+   "h": 200,
+   "page": "parts",
+   "title": "MenuCard"
+  },
+  "AttachTile.dc.html": {
+   "x": 2614,
+   "y": 0,
+   "w": 110,
+   "h": 120,
+   "page": "parts",
+   "title": "AttachTile"
+  },
+  "AddressField.dc.html": {
+   "x": 2804,
+   "y": 0,
+   "w": 350,
+   "h": 80,
+   "page": "parts",
+   "title": "AddressField"
   }
  },
  "order": [
@@ -726,7 +794,15 @@
   "DesktopChatPane.dc.html",
   "DesktopSettingsNav.dc.html",
   "Palette.dc.html",
-  "ThemeCompare.dc.html"
+  "ThemeCompare.dc.html",
+  "TopBarNav.dc.html",
+  "ChatTopBar.dc.html",
+  "MessageBubble.dc.html",
+  "Composer.dc.html",
+  "ReactionBar.dc.html",
+  "MenuCard.dc.html",
+  "AttachTile.dc.html",
+  "AddressField.dc.html"
  ],
  "notes": {
   "phone": {
@@ -818,6 +894,23 @@
    "kind": "title1",
    "maxW": 2040,
    "page": "desktopParts"
+  },
+  "componentsT": {
+   "x": 0,
+   "y": -300,
+   "text": "Компоненти: спільні для макетів і застосунку",
+   "kind": "title1",
+   "maxW": 3154,
+   "page": "parts"
+  },
+  "componentsN": {
+   "x": 0,
+   "y": 320,
+   "w": 520,
+   "size": "m",
+   "fill": "teal",
+   "page": "parts",
+   "text": "Кожен компонент тут має віджет з тією ж назвою в застосунку (app/lib/theme/kestrel_widgets.dart). Екрани макетів підключають ці файли, екрани застосунку використовують ці віджети. Правка компонента міняє всі екрани.\n\nTopBarNav, ChatTopBar, MessageBubble, Composer, ReactionBar, MenuCard, AttachTile, AddressField."
   }
  },
  "designSystems": []

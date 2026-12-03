@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент TopBarNav</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: {{w}}px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <header class="glass topbar topbar-nav" style="position: relative">
+    <a class="icon-btn" href="{{back}}" aria-label="{{backLabel}}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{heading}}</h1>
+    <sc-if value="{{hasCount}}" hint-placeholder-val="{{ false }}"><span class="muted" style="font-size: 13px">{{count}}</span></sc-if>
+    <sc-if value="{{soon}}" hint-placeholder-val="{{ false }}"><span class="chip chip-soon">Скоро</span></sc-if>
+    <sc-if value="{{hasAction}}" hint-placeholder-val="{{ false }}"><button class="btn btn-primary" style="padding: 8px 14px">{{action}}</button></sc-if>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"heading":{"editor":"text","default":"Мережа"},"back":{"editor":"text","default":"Settings.dc.html"},"backLabel":{"editor":"text","default":"Назад"},"count":{"editor":"text","default":""},"soon":{"editor":"boolean","default":false},"action":{"editor":"text","default":""},"w":{"editor":"int","default":390},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":103}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const count = this.props.count ?? '';
+    const action = this.props.action ?? '';
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      w: this.props.w ?? 390,
+      heading: this.props.heading ?? 'Мережа',
+      back: this.props.back ?? 'Settings.dc.html',
+      backLabel: this.props.backLabel ?? 'Назад',
+      count,
+      hasCount: count !== '',
+      soon: !!this.props.soon,
+      action,
+      hasAction: action !== ''
+    };
+  }
+}
+</script>
+</body>
+</html>

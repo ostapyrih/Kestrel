@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент ChatTopBar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: {{w}}px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
+    <header class="glass topbar topbar-nav" style="position: relative">
+      <a class="icon-btn" href="{{back}}" aria-label="Назад до повідомлень"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+      <span class="avatar avatar-sm">{{initial}}</span>
+      <a href="{{contact}}" style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; color: inherit; text-decoration: none">
+        <span style="font-weight: 600; font-size: 16px">{{name}}</span>
+        <span class="muted mono" style="font-size: 12px">{{sub}}</span>
+      </a>
+      <a class="icon-btn glass stub" href="{{call}}" aria-label="Дзвінок (скоро)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg></a>
+    </header>
+  </sc-if>
+  <sc-if value="{{desktop}}" hint-placeholder-val="{{ false }}">
+    <header class="glass" style="border-width: 0 0 1px 0; box-shadow: none; padding: 14px 20px; display: flex; align-items: center; gap: 12px">
+      <span class="avatar avatar-sm" style="background: var(--accent-soft); color: var(--accent-text)">{{initial}}</span>
+      <a href="{{contact}}" class="row-main" style="text-decoration: none; color: inherit"><b style="font-weight: 600">{{name}}</b><span class="muted mono" style="font-size: 12px">{{sub}}</span></a>
+      <a class="icon-btn glass stub" href="{{call}}" aria-label="Дзвінок (скоро)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg></a>
+      <a class="icon-btn glass" href="{{contact}}" aria-label="Про контакт"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5v.5"></path></svg></a>
+    </header>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"nameText":{"editor":"text","default":"Оксана"},"sub":{"editor":"text","default":"a3f2…9c1e · в мережі"},"desktop":{"editor":"boolean","default":false},"back":{"editor":"text","default":"Main.dc.html"},"contact":{"editor":"text","default":"ContactSheet.dc.html"},"call":{"editor":"text","default":"Call.dc.html"},"w":{"editor":"int","default":390},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":103}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const name = this.props.nameText ?? 'Оксана';
+    const desktop = !!this.props.desktop;
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      w: this.props.w ?? 390,
+      name,
+      initial: name.trim().charAt(0).toUpperCase() || '?',
+      sub: this.props.sub ?? 'a3f2…9c1e · в мережі',
+      back: this.props.back ?? 'Main.dc.html',
+      contact: this.props.contact ?? 'ContactSheet.dc.html',
+      call: this.props.call ?? 'Call.dc.html',
+      desktop,
+      phone: !desktop
+    };
+  }
+}
+</script>
+</body>
+</html>

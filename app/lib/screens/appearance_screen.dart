@@ -20,7 +20,7 @@ class AppearanceScreen extends ConsumerWidget {
     Future<void> set(String key, String value) => repo.setSetting(key, value);
 
     return Scaffold(
-      appBar: AppBar(title: Text(s.t('st_appearance'))),
+      appBar: TopBarNav(title: s.t('st_appearance')),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [

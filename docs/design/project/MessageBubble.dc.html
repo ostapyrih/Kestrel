@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент MessageBubble</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: 100%; min-width: {{minW}}px; box-sizing: border-box; display: flex; flex-direction: column; align-items: {{align}}; gap: 3px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <a class="bubble {{side}}" href="{{href}}" style="max-width: {{maxW}}; font-size: {{size}}px; text-decoration: none">{{text}}</a>
+  <sc-if value="{{hasReactions}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; padding: 0 4px"><sc-for list="{{reactions}}" as="r" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 28px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid {{r.bd}}; background: {{r.bg}}; line-height: 1; white-space: nowrap"><span style="font-size: 16px; line-height: 1">{{r.e}}</span><span style="font-size: 12.5px; font-weight: 600; line-height: 1; color: {{r.fg}}">{{r.n}}</span></span></sc-for></div>
+  </sc-if>
+  <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
+    <div class="meta">
+      <sc-if value="{{hasRoute}}" hint-placeholder-val="{{ false }}"><span style="color: var(--lora); font-weight: 600">{{route}}</span></sc-if>
+      <span>{{time}}</span>
+      <sc-if value="{{hasState}}" hint-placeholder-val="{{ false }}"><span style="color: {{stateColor}}">{{state}}</span></sc-if>
+    </div>
+  </sc-if>
+  <sc-if value="{{desktop}}" hint-placeholder-val="{{ false }}">
+    <span class="meta"><sc-if value="{{hasRoute}}" hint-placeholder-val="{{ false }}"><span class="tag-lora" style="font-size: 10px">{{route}}</span></sc-if>{{deskMeta}}</span>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"text":{"editor":"text","default":"Ще 10 хвилин. Сервер тут ловить погано, якщо що пишу через LoRa"},"out":{"editor":"boolean","default":true},"time":{"editor":"text","default":"14:22"},"state":{"editor":"text","default":"доставлено"},"failed":{"editor":"boolean","default":false},"route":{"editor":"text","default":""},"desktop":{"editor":"boolean","default":false},"href":{"editor":"text","default":"ReactSheet.dc.html"},"reactions":{"editor":null},"minW":{"editor":"int","default":0},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":362,"height":120}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const out = this.props.out ?? true;
+    const desktop = !!this.props.desktop;
+    const time = this.props.time ?? '14:22';
+    const state = out ? (this.props.state ?? 'доставлено') : '';
+    const route = this.props.route ?? '';
+    const reactions = this.props.reactions ?? [];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      text: this.props.text ?? 'Ще 10 хвилин. Сервер тут ловить погано, якщо що пишу через LoRa',
+      href: this.props.href ?? 'ReactSheet.dc.html',
+      minW: this.props.minW ?? 0,
+      side: out ? 'out' : 'in',
+      align: out ? 'flex-end' : 'flex-start',
+      maxW: desktop ? '62%' : '78%',
+      size: desktop ? 14.5 : 15,
+      phone: !desktop,
+      desktop,
+      time,
+      state,
+      hasState: state !== '',
+      stateColor: this.props.failed ? 'var(--danger)' : 'var(--accent-text)',
+      route,
+      hasRoute: route !== '',
+      deskMeta: state ? time + ' · ' + state : time,
+      hasReactions: reactions.length > 0,
+      reactions: reactions.map((r) => ({ ...r, bd: r.mine ? 'var(--accent)' : 'var(--line)', bg: r.mine ? 'var(--accent-soft)' : 'var(--surface)', fg: r.mine ? 'var(--accent-text)' : 'var(--muted)' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

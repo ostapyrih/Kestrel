@@ -15,20 +15,9 @@
 <div class="screen t-{{theme}}" style="width: 390px; height: 844px">
   <div class="scrim"></div>
   <div style="position: absolute; left: 14px; right: 14px; top: 250px; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
-    <div class="glass" role="group" aria-label="Реакції" style="border-radius: 28px; padding: 6px 8px; display: flex; gap: 2px">
-      <sc-for list="{{emoji}}" as="e" hint-placeholder-count="6">
-        <button aria-label="Реакція {{e.e}}" style="width: 44px; height: 44px; border-radius: 22px; border: 0; font-size: 24px; background: {{e.bg}}">{{e.e}}</button>
-      </sc-for>
-      <button class="icon-btn" aria-label="Інші реакції" style="width: 44px; height: 44px; color: var(--muted)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-    </div>
+    <dc-import name="ReactionBar" picked="❤️" theme="{{theme}}" hint-size="352px,56px"></dc-import>
     <div class="bubble in" style="max-width: 80%">Бачу тебе на карті, я біля мосту</div>
-    <div class="card list" style="width: 240px; box-shadow: 0 20px 60px var(--shadow)">
-      <button class="row stub"><span class="row-main"><span class="row-title">Відповісти</span></span><span class="chip chip-soon">Скоро</span></button>
-      <button class="row"><span class="row-main"><span class="row-title">Копіювати текст</span></span></button>
-      <button class="row"><span class="row-main"><span class="row-title">Переслати</span></span></button>
-      <a class="row" href="MessageSheet.dc.html"><span class="row-main"><span class="row-title">Деталі доставки</span></span></a>
-      <button class="row"><span class="row-main"><span class="row-title" style="color: var(--danger)">Видалити в мене</span></span></button>
-    </div>
+    <dc-import name="MenuCard" items="{{menu}}" w="{{ 240 }}" theme="{{theme}}" hint-size="240px,200px"></dc-import>
     <p class="hint" style="color: var(--text); opacity: 0.85; font-size: 12px; max-width: 300px">Реакція йде окремим маленьким повідомленням до цього. Поки її ніхто не отримав, біля неї видно годинник.</p>
   </div>
   <a href="Chat.dc.html" aria-label="Закрити" style="position: absolute; inset: 0; z-index: 3"></a>
@@ -37,8 +26,16 @@
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    const emoji = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
-    return { theme: this.props.theme ?? 'kestrel', emoji: emoji.map((e) => ({ e, bg: e === '❤️' ? 'var(--accent-soft)' : 'transparent' })) };
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      menu: [
+        { label: 'Відповісти', soon: true },
+        { label: 'Копіювати текст' },
+        { label: 'Переслати', soon: true },
+        { label: 'Деталі доставки', href: 'MessageSheet.dc.html' },
+        { label: 'Видалити в мене', soon: true, danger: true }
+      ]
+    };
   }
 }
 </script>

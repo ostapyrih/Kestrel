@@ -37,10 +37,7 @@
     <p class="hint" style="font-size: 12px">Напряму: Kestrel сам говорить з хабом від вашої адреси. Через міст: від імені облікового запису MeshChatX, лише коли міст підключено.</p>
     <a class="btn btn-primary btn-block" href="Room.dc.html" style="text-decoration: none">Приєднатись</a>
   </div>
-  <header class="glass topbar topbar-nav">
-    <a class="icon-btn" href="Rooms.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
-    <h1 class="h2" style="flex: 1">Кімната RRC</h1>
-  </header>
+  <div style="position: absolute; left: 0; right: 0; top: 0; z-index: 2"><dc-import name="TopBarNav" heading="Кімната RRC" back="Rooms.dc.html" theme="{{theme}}" hint-size="390px,103px"></dc-import></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>

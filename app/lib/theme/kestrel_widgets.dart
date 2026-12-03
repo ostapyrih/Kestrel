@@ -386,13 +386,13 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title), actions: actions),
+    appBar: TopBarNav(title: title, actions: actions ?? const []),
     body: Align(
       alignment: Alignment.topLeft,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 760),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
           children: [
             for (final (i, c) in children.indexed) ...[
               if (i > 0) const SizedBox(height: 12),
@@ -747,12 +747,25 @@ class KField extends StatelessWidget {
   );
 }
 
-/// `.topbar-nav`: a glass bar with back and an `.h2` title.
-class KTopBar extends StatelessWidget {
-  const KTopBar({super.key, required this.title, this.actions = const []});
+// ---------------------------------------------------------------------------
+// Shared components. Each class below has a mockup component of the same
+// name in docs/design/project (page "Компоненти"); the mockup screens import
+// those files and the app screens use these widgets. Change both together.
+// ---------------------------------------------------------------------------
+
+/// `TopBarNav.dc.html`: glass bar with back, an `.h2` title and optional
+/// trailing widgets (a count, a "Скоро" chip, a primary action).
+class TopBarNav extends StatelessWidget implements PreferredSizeWidget {
+  const TopBarNav({super.key, required this.title, this.actions = const []});
 
   final String title;
   final List<Widget> actions;
+
+  /// Bar height without the status bar (40 px button, 8 + 10 padding, line).
+  static const height = 59.0;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {
@@ -771,14 +784,17 @@ class KTopBar extends StatelessWidget {
             child: Row(
               children: [
                 if (canPop) ...[
-                  IconButton(
+                  RoundIconButton(
                     key: const ValueKey('topbar-back'),
-                    tooltip: MaterialLocalizations.of(context)
-                        .backButtonTooltip,
-                    icon: KIcon(KIcons.back, color: c.text),
+                    kicon: KIcons.back,
+                    iconSize: 22,
+                    outlined: false,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: Text(
@@ -791,12 +807,595 @@ class KTopBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                ...actions,
+                for (final (i, a) in actions.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  a,
+                ],
               ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+/// `ChatTopBar.dc.html`: the conversation header. Phone: back, avatar,
+/// name and [subtitle] (short address), then [actions] (call). Desktop: no
+/// back, accent avatar, call and contact info.
+class ChatTopBar extends StatelessWidget {
+  const ChatTopBar({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.badge,
+    this.onTitle,
+    this.actions = const [],
+    this.desktop = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? badge;
+  final VoidCallback? onTitle;
+  final List<Widget> actions;
+  final bool desktop;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final back = Navigator.of(context).canPop() && !desktop;
+    return GlassSurface(
+      border: false,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.glassLine)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: desktop
+                ? const EdgeInsets.fromLTRB(20, 14, 20, 14)
+                : EdgeInsets.fromLTRB(back ? 8 : 16, 8, 12, 10),
+            child: Row(
+              children: [
+                if (back) ...[
+                  RoundIconButton(
+                    key: const ValueKey('chat-back'),
+                    kicon: KIcons.back,
+                    iconSize: 22,
+                    outlined: false,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).backButtonTooltip,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                KestrelAvatar(name: title, size: 38, accent: desktop),
+                SizedBox(width: desktop ? 12 : 8),
+                Expanded(
+                  child: InkWell(
+                    key: const ValueKey('chat-title'),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: onTitle,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                              if (badge != null) ...[
+                                const SizedBox(width: 8),
+                                Flexible(child: badge!),
+                              ],
+                            ],
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle!,
+                              maxLines: 1,
+                              style: monoStyle(
+                                context,
+                              ).copyWith(fontSize: 12, color: c.muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                for (final (i, a) in actions.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  a,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// `Composer.dc.html`: the message field. Phone: glass "+" and a glass
+/// pill with the field, mic (planned) and the round send button. Desktop:
+/// one glass bar with "+", the field, mic and a "Надіслати" button.
+class Composer extends StatelessWidget {
+  const Composer({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.onSend,
+    required this.onAttach,
+    this.onKey,
+    this.desktop = false,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onSend;
+  final VoidCallback onAttach;
+
+  /// Hardware keys of the field (Enter sends).
+  final FocusOnKeyEventCallback? onKey;
+  final bool desktop;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = KestrelColors.of(context);
+    final input = Focus(
+      onKeyEvent: onKey,
+      canRequestFocus: false,
+      skipTraversal: true,
+      child: TextField(
+        key: const ValueKey('composer-input'),
+        focusNode: focusNode,
+        controller: controller,
+        minLines: 1,
+        maxLines: 5,
+        textCapitalization: TextCapitalization.sentences,
+        style: TextStyle(fontSize: desktop ? 14.5 : 15),
+        decoration: InputDecoration(
+          hintText: desktop ? s.t('message_hint_desktop') : s.t('message_hint'),
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(vertical: 10),
+        ),
+        onSubmitted: (_) => onSend(),
+      ),
+    );
+    final voice = RoundIconButton(
+      key: const ValueKey('composer-voice'),
+      kicon: KIcons.mic,
+      tooltip: s.t('voice_soon'),
+      onPressed: null,
+      stub: true,
+      color: c.muted,
+      size: 36,
+      iconSize: 18,
+    );
+    if (desktop) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+        child: GlassSurface(
+          borderRadius: BorderRadius.circular(16),
+          padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
+          child: Row(
+            children: [
+              RoundIconButton(
+                key: const ValueKey('composer-attach'),
+                kicon: KIcons.plus,
+                tooltip: s.t('attach'),
+                outlined: false,
+                size: 36,
+                iconSize: 18,
+                onPressed: onAttach,
+              ),
+              const SizedBox(width: 6),
+              Expanded(child: input),
+              voice,
+              const SizedBox(width: 6),
+              FilledButton(
+                key: const ValueKey('composer-send'),
+                onPressed: onSend,
+                child: Text(s.t('send')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            GlassSurface(
+              borderRadius: BorderRadius.circular(23),
+              child: RoundIconButton(
+                key: const ValueKey('composer-attach'),
+                kicon: KIcons.plus,
+                tooltip: s.t('attach'),
+                size: 46,
+                outlined: false,
+                onPressed: onAttach,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GlassSurface(
+                borderRadius: BorderRadius.circular(23),
+                padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(child: input),
+                    voice,
+                    const SizedBox(width: 4),
+                    RoundIconButton(
+                      key: const ValueKey('composer-send'),
+                      kicon: KIcons.send,
+                      tooltip: s.t('send'),
+                      filled: true,
+                      size: 36,
+                      iconSize: 18,
+                      onPressed: onSend,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `ReactionBar.dc.html`: six quick reactions and "more", 44 px each.
+/// Reactions come with phase M; until then the bar is shown but inert.
+class ReactionBar extends StatelessWidget {
+  const ReactionBar({super.key, this.picked, this.onPick});
+
+  /// The reaction already given (highlighted), if any.
+  final String? picked;
+
+  /// Null: reactions are not available yet.
+  final ValueChanged<String>? onPick;
+
+  static const emoji = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = KestrelColors.of(context);
+    final bar = GlassSurface(
+      key: const ValueKey('reaction-bar'),
+      borderRadius: BorderRadius.circular(30),
+      padding: const EdgeInsets.all(6),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          for (final e in emoji)
+            Material(
+              color: e == picked ? c.accentSoft : Colors.transparent,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: onPick == null ? null : () => onPick!(e),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: Text(
+                      e,
+                      style: const TextStyle(fontSize: 24, height: 1),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          RoundIconButton(
+            kicon: KIcons.plus,
+            tooltip: s.t('reactions_more'),
+            outlined: false,
+            color: c.muted,
+            size: 44,
+            onPressed: null,
+          ),
+        ],
+      ),
+    );
+    if (onPick != null) return bar;
+    return Tooltip(message: s.t('reactions_soon'), child: bar);
+  }
+}
+
+/// One row of a [MenuCard].
+class MenuCardItem {
+  const MenuCardItem(
+    this.label, {
+    this.icon,
+    this.keys,
+    this.soon = false,
+    this.danger = false,
+    this.onTap,
+    this.key,
+  });
+
+  final String label;
+  final KIconData? icon;
+
+  /// Keyboard shortcut shown on the right (desktop), e.g. `Ctrl+C`.
+  final String? keys;
+
+  /// Planned: dashed outline and "Скоро", not tappable.
+  final bool soon;
+  final bool danger;
+  final VoidCallback? onTap;
+  final Key? key;
+}
+
+/// `MenuCard.dc.html`: a floating card of actions (message menu, attach
+/// menu on desktop).
+class MenuCard extends StatelessWidget {
+  const MenuCard({super.key, required this.items, this.width = 240});
+
+  final List<MenuCardItem> items;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    Widget row(MenuCardItem i) {
+      final content = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        child: Row(
+          children: [
+            if (i.icon != null) ...[
+              KIcon(i.icon!, size: 18, color: c.accentText),
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+              child: Text(
+                i.label,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: i.danger ? c.danger : c.text,
+                ),
+              ),
+            ),
+            if (i.soon)
+              const SoonChip()
+            else if (i.keys != null)
+              Text(
+                i.keys!,
+                style: monoStyle(context).copyWith(fontSize: 11, color: c.muted),
+              ),
+          ],
+        ),
+      );
+      return InkWell(
+        key: i.key,
+        onTap: i.soon ? null : i.onTap,
+        child: i.soon
+            ? CustomPaint(
+                foregroundPainter: _DashedRRect(
+                  c.muted,
+                  0,
+                  dash: 4,
+                  gap: 3,
+                  alpha: 1,
+                  width: 1.5,
+                ),
+                child: content,
+              )
+            : content,
+      );
+    }
+
+    return Container(
+      width: width,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: c.shadow,
+            blurRadius: 40,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (n, i) in items.indexed) ...[
+              if (n > 0) Divider(height: 1, thickness: 1, color: c.line),
+              row(i),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `AttachTile.dc.html`: one item of the attach grid (phone).
+class AttachTile extends StatelessWidget {
+  const AttachTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.main = false,
+    this.soon = false,
+    this.onTap,
+  });
+
+  final KIconData icon;
+  final String label;
+
+  /// The first, accent item (location).
+  final bool main;
+  final bool soon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final tile = Material(
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: c.line),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: soon ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 14, 8, 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: main ? c.accent : c.surface2,
+                  shape: BoxShape.circle,
+                ),
+                child: KIcon(icon, size: 22, color: main ? c.onAccent : c.text),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              if (soon) ...[const SizedBox(height: 6), const SoonChip()],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!soon) return tile;
+    return StubOutline(radius: 20, padding: EdgeInsets.zero, child: tile);
+  }
+}
+
+/// `AddressField.dc.html`: a labelled address with a copy button. Phone:
+/// a field box with a round copy icon. Desktop: the address and a
+/// "Копіювати" button.
+class AddressField extends StatelessWidget {
+  const AddressField({
+    super.key,
+    required this.address,
+    required this.onCopy,
+    this.label,
+    this.desktop = false,
+  });
+
+  final String address;
+  final VoidCallback onCopy;
+
+  /// Defaults to "Адреса".
+  final String? label;
+  final bool desktop;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = KestrelColors.of(context);
+    final text = SelectableText(
+      address,
+      key: const ValueKey('contact-address'),
+      style: monoStyle(
+        context,
+      ).copyWith(fontSize: desktop ? 12.5 : 13, color: c.text),
+    );
+    final Widget body;
+    if (desktop) {
+      body = Row(
+        children: [
+          Expanded(child: text),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            key: const ValueKey('contact-copy'),
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              textStyle: const TextStyle(
+                fontFamily: kestrelFontFamily,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            onPressed: onCopy,
+            child: Text(s.t('copy')),
+          ),
+        ],
+      );
+    } else {
+      body = Container(
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: c.field,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: text),
+            const SizedBox(width: 8),
+            Material(
+              color: c.surface2,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const ValueKey('contact-copy'),
+                onTap: onCopy,
+                child: Tooltip(
+                  message: s.t('copy_address'),
+                  child: SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Center(
+                      child: KIcon(KIcons.copy, size: 16, color: c.text),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return KField(label: label ?? s.t('contact_address'), child: body);
   }
 }

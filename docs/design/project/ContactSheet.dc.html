@@ -18,9 +18,9 @@
     <div class="bubble out" style="align-self: flex-end">Ще 10 хвилин</div>
     <div class="bubble in">Ок, бачу тебе в мережі</div>
   </div>
-  <header class="glass topbar topbar-nav" aria-hidden="true">
-    <span class="icon-btn"></span><span class="avatar avatar-sm">О</span><span style="font-weight: 600">Оксана</span>
-  </header>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; z-index: 2">
+    <dc-import name="ChatTopBar" name-text="Оксана" sub="a3f2…9c1e · в мережі" theme="{{theme}}" hint-size="390px,103px"></dc-import>
+  </div>
   <div class="scrim"></div>
 
   <section class="glass sheet" role="dialog" aria-labelledby="ct">
@@ -33,15 +33,7 @@
       </div>
       <a class="btn" href="Chat.dc.html" style="text-decoration: none">Готово</a>
     </div>
-    <div class="field">
-      <span class="label">Адреса</span>
-      <div style="display: flex; align-items: center; gap: 8px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px 10px 12px">
-        <span class="mono" style="flex: 1; font-size: 13px; word-break: break-all; user-select: text">a3f2b07c19de4f2a8c55e01b6d7a9c1e</span>
-        <button class="icon-btn" aria-label="Копіювати адресу" style="width: 34px; height: 34px; background: var(--surface-2)">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>
-        </button>
-      </div>
-    </div>
+    <dc-import name="AddressField" address="a3f2b07c19de4f2a8c55e01b6d7a9c1e" theme="{{theme}}" hint-size="100%,80px"></dc-import>
     <div class="field">
       <label for="cn">Імʼя для цього чату</label>
       <input id="cn" class="input" value="Оксана">
