@@ -10,6 +10,7 @@ import '../lora/lora_screen.dart';
 import '../nomadnet/nomad_screen.dart';
 import '../platform.dart';
 import '../providers.dart';
+import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import 'chats_screen.dart';
@@ -131,12 +132,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   };
 }
 
-IconData _icon(HomeSection s) => switch (s) {
-  HomeSection.chats => Icons.chat_bubble_outline,
-  HomeSection.nodes => Icons.hub_outlined,
-  HomeSection.browser => Icons.public,
-  HomeSection.lora => Icons.cell_tower,
-  HomeSection.settings => Icons.tune,
+KIconData _icon(HomeSection s, {bool rail = false}) => switch (s) {
+  HomeSection.chats => rail ? KIcons.railChats : KIcons.chats,
+  HomeSection.nodes => rail ? KIcons.railNodes : KIcons.nodes,
+  HomeSection.browser => rail ? KIcons.railBrowser : KIcons.browser,
+  HomeSection.lora => rail ? KIcons.railLora : KIcons.lora,
+  HomeSection.settings => rail ? KIcons.railSettings : KIcons.settings,
 };
 
 /// Short label (tab bar, rail) and full name (tooltip, screen readers).
@@ -205,9 +206,11 @@ class _TabItem extends StatelessWidget {
     required this.badge,
     required this.dot,
     required this.onTap,
+    this.rail = false,
   });
 
   final HomeSection section;
+  final bool rail;
   final (String, String) labels;
   final bool selected;
   final int badge;
@@ -224,12 +227,12 @@ class _TabItem extends StatelessWidget {
       button: true,
       excludeSemantics: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(rail ? 14 : 28),
         onTap: onTap,
         child: Ink(
           decoration: BoxDecoration(
             color: selected ? c.accentSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(rail ? 14 : 28),
           ),
           child: Stack(
             clipBehavior: Clip.none,
@@ -238,8 +241,8 @@ class _TabItem extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_icon(section), size: 22, color: fg),
-                    const SizedBox(height: 3),
+                    KIcon(_icon(section, rail: rail), size: 22, color: fg),
+                    SizedBox(height: rail ? 4 : 3),
                     Text(
                       labels.$1,
                       maxLines: 1,
@@ -247,7 +250,7 @@ class _TabItem extends StatelessWidget {
                       softWrap: false,
                       style: TextStyle(
                         color: fg,
-                        fontSize: 10.5,
+                        fontSize: rail ? 11 : 10.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -255,7 +258,11 @@ class _TabItem extends StatelessWidget {
                 ),
               ),
               if (badge > 0)
-                Positioned(top: 0, right: 6, child: CountBadge(badge)),
+                Positioned(
+                  top: rail ? 2 : 0,
+                  right: rail ? 8 : 6,
+                  child: CountBadge(badge, small: true),
+                ),
               if (dot)
                 Positioned(
                   top: 6,
@@ -332,6 +339,7 @@ class SectionRail extends ConsumerWidget {
                 height: 60,
                 child: _TabItem(
                   key: ValueKey('rail-${sec.name}'),
+                  rail: true,
                   section: sec,
                   labels: _labels(s, sec),
                   selected: sec == selected,

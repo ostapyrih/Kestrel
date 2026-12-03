@@ -10,6 +10,7 @@ import 'package:kestrel/bridge/bridge_store.dart';
 import 'package:kestrel/bridge/codec.dart';
 import 'package:kestrel/bridge/vault_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Text, ValueKey;
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/providers.dart';
 import 'package:kestrel/storage/chat_target.dart';
@@ -555,3 +556,14 @@ List<Override> fixtureOverrides({
     (ref) async => (address: fakeAddress, publicKey: fakePublicKey),
   ),
 ];
+
+/// The texts of a message's meta line (`meta-<id>`), space separated.
+String metaText(WidgetTester t, int id) => t
+    .widgetList<Text>(
+      find.descendant(
+        of: find.byKey(ValueKey('meta-$id')),
+        matching: find.byType(Text),
+      ),
+    )
+    .map((w) => w.data ?? '')
+    .join(' ');

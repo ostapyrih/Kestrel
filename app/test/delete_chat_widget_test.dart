@@ -8,6 +8,7 @@ import 'package:kestrel/screens/chat_screen.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/screens/delete_chat.dart';
 import 'package:kestrel/storage/repo.dart';
+import 'package:kestrel/theme/kestrel_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fixtures.dart';
@@ -222,11 +223,13 @@ void main() {
   });
 
   group('chat screen', () {
-    testWidgets('the menu has "Delete chat" and asks first', (tester) async {
+    testWidgets('the contact sheet has "Delete chat" and asks first', (
+      tester,
+    ) async {
       await show(tester, const ChatScreen(chatId: 1));
-      await tester.tap(find.byKey(const ValueKey('chat-menu')));
+      await tester.tap(find.byKey(const ValueKey('chat-title')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('menu-delete-chat')));
+      await tester.tap(find.byKey(const ValueKey('contact-delete')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('delete-chat-dialog')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('delete-confirm')));
@@ -236,19 +239,19 @@ void main() {
       ]);
     });
 
-    testWidgets('the menu item is disabled with the reason', (tester) async {
+    testWidgets('the delete row is disabled with the reason', (tester) async {
       node.deleteReason = 'delete_a_offline';
       await show(tester, const ChatScreen(chatId: 2));
-      await tester.tap(find.byKey(const ValueKey('chat-menu')));
+      await tester.tap(find.byKey(const ValueKey('chat-title')));
       await tester.pumpAndSettle();
       expect(
         find.textContaining('The bridge is not connected'),
         findsOneWidget,
       );
-      final item = tester.widget<PopupMenuItem<String>>(
-        find.byKey(const ValueKey('menu-delete-chat')),
+      final row = tester.widget<KestrelRow>(
+        find.byKey(const ValueKey('contact-delete')),
       );
-      expect(item.enabled, isFalse);
+      expect(row.onTap, isNull);
     });
   });
 }

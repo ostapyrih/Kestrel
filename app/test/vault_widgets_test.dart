@@ -95,11 +95,8 @@ void main() {
       expect(find.text('Відповісти з цього пристрою'), findsOneWidget);
       expect(find.byKey(const ValueKey('composer-input')), findsNothing);
       expect(find.byKey(const ValueKey('composer-send')), findsNothing);
-      // the usual "sender · route · transport" line, with the remote device
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('meta--1'))).data,
-        'B · iPhone · direct · TCP',
-      );
+      // the usual meta line, labelled with the remote device
+      expect(metaText(tester, -1), startsWith('B · iPhone '));
       expect(
         find.descendant(
           of: find.byKey(const ValueKey('badge-remote')),

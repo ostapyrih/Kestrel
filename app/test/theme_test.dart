@@ -5,6 +5,7 @@ import 'package:kestrel/providers.dart';
 import 'package:kestrel/screens/appearance_screen.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
+import 'package:kestrel/theme/kestrel_icons.dart';
 import 'package:kestrel/theme/kestrel_theme.dart';
 import 'package:kestrel/theme/kestrel_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -167,12 +168,12 @@ void main() {
 
     testWidgets('row: chevron only when tappable', (tester) async {
       await show(tester, const KestrelRow(title: 'Мережа'));
-      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      expect(find.byType(KIcon), findsNothing);
       var taps = 0;
       await show(tester, KestrelRow(title: 'Мережа', onTap: () => taps++));
       await tester.tap(find.text('Мережа'));
       expect(taps, 1);
-      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+      expect(find.byType(KIcon), findsOneWidget);
     });
 
     testWidgets('Soon chip and stub outline', (tester) async {

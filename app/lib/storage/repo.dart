@@ -33,6 +33,7 @@ class ChatRow {
     this.olderDone = false,
     this.remoteDeviceId,
     this.remoteDeviceName,
+    this.lastTransport,
   });
 
   factory ChatRow.fromMap(Map<String, Object?> m) => ChatRow(
@@ -46,6 +47,7 @@ class ChatRow {
     lastText: m['last_text'] as String?,
     bridgeLastId: m['bridge_last_id'] as int?,
     olderDone: (m['bridge_older_done'] as int?) == 1,
+    lastTransport: m['last_transport'] as String?,
   );
 
   final int id;
@@ -70,6 +72,9 @@ class ChatRow {
   /// [id] of such a chat is negative (`-vault_chats.id`).
   final String? remoteDeviceId;
   final String? remoteDeviceName;
+
+  /// Transport of the newest message (`tcp`, `lora`, ...), for the LoRa tag.
+  final String? lastTransport;
 
   bool get isRemote => remoteDeviceId != null;
 
@@ -793,7 +798,9 @@ class Repo {
   static const _chatSelect = '''
 SELECT c.*, a.identity AS identity,
   (SELECT text FROM messages m WHERE m.chat_id = c.id
-     ORDER BY m.ts DESC, m.id DESC LIMIT 1) AS last_text
+     ORDER BY m.ts DESC, m.id DESC LIMIT 1) AS last_text,
+  (SELECT transport FROM messages m WHERE m.chat_id = c.id
+     ORDER BY m.ts DESC, m.id DESC LIMIT 1) AS last_transport
 FROM chats c JOIN accounts a ON a.id = c.account_id''';
 
   /// Chats, newest first; [accountIdentity] `A`/`B` filters, null = all.

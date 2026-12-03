@@ -54,15 +54,17 @@ Rules for every step:
 
 ## R3. Chats
 
-- [ ] Chat list: Усі / Люди / Кімнати filter, rows with avatar, last message, time, unread,
-      LoRa tag, MeshChatX tag; multi-select and delete dialog
-- [ ] Chat: bubbles in the new colours, status and route badges, day separators, glass top bar
-      and composer, "+" button (attach sheet), mic button (stub)
-- [ ] Message sheet / desktop context menu: copy, delivery details, delete; reactions row (stub
-      until phase M)
-- [ ] Contact sheet / desktop contact pane: address, copy, QR, rename, mute, delete
-- [ ] New chat: address field, QR scan, recent announces
-- [ ] Desktop: chat list pane + chat pane + contact aside
+- [x] Chat list: Усі / Люди / Кімнати filter, search, rows with avatar, last message, time, unread,
+      LoRa tag, MeshChatX tag; server / LoRa / devices chips; multi-select and delete dialog.
+      Кімнати explains that rooms come with R7 (bridge rooms stay one tap away)
+- [x] Chat: bubbles in the new colours, status and route line, day chips, glass top bar
+      and composer, "+" button (attach sheet with stubs), mic and call buttons (stubs)
+- [x] Message sheet / desktop context menu: copy text and hash, delivery facts and log;
+      reactions row as a stub until phase M
+- [x] Contact sheet / desktop contact pane: address, copy, QR, rename, mute, delete;
+      paper message as a stub
+- [x] New chat: address field, paste, QR scan (phones, macOS), heard nearby with hops
+- [x] Desktop: chat list pane + chat pane + contact pane (from 1240 px)
 
 ## R4. Browser
 

@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import 'kestrel_icons.dart';
 import 'kestrel_theme.dart';
 
 /// Translucent blurred chrome (tab bar, top bar, composer, sheets). Content
@@ -52,19 +53,14 @@ class SoonChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: c.surface2,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: c.line),
-      ),
-      child: Text(
-        Strings.of(context).t('soon'),
-        style: TextStyle(
-          color: c.muted,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
+    // `.chip-soon`: transparent with a dashed muted outline
+    return CustomPaint(
+      painter: _DashedRRect(c.muted, 11, dash: 3, gap: 2, alpha: 1, width: 1),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          Strings.of(context).t('soon'),
+          style: TextStyle(color: c.muted, fontSize: 11),
         ),
       ),
     );
@@ -92,24 +88,35 @@ class StubOutline extends StatelessWidget {
 }
 
 class _DashedRRect extends CustomPainter {
-  _DashedRRect(this.color, this.radius);
+  _DashedRRect(
+    this.color,
+    this.radius, {
+    this.dash = 5,
+    this.gap = 4,
+    this.alpha = 0.6,
+    this.width = 1.2,
+  });
 
   final Color color;
   final double radius;
+  final double dash;
+  final double gap;
+  final double alpha;
+  final double width;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = color.withValues(alpha: 0.6)
+      ..color = color.withValues(alpha: alpha)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeWidth = width;
     final path = Path()
       ..addRRect(
         RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)),
       );
     for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, d + 5), paint);
+      for (var d = 0.0; d < m.length; d += dash + gap) {
+        canvas.drawPath(m.extractPath(d, d + dash), paint);
       }
     }
   }
@@ -119,7 +126,7 @@ class _DashedRRect extends CustomPainter {
       old.color != color || old.radius != radius;
 }
 
-/// Small uppercase section heading above a card.
+/// `.section-title`: a small muted heading above a card.
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key});
 
@@ -127,14 +134,13 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+    padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
     child: Text(
-      text.toUpperCase(),
+      text,
       style: TextStyle(
         color: KestrelColors.of(context).muted,
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
       ),
     ),
   );
@@ -142,22 +148,25 @@ class SectionTitle extends StatelessWidget {
 
 /// "LoRa" tag on rows and messages that went over the radio.
 class LoraTag extends StatelessWidget {
-  const LoraTag({super.key});
+  const LoraTag({super.key, this.size = 11});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      // `.tag-lora`: outlined in the LoRa colour
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
       decoration: BoxDecoration(
-        color: c.loraSoft,
+        border: Border.all(color: c.lora),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
         'LoRa',
         style: TextStyle(
           color: c.lora,
-          fontSize: 11,
+          fontSize: size,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -167,27 +176,30 @@ class LoraTag extends StatelessWidget {
 
 /// Round count badge (unread messages).
 class CountBadge extends StatelessWidget {
-  const CountBadge(this.count, {super.key});
+  const CountBadge(this.count, {super.key, this.small = false});
 
   final int count;
+
+  /// 18 px (tab bar, rail) instead of the list's 22 px.
+  final bool small;
 
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     return Container(
-      constraints: const BoxConstraints(minWidth: 18),
-      height: 18,
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      constraints: BoxConstraints(minWidth: small ? 18 : 22),
+      height: small ? 18 : 22,
+      padding: EdgeInsets.symmetric(horizontal: small ? 5 : 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: c.accent,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(small ? 9 : 11),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
         style: TextStyle(
           color: c.onAccent,
-          fontSize: 11,
+          fontSize: small ? 11 : 12,
           fontWeight: FontWeight.w700,
           height: 1,
         ),
@@ -202,14 +214,18 @@ class KestrelAvatar extends StatelessWidget {
   const KestrelAvatar({
     super.key,
     required this.name,
-    this.size = 44,
+    this.size = 48,
     this.square = false,
     this.lora = false,
+    this.accent = false,
   });
 
   final String name;
   final double size;
   final bool square;
+
+  /// Accent-tinted (the open conversation on desktop, the profile).
+  final bool accent;
 
   /// Tinted with the LoRa colour (a radio-only peer or node).
   final bool lora;
@@ -224,14 +240,22 @@ class KestrelAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: lora ? c.loraSoft : c.accentSoft,
-        borderRadius: BorderRadius.circular(square ? size * 0.28 : size / 2),
+        color: lora
+            ? c.loraSoft
+            : accent
+            ? c.accentSoft
+            : c.surface2,
+        borderRadius: BorderRadius.circular(square ? size * 0.29 : size / 2),
       ),
       child: Text(
         letter,
         style: TextStyle(
-          color: lora ? c.lora : c.accentText,
-          fontSize: size * 0.4,
+          color: lora
+              ? c.lora
+              : accent
+              ? c.accentText
+              : c.text,
+          fontSize: size * 0.36,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -313,7 +337,7 @@ class KestrelRow extends StatelessWidget {
             if (trailing != null)
               trailing!
             else if (onTap != null)
-              Icon(Icons.chevron_right, color: c.muted),
+              KIcon(KIcons.chevron, size: 18, color: c.muted),
           ],
         ),
       ),
@@ -398,6 +422,381 @@ class IconTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Icon(icon, size: 19, color: c.accentText),
+    );
+  }
+}
+
+/// Segmented control (filters such as Усі / Люди / Кімнати).
+class KestrelSegmented<T> extends StatelessWidget {
+  const KestrelSegmented({
+    super.key,
+    required this.values,
+    required this.labels,
+    required this.selected,
+    required this.onChanged,
+    this.keyPrefix = 'seg',
+  });
+
+  final List<T> values;
+  final List<String> labels;
+  final T selected;
+  final ValueChanged<T> onChanged;
+
+  /// Each segment gets the key `<keyPrefix>-<index>`.
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: c.field,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          for (final (i, v) in values.indexed)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
+                child: Semantics(
+                  selected: v == selected,
+                  button: true,
+                  child: InkWell(
+                    key: ValueKey('$keyPrefix-$i'),
+                    borderRadius: BorderRadius.circular(9),
+                    onTap: () => onChanged(v),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: v == selected
+                            ? c.accentSoft
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        labels[i],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: v == selected ? c.accentText : c.muted,
+                          fontWeight: v == selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tone of a [StatusChip].
+enum ChipTone { plain, accent, lora, danger }
+
+/// Small rounded chip with an optional status dot (connection, devices).
+class StatusChip extends StatelessWidget {
+  const StatusChip(
+    this.label, {
+    super.key,
+    this.tone = ChipTone.plain,
+    this.dot = false,
+    this.onTap,
+  });
+
+  final String label;
+  final ChipTone tone;
+  final bool dot;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final (bg, fg) = switch (tone) {
+      ChipTone.plain => (c.surface2, c.text),
+      ChipTone.accent => (c.accentSoft, c.accentText),
+      ChipTone.lora => (c.loraSoft, c.lora),
+      ChipTone.danger => (c.surface2, c.danger),
+    };
+    final chip = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: tone == ChipTone.plain || tone == ChipTone.danger
+              ? c.line
+              : Colors.transparent,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (dot) ...[
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Text(label, style: TextStyle(color: fg, fontSize: 13)),
+        ],
+      ),
+    );
+    if (onTap == null) return chip;
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: chip,
+    );
+  }
+}
+
+/// Round icon button (`.icon-btn` / `.fab`): accent filled ([filled]),
+/// glass outlined, or a dashed [stub] for a planned feature.
+class RoundIconButton extends StatelessWidget {
+  const RoundIconButton({
+    super.key,
+    this.icon,
+    this.kicon,
+    required this.tooltip,
+    required this.onPressed,
+    this.filled = false,
+    this.size = 40,
+    this.iconSize = 20,
+    this.outlined = true,
+    this.stub = false,
+    this.color,
+  });
+
+  final IconData? icon;
+  final KIconData? kicon;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool filled;
+  final double size;
+  final double iconSize;
+
+  /// Glass outline (unfilled buttons only).
+  final bool outlined;
+
+  /// Dashed outline: the feature is planned, the button does nothing yet.
+  final bool stub;
+
+  /// Icon colour of an unfilled button (default: text).
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final enabled = onPressed != null;
+    final fg = filled ? (enabled ? c.onAccent : c.muted) : (color ?? c.text);
+    Widget glyph = kicon != null
+        ? KIcon(kicon!, size: iconSize, color: fg)
+        : Icon(icon, size: iconSize, color: fg);
+    Widget button = Material(
+      color: filled ? (enabled ? c.accent : c.surface2) : Colors.transparent,
+      shape: CircleBorder(
+        side: !filled && outlined && !stub
+            ? BorderSide(color: c.glassLine)
+            : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox(
+          width: size,
+          height: size,
+          child: Center(child: glyph),
+        ),
+      ),
+    );
+    if (stub) {
+      button = CustomPaint(
+        foregroundPainter: _DashedRRect(
+          c.muted,
+          size / 2,
+          dash: 4,
+          gap: 3,
+          alpha: 1,
+          width: 1.5,
+        ),
+        child: button,
+      );
+    }
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        excludeSemantics: true,
+        child: button,
+      ),
+    );
+  }
+}
+
+/// Rounded chip separating days in a conversation.
+class DayChip extends StatelessWidget {
+  const DayChip(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Center(child: StatusChip(label)),
+  );
+}
+
+/// Grabber and title of a bottom sheet in the new style.
+class SheetHeader extends StatelessWidget {
+  const SheetHeader(this.title, {super.key, this.trailing});
+
+  final String title;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          ),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
+}
+
+/// `.card.list`: rows on a rounded card, separated by hairlines.
+class KCardList extends StatelessWidget {
+  const KCardList({super.key, required this.children, this.color});
+
+  final List<Widget> children;
+
+  /// Card colour (default: surface).
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: color ?? c.surface,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, w) in children.indexed) ...[
+              if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+              w,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// `.field`: a small muted label above its input.
+class KField extends StatelessWidget {
+  const KField({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Padding(
+        padding: const EdgeInsets.only(left: 2),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: KestrelColors.of(context).muted,
+            fontSize: 13,
+          ),
+        ),
+      ),
+      const SizedBox(height: 6),
+      child,
+    ],
+  );
+}
+
+/// `.topbar-nav`: a glass bar with back and an `.h2` title.
+class KTopBar extends StatelessWidget {
+  const KTopBar({super.key, required this.title, this.actions = const []});
+
+  final String title;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final canPop = Navigator.of(context).canPop();
+    return GlassSurface(
+      border: false,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.glassLine)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(canPop ? 8 : 20, 8, 12, 10),
+            child: Row(
+              children: [
+                if (canPop) ...[
+                  IconButton(
+                    key: const ValueKey('topbar-back'),
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
+                    icon: KIcon(KIcons.back, color: c.text),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 4),
+                ],
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ...actions,
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

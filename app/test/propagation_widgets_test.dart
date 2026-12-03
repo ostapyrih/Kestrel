@@ -409,9 +409,9 @@ void main() {
         node: FakeNode(),
         messages: [msg(11, 'propagated')],
       );
-      final t = tester.widget<Text>(find.byKey(const ValueKey('meta-11')));
-      expect(t.data, contains('через вузол'));
-      expect(t.data, isNot(contains('propagated')));
+      final t = metaText(tester, 11);
+      expect(t, contains('через вузол'));
+      expect(t, isNot(contains('propagated')));
     });
 
     testWidgets('English: "via node"', (tester) async {
@@ -422,8 +422,7 @@ void main() {
         locale: const Locale('en'),
         messages: [msg(11, 'propagated')],
       );
-      final t = tester.widget<Text>(find.byKey(const ValueKey('meta-11')));
-      expect(t.data, contains('via node'));
+      expect(metaText(tester, 11), contains('via node'));
     });
   });
 }
