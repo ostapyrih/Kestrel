@@ -14,6 +14,32 @@ against the Python reference.
 > **Status: beta (0.x).** Kestrel is used daily by its author, but expect rough edges and breaking changes
 > before 1.0. Bug reports are welcome.
 
+## Status at a glance
+
+| | Feature | Notes |
+| :---: | --- | --- |
+| ✅ | One-to-one messages | LXMF, works with Sideband, MeshChatX, NomadNet, rettui; delivery status and route per message |
+| ✅ | Offline delivery | propagation node picked automatically or by hand |
+| ✅ | Internet (TCP) | public entry point by default, own server in Settings |
+| ✅ | LoRa radio (RNode) | Bluetooth on phones, USB on desktop, all radio parameters editable |
+| ✅ | One address on all your devices | device group: shared address, synced chats, read state, deletions, browser data |
+| ✅ | NomadNet browser | pages, links, forms, file downloads, bookmarks, history, identify to a node |
+| ✅ | Notifications | all platforms; Android runs in the background, desktop hides to the tray |
+| ✅ | Key import and export | compatible with other Reticulum apps |
+| ✅ | Updates | in-app updater on desktop (signed), Obtainium on Android, AltStore on iOS |
+| ✅ | MeshChatX bridge | optional, for people who run MeshChatX on a server |
+| 🟡 | Sync between devices | works; still being made faster and more reliable |
+| 🟡 | iOS background | periodic mail checks only (no push without an Apple Developer account) |
+| ⬜ | New design | themes, reactions, sharing a location |
+| ⬜ | Group chats (RRC rooms) | native, without the bridge |
+| ⬜ | Voice | voice messages (Codec2, also over LoRa) and calls over the internet (LXST) |
+| ⬜ | LoRa channel picker | with a map of nearby nodes |
+| ⬜ | Attachments | images and files |
+| ⬜ | Local network discovery | AutoInterface (Wi-Fi without a server) |
+| ⬜ | Closed networks | IFAC |
+
+✅ works today · 🟡 works, with limits · ⬜ planned. Details and order: [docs/PLAN.md](docs/PLAN.md).
+
 ## What you can do
 
 - **Chat with anyone on Reticulum.** Send and receive LXMF messages with Kestrel, Sideband, MeshChatX,
@@ -169,13 +195,6 @@ the chats and rooms of that server's identity and can answer as it, in addition 
 chats are marked *MeshChatX*. The bridge is an add-on: Kestrel works fully without it, and turning it off
 removes only the bridged data from the device. Setup and protocol: [bridge/](bridge/) and
 [docs/bridge-protocol.md](docs/bridge-protocol.md).
-
-## Not there yet
-
-Planned before 1.0: voice (live calls over LXST on fast links, Codec2 voice messages over LoRa) and a LoRa
-channel picker with a map of nearby nodes. After 1.0: attachments (images, files), LXMF tickets, native RRC
-group chats, AutoInterface (local Wi-Fi discovery), IFAC closed networks. The full list is in
-[docs/PLAN.md](docs/PLAN.md) and [docs/post-release-checklist.md](docs/post-release-checklist.md).
 
 ## Development
 
