@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, контакт</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 676 }}" theme="{{theme}}" hint-size="676px,900px"></dc-import></div>
+<aside style="flex: 1; min-width: 0; border-left: 1px solid var(--line); background: var(--surface); padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; overflow: hidden" aria-label="Контакт">
+  <div style="display: flex; align-items: center; justify-content: space-between"><h2 class="h2">Контакт</h2><a class="icon-btn" href="Desktop.dc.html" aria-label="Закрити панель"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a></div>
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span class="avatar" style="width: 72px; height: 72px; font-size: 28px; border-radius: 36px; background: var(--accent-soft); color: var(--accent-text)">О</span><span class="h2">Оксана</span><span class="muted" style="font-size: 13px">в мережі · 2 стрибки · LoRa і сервер</span></div>
+  <div class="field"><span class="label">Адреса</span><div style="display: flex; align-items: center; gap: 8px"><span class="mono" style="flex: 1; font-size: 12.5px; word-break: break-all">a3f2c8d10e7b44a19f06d2e5b1c09c1e</span><button class="btn" style="padding: 6px 10px; font-size: 12.5px">Копіювати</button></div></div>
+  <div class="card list" style="background: var(--surface-2)">
+    <button class="row"><span class="row-main"><span class="row-title">Перейменувати</span></span></button>
+    <a class="row" href="PaperMessage.dc.html"><span class="row-main"><span class="row-title">Паперове повідомлення</span><span class="row-sub">QR або lxm://</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 5l7 7-7 7"></path></svg></a>
+    <div class="row"><span class="row-main"><span class="row-title">Без сповіщень</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Без сповіщень"><span></span></button></div>
+    <a class="row" href="DesktopLocation.dc.html"><span class="row-main"><span class="row-title">Місце Оксани</span><span class="row-sub">спільне ще 14 хв</span></span><span class="chip chip-accent" style="font-size: 11px">наживо</span></a>
+  </div>
+  <div style="flex: 1"></div>
+  <button class="btn btn-danger">Видалити чат</button>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

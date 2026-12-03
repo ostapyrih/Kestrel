@@ -14,8 +14,9 @@ one `project/*.dc.html` file.
 | Settings | `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `About`, `UpdateDialog` |
 | Browser and LoRa | `BrowserNodes`, `Bookmarks`, `LoraDevice` (BLE/USB scan), `LoraChannel` (presets, parameters, legal max), `LoraRegs` (dialog) |
 | Bridge | `BridgeSettings`, `BridgeSetup`, `Rooms`, `Room` |
-| Desktop | `Desktop` (chats), `DesktopNodes` (list and map), `DesktopBrowser`, `DesktopLora`, `DesktopSettings`: section rail, list, content |
-| Palette | `Palette`: tune colours live |
+| Desktop | Chats: `Desktop`, `DesktopNewChat`, `DesktopContact`, `DesktopMessageMenu`, `DesktopLocation`, `DesktopCall`, `DesktopRoom`. Sections: `DesktopNodes`, `DesktopBrowser`, `DesktopLora`, `DesktopLoraConnect`. Settings: `DesktopProfile`, `DesktopDevices`, `DesktopNetwork`, `DesktopNotifications`, `DesktopSettings` (appearance), `DesktopBridge`, `DesktopAbout` |
+| Desktop parts | `DesktopRail`, `DesktopChatList`, `DesktopChatPane`, `DesktopSettingsNav`: imported by the desktop screens, edit once |
+| Palette | `ThemeCompare` (all themes side by side), `Palette` (tune colours live) |
 
 Back buttons, rows and tabs are prototype links between the files, so the canvas can play
 the flows.
@@ -27,13 +28,17 @@ already has room for them.
 ## Colours
 
 All colours live in `project/theme.css` as CSS variables (`--bg`, `--surface`, `--text`,
-`--muted`, `--accent`, `--lora`, `--glass`, ...) under three themes:
+`--muted`, `--accent`, `--lora`, `--glass`, ...) under seven themes:
 
 - `.t-kestrel`: warm graphite, cream text, rust accent `#D0643A`, slate-blue LoRa `#8FB3D1`
 - `.t-light`: paper and ink, the same rust and slate a shade deeper
 - `.t-dusk`: cool slate night, ochre accent, terracotta LoRa
+- `.t-moss`: green-black, sage accent, amber LoRa
+- `.t-graphite`: neutral black, lime accent, cyan LoRa
+- `.t-ocean`: night navy, coral accent, sky-blue LoRa
+- `.t-paper`: neutral white, ink-blue accent, rust LoRa
 
-Every screen has a **Тема** tweak (kestrel / light / dusk), so any screen can be viewed in
+Every screen has a **Тема** tweak, so any screen can be viewed in
 any theme. To try new colours:
 
 1. Open the Palette page and change the colours in Tweaks. The sample chat, buttons,

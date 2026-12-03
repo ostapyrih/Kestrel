@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, підключити плату</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="lora" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<main style="flex: 1; padding: 28px 36px; display: flex; flex-direction: column; gap: 18px">
+  <div style="display: flex; align-items: center; gap: 12px"><h1 class="h1" style="font-size: 26px; flex: 1">LoRa</h1><span class="chip">Плату не підключено</span></div>
+  <div class="card" style="height: 200px"></div><div class="card" style="flex: 1"></div>
+</main>
+<a class="scrim" href="DesktopLora.dc.html" aria-label="Закрити"></a>
+<section class="dialog" role="dialog" aria-labelledby="lcn" style="left: 50%; right: auto; width: 560px; transform: translate(-50%, -50%)">
+  <h2 id="lcn" class="h2">Підключити плату RNode</h2>
+  <div class="seg" style="grid-template-columns: repeat(2, minmax(0, 1fr))" role="tablist" aria-label="Підключення"><button role="tab" aria-selected="true">USB</button><button role="tab" aria-selected="false">Bluetooth</button></div>
+  <div class="card list" style="background: var(--surface-2)">
+    <button class="row"><span class="row-main"><span class="row-title">COM4 · RNode 3A7F</span><span class="row-sub">Heltec V3 · прошивка 1.82</span></span><span class="chip chip-lora" style="font-size: 11px"><span class="dot"></span>знайдено</span></button>
+    <button class="row"><span class="row-main"><span class="row-title">COM7</span><span class="row-sub">Невідомий пристрій USB-serial</span></span></button>
+  </div>
+  <p class="hint">Плату без прошивки RNode можна прошити командою rnodeconf --autoinstall.</p>
+  <div style="display: flex; gap: 8px; justify-content: flex-end"><a class="btn" href="DesktopLora.dc.html" style="text-decoration: none">Скасувати</a><a class="btn btn-primary" href="DesktopLora.dc.html" style="text-decoration: none">Підключити</a></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

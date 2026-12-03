@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, сповіщення</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopSettingsNav" active="notifications" theme="{{theme}}" hint-size="280px,900px"></dc-import></div>
+<main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
+<h2 class="h1" style="font-size: 24px">Сповіщення</h2>
+<div class="card list">
+  <div class="row"><span class="row-main"><span class="row-title">Сповіщення системи</span><span class="row-sub">Коли вікно згорнуте або в треї</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Сповіщення"><span></span></button></div>
+  <div class="row"><span class="row-main"><span class="row-title">Показувати текст</span><span class="row-sub">Інакше лише «Нове повідомлення»</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Показувати текст"><span></span></button></div>
+  <div class="row"><span class="row-main"><span class="row-title">Звук</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Звук"><span></span></button></div>
+  <div class="row"><span class="row-main"><span class="row-title">Лічильник на значку в треї</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Лічильник"><span></span></button></div>
+</div>
+<h3 class="section-title" style="margin: 4px 4px 0 4px">Вимкнені чати</h3>
+<div class="card list">
+  <div class="row"><span class="avatar avatar-sm">М</span><span class="row-main"><span class="row-title">Майстерня</span><span class="row-sub">до ранку</span></span><button class="btn btn-ghost">Увімкнути</button></div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: розділи налаштувань на компі</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.hov:hover{background:var(--line)}</style>
+</helmet>
+<section class="t-{{theme}}" aria-label="Розділи налаштувань" style="width: 280px; height: 900px; box-sizing: border-box; border-right: 1px solid var(--line); background: var(--surface); padding: 18px 10px; display: flex; flex-direction: column; gap: 4px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <h1 class="h2" style="font-size: 22px; padding: 0 8px 10px 8px">Налаштування</h1>
+  <sc-for list="{{sections}}" as="s" hint-placeholder-count="7">
+    <a class="hov" href="{{s.href}}" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; text-decoration: none; color: {{s.fg}}; background: {{s.bg}}; font-size: 14px; font-weight: 500">{{s.label}}</a>
+  </sc-for>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["profile","devices","network","notifications","appearance","bridge","about"],"default":"appearance"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'appearance';
+    const sections = [
+      { id: 'profile', label: 'Профіль', href: 'DesktopProfile.dc.html' },
+      { id: 'devices', label: 'Мої пристрої', href: 'DesktopDevices.dc.html' },
+      { id: 'network', label: 'Мережа', href: 'DesktopNetwork.dc.html' },
+      { id: 'notifications', label: 'Сповіщення', href: 'DesktopNotifications.dc.html' },
+      { id: 'appearance', label: 'Вигляд', href: 'DesktopSettings.dc.html' },
+      { id: 'bridge', label: 'Міст MeshChatX', href: 'DesktopBridge.dc.html' },
+      { id: 'about', label: 'Про застосунок', href: 'DesktopAbout.dc.html' }
+    ];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      sections: sections.map((s) => ({ ...s, bg: s.id === active ? 'var(--accent-soft)' : 'transparent', fg: s.id === active ? 'var(--accent-text)' : 'var(--text)' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

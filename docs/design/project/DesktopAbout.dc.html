@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, про застосунок</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopSettingsNav" active="about" theme="{{theme}}" hint-size="280px,900px"></dc-import></div>
+<main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
+<h2 class="h1" style="font-size: 24px">Про застосунок</h2>
+<div style="display: flex; align-items: center; gap: 14px"><span style="width: 56px; height: 56px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700">K</span><span class="row-main"><span class="h2">Kestrel 0.17.0</span><span class="muted" style="font-size: 13px">Reticulum 1.6.2 · Windows</span></span></div>
+<section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; border-color: var(--accent)" aria-labelledby="up">
+  <div style="display: flex; align-items: center; gap: 10px"><h3 id="up" class="h2" style="flex: 1">Доступна 0.18.0</h3><span class="muted" style="font-size: 13px">42 МБ</span></div>
+  <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 14px"><li>Нова навігація і бічна панель розділів</li><li>Реакції й надсилання місця</li><li>LoRa на законному максимумі потужності</li></ul>
+  <div style="display: flex; gap: 8px"><button class="btn btn-primary">Завантажити й перезапустити</button><button class="btn">Пізніше</button></div>
+</section>
+<div class="card list">
+  <div class="row"><span class="row-main"><span class="row-title">Перевіряти оновлення</span><span class="row-sub">Раз на день, з GitHub</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Перевіряти оновлення"><span></span></button></div>
+  <div class="row"><span class="row-main"><span class="row-title">Згортати в трей</span><span class="row-sub">Закриття вікна лишає вузол працювати</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Згортати в трей"><span></span></button></div>
+  <div class="row"><span class="row-main"><span class="row-title">Запускати з системою</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Автозапуск"><span></span></button></div>
+  <button class="row"><span class="row-main"><span class="row-title">Журнал подій</span><span class="row-sub">Для звіту про помилку</span></span></button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

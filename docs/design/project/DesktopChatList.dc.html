@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: список чатів на компі</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.hov:hover{background:var(--line)}</style>
+</helmet>
+<section class="t-{{theme}}" aria-label="Чати" style="width: 340px; height: 900px; box-sizing: border-box; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--surface); font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <div style="padding: 18px 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <h1 class="h2" style="font-size: 22px; flex: 1">Повідомлення</h1>
+      <a class="fab" href="DesktopNewChat.dc.html" aria-label="Новий чат (Ctrl+N)" style="width: 34px; height: 34px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
+    </div>
+    <input class="input" placeholder="Пошук (Ctrl+K)" aria-label="Пошук" style="font-size: 14px; padding: 8px 12px">
+  </div>
+  <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
+    <sc-for list="{{chats}}" as="c" hint-placeholder-count="8">
+      <a class="hov" href="{{c.href}}" style="display: flex; align-items: center; gap: 10px; padding: 9px 16px; text-decoration: none; color: inherit; background: {{c.sel}}">
+        <span class="avatar" style="width: 40px; height: 40px; font-size: 15px">{{c.initial}}</span>
+        <span class="row-main">
+          <span style="display: flex; gap: 6px"><b style="font-weight: 600; font-size: 14px; flex: 1">{{c.name}}</b><span class="muted" style="font-size: 12px">{{c.time}}</span></span>
+          <span class="muted" style="font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.last}}</span>
+        </span>
+        <sc-if value="{{c.hasNew}}" hint-placeholder-val="{{ false }}"><span class="badge">{{c.unread}}</span></sc-if>
+      </a>
+    </sc-for>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"selected":{"editor":"enum","options":["none","Оксана","Андрій","#загальна"],"default":"Оксана"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":340,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const selected = this.props.selected ?? 'Оксана';
+    const chats = [
+      { name: 'Оксана', last: 'Добре, до зустрічі', time: '14:32', href: 'Desktop.dc.html' },
+      { name: 'Андрій', last: 'Сигнал є, два стрибки', time: '13:05', unread: 2, href: 'Desktop.dc.html' },
+      { name: '#загальна', last: 'Андрій: Супер, дякую', time: '12:12', unread: 3, href: 'DesktopRoom.dc.html' },
+      { name: 'Тарас', last: 'Надіслав через вузол', time: '11:40', unread: 1, href: 'Desktop.dc.html' },
+      { name: 'Нотатки', last: 'Антена, павербанк, кабель', time: '10:12', href: 'Desktop.dc.html' },
+      { name: 'Марта', last: 'Фото завтра скину', time: 'Вчора', href: 'Desktop.dc.html' },
+      { name: 'Ярослав', last: 'Дякую, все дійшло', time: 'Пн', href: 'Desktop.dc.html' },
+      { name: 'Ірина', last: 'Ти бачив нову сторінку?', time: 'Нд', href: 'Desktop.dc.html' }
+    ];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      chats: chats.map((c) => ({ ...c, initial: c.name.replace('#', '').slice(0, 1).toUpperCase(), sel: c.name === selected ? 'var(--accent-soft)' : 'transparent', hasNew: !!c.unread && c.name !== selected, unread: c.unread || 0 }))
+    };
+  }
+}
+</script>
+</body>
+</html>

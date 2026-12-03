@@ -80,6 +80,106 @@
   --scrim: rgba(0, 0, 0, 0.5);
 }
 
+/* Мох: deep green-black, sage accent, amber LoRa */
+.t-moss {
+  --bg: #101412;
+  --surface: #181E1B;
+  --surface-2: #212925;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #E3E8E2;
+  --muted: #9AA59D;
+  --accent: #8DB87A;
+  --accent-text: #A8CF96;
+  --accent-soft: rgba(141, 184, 122, 0.16);
+  --on-accent: #0F1A0B;
+  --lora: #E2B65C;
+  --lora-soft: rgba(226, 182, 92, 0.14);
+  --danger: #E5735C;
+  --bubble-in: rgba(255, 255, 255, 0.07);
+  --bubble-out: #24331F;
+  --field: rgba(0, 0, 0, 0.25);
+  --glass: rgba(24, 30, 27, 0.6);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-hi: rgba(255, 255, 255, 0.14);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.5);
+}
+
+/* Графіт: neutral black, lime accent, cyan LoRa */
+.t-graphite {
+  --bg: #111111;
+  --surface: #1A1A1A;
+  --surface-2: #242424;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #F2F2F0;
+  --muted: #A0A09C;
+  --accent: #D7F05A;
+  --accent-text: #DDF27A;
+  --accent-soft: rgba(215, 240, 90, 0.16);
+  --on-accent: #161A05;
+  --lora: #6FC3D6;
+  --lora-soft: rgba(111, 195, 214, 0.14);
+  --danger: #F0705C;
+  --bubble-in: rgba(255, 255, 255, 0.07);
+  --bubble-out: #2A2F14;
+  --field: rgba(0, 0, 0, 0.25);
+  --glass: rgba(26, 26, 26, 0.6);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-hi: rgba(255, 255, 255, 0.14);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.5);
+}
+
+/* Океан: night navy, coral accent, sky-blue LoRa */
+.t-ocean {
+  --bg: #0D1620;
+  --surface: #142130;
+  --surface-2: #1C2C3E;
+  --line: rgba(255, 255, 255, 0.08);
+  --text: #E6EDF5;
+  --muted: #93A3B5;
+  --accent: #FF7A59;
+  --accent-text: #FF9A80;
+  --accent-soft: rgba(255, 122, 89, 0.16);
+  --on-accent: #2A0C04;
+  --lora: #7CC4FF;
+  --lora-soft: rgba(124, 196, 255, 0.14);
+  --danger: #FF6B6B;
+  --bubble-in: rgba(255, 255, 255, 0.07);
+  --bubble-out: #3A2530;
+  --field: rgba(0, 0, 0, 0.25);
+  --glass: rgba(20, 33, 48, 0.6);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-hi: rgba(255, 255, 255, 0.14);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --scrim: rgba(0, 0, 0, 0.5);
+}
+
+/* Папір: neutral white, ink-blue accent, rust LoRa */
+.t-paper {
+  --bg: #F7F7F4;
+  --surface: #FFFFFF;
+  --surface-2: #ECECE7;
+  --line: rgba(0, 0, 0, 0.09);
+  --text: #18181A;
+  --muted: #5F5F66;
+  --accent: #2453D6;
+  --accent-text: #1F47BA;
+  --accent-soft: rgba(36, 83, 214, 0.12);
+  --on-accent: #FFFFFF;
+  --lora: #A64E14;
+  --lora-soft: rgba(166, 78, 20, 0.12);
+  --danger: #C23A2B;
+  --bubble-in: #FFFFFF;
+  --bubble-out: #DCE5FA;
+  --field: rgba(0, 0, 0, 0.05);
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-line: rgba(0, 0, 0, 0.08);
+  --glass-hi: rgba(255, 255, 255, 0.75);
+  --shadow: rgba(20, 20, 30, 0.14);
+  --scrim: rgba(0, 0, 0, 0.35);
+}
+
 /* ---- shared components ------------------------------------------------- */
 
 .screen { position: relative; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }

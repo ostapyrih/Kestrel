@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, мережа</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopSettingsNav" active="network" theme="{{theme}}" hint-size="280px,900px"></dc-import></div>
+<main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
+<h2 class="h1" style="font-size: 24px">Мережа</h2>
+<h3 class="section-title" style="margin: 4px 4px 0 4px">Сервер Reticulum</h3>
+<div class="card" style="padding: 14px 16px; display: flex; align-items: flex-end; gap: 10px">
+  <div class="field" style="flex: 3"><label for="h">Адреса</label><input id="h" class="input" value="rns.example.org"></div>
+  <div class="field" style="flex: 1"><label for="p">Порт</label><input id="p" class="input" value="4242"></div>
+  <button class="btn">Застосувати</button>
+</div>
+<div style="display: flex; gap: 8px; align-items: center"><span class="chip chip-accent"><span class="dot"></span>Підключено</span><span class="muted" style="font-size: 13px">2 стрибки до мережі · 42 вузли чути</span></div>
+<h3 class="section-title" style="margin: 4px 4px 0 4px">Пошта через вузол</h3>
+<div class="card list">
+  <div class="row"><span class="row-main"><span class="row-title">Вибирати вузол автоматично</span><span class="row-sub">Найближчий, що відповідає</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Автоматичний вибір"><span></span></button></div>
+  <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><button class="row"><span class="check {{n.cls}}"></span><span class="row-main"><span class="row-title">{{n.name}}</span><span class="row-sub mono">{{n.hash}}</span></span><span class="muted" style="font-size: 12.5px">{{n.hops}}</span></button></sc-for>
+</div>
+<div style="display: flex; gap: 8px; align-items: center"><button class="btn">Перевірити пошту</button><span class="muted" style="font-size: 13px">3 хв тому · нових 2</span></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel', nodes: [{ name: 'Київ-пошта', hash: 'a3f0…91c2', hops: '2 стрибки', on: true }, { name: 'Львів LXMF', hash: '5be1…0d47', hops: '3 стрибки' }, { name: 'Мій сервер', hash: '0c92…ee10', hops: '1 стрибок' }, { name: 'Prop EU-1', hash: 'f71a…3b08', hops: '5 стрибків' }].map((n) => ({ ...n, cls: n.on ? 'on' : '' })) };
+  }
+}
+</script>
+</body>
+</html>

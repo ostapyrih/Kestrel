@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, міст</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopSettingsNav" active="bridge" theme="{{theme}}" hint-size="280px,900px"></dc-import></div>
+<main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
+<h2 class="h1" style="font-size: 24px">Міст MeshChatX</h2>
+<p class="hint">Міст звʼязує Kestrel з вашим сервером MeshChatX: кімнати, архів і резервна копія чатів.</p>
+<div class="card list">
+  <div class="row"><span class="row-main"><span class="row-title">Використовувати міст</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Міст"><span></span></button></div>
+  <div class="row"><span class="row-main"><span class="row-title">Стан</span><span class="row-sub">Протокол 3 · міст 0.9.1</span></span><span class="chip chip-accent"><span class="dot"></span>Підключено</span></div>
+  <a class="row" href="DesktopRoom.dc.html"><span class="row-main"><span class="row-title">Кімнати</span><span class="row-sub">4 кімнати, 2 з новими · показуються в списку чатів</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 5l7 7-7 7"></path></svg></a>
+</div>
+<h3 class="section-title" style="margin: 4px 4px 0 4px">Сховище чатів</h3>
+<div class="card list">
+  <div class="row"><span class="row-main"><span class="row-title">Зберігати копію на мосту</span><span class="row-sub">Зашифровано вашим ключем, сервер не бачить текст</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Сховище"><span></span></button></div>
+  <div class="row"><span class="row-main"><span class="row-title">Остання синхронізація</span><span class="row-sub">5 хв тому · 1 284 повідомлення</span></span><button class="btn" style="padding: 8px 12px">Зараз</button></div>
+</div>
+<div class="field" style="max-width: 460px"><label for="ba">Адреса іншого мосту</label><div style="display: flex; gap: 8px"><input id="ba" class="input mono" placeholder="32 символи hex" style="font-size: 13px"><button class="btn">Підключити</button></div></div>
+<div><button class="btn btn-danger">Відʼєднати</button></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>
