@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.17.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.6...app-v0.17.0) (2026-12-03)
+
+
+### Features
+
+* **app:** clearer settings, copyable messages and contact addresses ([3f21445](https://github.com/ostapyrih/Kestrel/commit/3f21445d34daf8652306b0fdded8fcd2319f1dd5))
+
+
+### Bug Fixes
+
+* **app:** keep the NomadNet browser responsive, app-bar back leaves it, deleted chats stay deleted ([60adfff](https://github.com/ostapyrih/Kestrel/commit/60adfff3caca06a5c0426c90365ad6af6a8d9043))
+* **sync:** deliver messages behind a lost record at once, ask for gaps promptly ([#79](https://github.com/ostapyrih/Kestrel/issues/79)) ([4a73c38](https://github.com/ostapyrih/Kestrel/commit/4a73c38600349ac5ec663e0d45508d530153238c))
+
+
+### Documentation
+
+* edge cases E38-E41, PLAN rows P (published), S2, R2. ([4a73c38](https://github.com/ostapyrih/Kestrel/commit/4a73c38600349ac5ec663e0d45508d530153238c))
+
 ## [0.16.6](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.5...app-v0.16.6) (2026-12-02)
 
 
