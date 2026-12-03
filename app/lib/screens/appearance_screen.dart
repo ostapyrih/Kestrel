@@ -20,110 +20,75 @@ class AppearanceScreen extends ConsumerWidget {
     Future<void> set(String key, String value) => repo.setSetting(key, value);
 
     final desktop = SettingsPage.isDesktopPane(context);
-    return Scaffold(
-      appBar: desktop ? null : TopBarNav(title: s.t('st_appearance')),
-      body: Align(
-        alignment: desktop ? Alignment.topCenter : Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: desktop ? 760 : double.infinity,
+    Widget toggle(String key, String title, String hint, bool v, String set_) =>
+        KestrelRow(
+          title: title,
+          subtitle: hint,
+          trailing: Switch(
+            key: ValueKey(key),
+            value: v,
+            onChanged: (on) => set(set_, on ? '1' : '0'),
           ),
-          child: ListView(
-            padding: EdgeInsets.only(
-              top: desktop ? 28 : 0,
-              bottom: 24,
-              left: desktop ? 24 : 0,
-              right: desktop ? 24 : 0,
-            ),
-            children: [
-              if (desktop)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    s.t('st_appearance'),
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
+        );
+    // Appearance.dc.html / DesktopSettings.dc.html: four themes a row, then
+    // the switches in one card
+    return SettingsPage(
+      title: s.t('st_appearance'),
+      children: [
+        SectionTitle(s.t('appearance_theme')),
+        LayoutBuilder(
+          builder: (context, box) {
+            final gap = desktop ? 12.0 : 8.0;
+            final w = (box.maxWidth - 3 * gap) / 4;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final t in KestrelThemeId.values)
+                  SizedBox(
+                    width: w,
+                    child: ThemePreview(
+                      key: ValueKey('theme-${t.name}'),
+                      theme: t,
+                      label: s.t('theme_${t.name}'),
+                      selected: t == a.theme,
+                      previewHeight: desktop ? 70 : 44,
+                      onTap: () => set(SettingKeys.appearanceTheme, t.name),
                     ),
                   ),
-                ),
-              SectionTitle(s.t('appearance_theme')),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    final cols = (box.maxWidth / 150).floor().clamp(2, 7);
-                    return GridView.count(
-                      crossAxisCount: cols,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.95,
-                      children: [
-                        for (final t in KestrelThemeId.values)
-                          ThemePreview(
-                            key: ValueKey('theme-${t.name}'),
-                            theme: t,
-                            label: s.t('theme_${t.name}'),
-                            selected: t == a.theme,
-                            onTap: () =>
-                                set(SettingKeys.appearanceTheme, t.name),
-                          ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        key: const ValueKey('appearance-system'),
-                        title: Text(s.t('appearance_system')),
-                        subtitle: Text(
-                          s.t('appearance_system_hint', {
-                            'light': s.t('theme_${a.lightPartner.name}'),
-                            'dark': s.t('theme_${a.darkPartner.name}'),
-                          }),
-                        ),
-                        value: a.followSystem,
-                        onChanged: (v) => set(
-                          SettingKeys.appearanceFollowSystem,
-                          v ? '1' : '0',
-                        ),
-                      ),
-                      const Divider(),
-                      SwitchListTile(
-                        key: const ValueKey('appearance-less-glass'),
-                        title: Text(s.t('appearance_less_glass')),
-                        subtitle: Text(s.t('appearance_less_glass_hint')),
-                        value: a.lessGlass,
-                        onChanged: (v) =>
-                            set(SettingKeys.appearanceLessGlass, v ? '1' : '0'),
-                      ),
-                      const Divider(),
-                      SwitchListTile(
-                        key: const ValueKey('appearance-compact'),
-                        title: Text(s.t('appearance_compact')),
-                        subtitle: Text(s.t('appearance_compact_hint')),
-                        value: a.compact,
-                        onChanged: (v) =>
-                            set(SettingKeys.appearanceCompact, v ? '1' : '0'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
-      ),
+        KCardList(
+          children: [
+            toggle(
+              'appearance-system',
+              s.t('appearance_system'),
+              s.t('appearance_system_hint', {
+                'light': s.t('theme_${a.lightPartner.name}'),
+                'dark': s.t('theme_${a.darkPartner.name}'),
+              }),
+              a.followSystem,
+              SettingKeys.appearanceFollowSystem,
+            ),
+            toggle(
+              'appearance-less-glass',
+              s.t('appearance_less_glass'),
+              s.t('appearance_less_glass_hint'),
+              a.lessGlass,
+              SettingKeys.appearanceLessGlass,
+            ),
+            toggle(
+              'appearance-compact',
+              s.t('appearance_compact'),
+              s.t('appearance_compact_hint'),
+              a.compact,
+              SettingKeys.appearanceCompact,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -136,8 +101,11 @@ class ThemePreview extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.previewHeight = 56,
   });
 
+  /// The miniature chat: 44 on phones, 70 on desktop (the mockups).
+  final double previewHeight;
   final KestrelThemeId theme;
   final String label;
   final bool selected;
@@ -168,7 +136,7 @@ class ThemePreview extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.all(8),
+          padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: c.bg,
             borderRadius: BorderRadius.circular(16),
@@ -179,10 +147,12 @@ class ThemePreview extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Expanded(
+              SizedBox(
+                height: previewHeight,
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.all(previewHeight < 60 ? 6 : 8),
                   decoration: BoxDecoration(
                     color: c.surface,
                     borderRadius: BorderRadius.circular(10),
@@ -195,10 +165,12 @@ class ThemePreview extends StatelessWidget {
                         0.6,
                         Alignment.centerLeft,
                       ),
-                      const SizedBox(height: 5),
+                      SizedBox(height: previewHeight < 60 ? 4 : 5),
                       bar(c.accent, 0.5, Alignment.centerRight),
-                      const SizedBox(height: 5),
-                      bar(c.lora, 0.3, Alignment.centerLeft),
+                      if (previewHeight >= 60) ...[
+                        const SizedBox(height: 5),
+                        bar(c.lora, 0.3, Alignment.centerLeft),
+                      ],
                     ],
                   ),
                 ),

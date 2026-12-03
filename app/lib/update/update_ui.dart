@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../platform.dart';
 import '../providers.dart';
 import '../theme/kestrel_theme.dart';
+import '../theme/kestrel_widgets.dart';
 import 'release_key.dart';
 import 'releases.dart';
 import 'update_outcome.dart';
@@ -264,66 +265,66 @@ class UpdateDialog extends ConsumerWidget {
   }
 }
 
-/// Settings block: current version, the auto-check switch and "Check now".
-/// Desktop only; renders nothing on mobile.
-class UpdateSettingsSection extends ConsumerWidget {
-  const UpdateSettingsSection({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!isDesktop) return const SizedBox.shrink();
-    final service = ref.watch(updateServiceProvider);
-    if (!service.enabled) return const SizedBox.shrink();
-    final st = ref.watch(updateStateProvider).value ?? service.state;
-    final auto = ref.watch(settingProvider(updateAutoCheckKey)).value != '0';
-    final text = Theme.of(context).textTheme;
-    final line = switch (st.status) {
-      UpdateStatus.checking => ut(context, 'upd_checking'),
-      UpdateStatus.upToDate => ut(context, 'upd_up_to_date'),
-      UpdateStatus.available => ut(context, 'upd_available', {
-        'v': '${st.release?.version}',
-      }),
-      UpdateStatus.error => updateErrorText(context, st),
-      _ => null,
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Divider(height: 32),
-        Text(ut(context, 'upd_title'), style: text.titleSmall),
-        const SizedBox(height: 4),
-        Text(
-          ut(context, 'upd_version', {'v': '${st.current ?? ''}'}),
-          style: text.bodySmall,
-        ),
-        SwitchListTile(
-          key: const ValueKey('update-auto'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(ut(context, 'upd_auto')),
-          value: auto,
-          onChanged: (v) => ref
-              .read(repoProvider)
-              .setSetting(updateAutoCheckKey, v ? '1' : '0'),
-        ),
-        ListTile(
-          key: const ValueKey('update-check-now'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.refresh),
-          title: Text(ut(context, 'upd_check_now')),
-          subtitle: line == null ? null : Text(line),
-          onTap: st.status == UpdateStatus.checking
-              ? null
-              : () async {
-                  await service.checkNow();
-                  final s = service.state;
-                  if (s.status == UpdateStatus.available && context.mounted) {
-                    await showUpdateDialog(context);
-                  }
-                },
-        ),
-      ],
-    );
-  }
+/// Update rows for the About card (About.dc.html, DesktopAbout.dc.html):
+/// the state with "Check now" (or "What is new" when a release is out) and
+/// the auto-check switch. Desktop only; nothing on mobile.
+List<Widget> updateSettingsRows(BuildContext context, WidgetRef ref) {
+  if (!isDesktop) return const [];
+  final service = ref.watch(updateServiceProvider);
+  if (!service.enabled) return const [];
+  final c = KestrelColors.of(context);
+  final st = ref.watch(updateStateProvider).value ?? service.state;
+  final auto = ref.watch(settingProvider(updateAutoCheckKey)).value != '0';
+  final available = st.status == UpdateStatus.available;
+  final line = switch (st.status) {
+    UpdateStatus.checking => ut(context, 'upd_checking'),
+    UpdateStatus.upToDate => ut(context, 'upd_up_to_date'),
+    UpdateStatus.available => ut(context, 'upd_available', {
+      'v': '${st.release?.version}',
+    }),
+    UpdateStatus.error => updateErrorText(context, st),
+    _ => ut(context, 'upd_version', {'v': '${st.current ?? ''}'}),
+  };
+  return [
+    KestrelRow(
+      title: ut(context, 'upd_title'),
+      subtitle: line,
+      subtitleColor: available
+          ? c.accentText
+          : st.status == UpdateStatus.error
+          ? c.danger
+          : null,
+      trailing: available
+          ? FilledButton(
+              key: const ValueKey('update-whats-new'),
+              onPressed: () => showUpdateDialog(context),
+              child: Text(ut(context, 'upd_whats_new')),
+            )
+          : OutlinedButton(
+              key: const ValueKey('update-check-now'),
+              onPressed: st.status == UpdateStatus.checking
+                  ? null
+                  : () async {
+                      await service.checkNow();
+                      if (service.state.status == UpdateStatus.available &&
+                          context.mounted) {
+                        await showUpdateDialog(context);
+                      }
+                    },
+              child: Text(ut(context, 'upd_check_now')),
+            ),
+    ),
+    KestrelRow(
+      title: ut(context, 'upd_auto'),
+      trailing: Switch(
+        key: const ValueKey('update-auto'),
+        value: auto,
+        onChanged: (v) => ref
+            .read(repoProvider)
+            .setSetting(updateAutoCheckKey, v ? '1' : '0'),
+      ),
+    ),
+  ];
 }
 
 /// One line for the failure banner: the reason and exit code only when known.

@@ -511,78 +511,102 @@ class AboutScreen extends ConsumerWidget {
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
     final version = ref.watch(appVersionProvider).value;
-    return _Page(
+    final desktop = SettingsPage.isDesktopPane(context);
+    Widget logo(double size) => Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.accent,
+        borderRadius: BorderRadius.circular(size * 0.28),
+      ),
+      child: Text(
+        'K',
+        style: TextStyle(
+          color: c.onAccent,
+          fontSize: size * 0.48,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+    final rns = 'Reticulum $reticulumVersion';
+    // About.dc.html: centred logo; DesktopAbout.dc.html: logo and name in a row
+    final header = desktop
+        ? Row(
+            children: [
+              logo(56),
+              const SizedBox(width: 14),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    version == null ? 'Kestrel' : 'Kestrel $version',
+                    key: const ValueKey('about-version'),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '$rns · ${platformName()}',
+                    style: TextStyle(color: c.muted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ],
+          )
+        : Column(
+            children: [
+              const SizedBox(height: 8),
+              logo(72),
+              const SizedBox(height: 8),
+              const Text(
+                'Kestrel',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                [
+                  if (version != null) s.t('version_n', {'v': version}),
+                  rns,
+                ].join(' · '),
+                key: const ValueKey('about-version'),
+                style: TextStyle(color: c.muted, fontSize: 13),
+              ),
+            ],
+          );
+    final licenses = KestrelRow(
+      key: const ValueKey('about-licenses'),
+      title: s.t('about_licenses'),
+      subtitle: 'github.com/ostapyrih/Kestrel',
+      onTap: () => showLicensePage(
+        context: context,
+        applicationName: 'Kestrel',
+        applicationVersion: version,
+      ),
+    );
+    return SettingsPage(
       title: s.t('st_about'),
       children: [
-        Column(
-          children: [
-            const SizedBox(height: 8),
-            Container(
-              width: 72,
-              height: 72,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: c.accent,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'K',
-                style: TextStyle(
-                  color: c.onAccent,
-                  fontSize: 34,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Kestrel',
-              style: TextStyle(
-                color: c.text,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              version == null ? '' : s.t('version_n', {'v': version}),
-              key: const ValueKey('about-version'),
-              style: TextStyle(color: c.muted, fontSize: 13),
-            ),
-          ],
-        ),
-        if (isDesktop) ...[
-          const SettingsCard(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-            children: [UpdateSettingsSection()],
-          ),
-          const SettingsCard(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-            children: [DesktopSettingsSection()],
-          ),
-        ] else
-          SettingsCard(
+        header,
+        if (isDesktop)
+          KCardList(
+            children: [
+              ...updateSettingsRows(context, ref),
+              const CloseToTrayRow(),
+              if (desktop) licenses,
+            ],
+          )
+        else
+          KCardList(
             children: [
               KestrelRow(
-                icon: Icons.system_update_outlined,
                 title: s.t('about_updates'),
                 subtitle: s.t('about_updates_mobile'),
               ),
             ],
           ),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: KestrelRow(
-            key: const ValueKey('about-licenses'),
-            icon: Icons.description_outlined,
-            title: s.t('about_licenses'),
-            subtitle: 'github.com/ostapyrih/Kestrel',
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: 'Kestrel',
-              applicationVersion: version,
-            ),
-          ),
-        ),
+        if (!desktop) KCardList(children: [licenses]),
       ],
     );
   }
@@ -675,105 +699,122 @@ class BridgeSettingsScreen extends ConsumerWidget {
     final fallback = fbSetting == null
         ? ownRoles.contains('field')
         : fbSetting == '1';
-    final text = Theme.of(context).textTheme;
 
     void open(Widget page) =>
         Navigator.of(context)
             .push(MaterialPageRoute<void>(builder: (_) => page));
 
+    final c = KestrelColors.of(context);
+    final help = configured && status != null
+        ? bridgeStateHelp(s, status)
+        : null;
+    // BridgeSettings.dc.html / DesktopBridge.dc.html
     return _Page(
       title: s.t('bridge'),
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(s.t('bridge_note'), style: text.bodySmall),
+          child: Text(
+            s.t('bridge_note'),
+            style: TextStyle(color: c.muted, fontSize: 13, height: 1.4),
+          ),
         ),
-        SettingsCard(
+        KCardList(
           children: [
-            SwitchListTile(
-              key: const ValueKey('bridge-switch'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(s.t('bridge_enable')),
-              subtitle: Text(
-                configured && status != null
-                    ? bridgeStateText(s, status)
-                    : s.t('bridge_soon'),
+            KestrelRow(
+              title: s.t('bridge_enable'),
+              subtitle: configured ? null : s.t('bridge_soon'),
+              trailing: Switch(
+                key: const ValueKey('bridge-switch'),
+                value: bridge,
+                onChanged: (v) async {
+                  if (v && !configured) {
+                    open(const BridgeSetupScreen());
+                    return;
+                  }
+                  if (!v) {
+                    final svc = ref.read(bridgeProvider);
+                    final n = await svc.queuedSendCount();
+                    if (!context.mounted) return;
+                    final choice = await confirmTurnOffBridge(
+                      context,
+                      queued: n,
+                    );
+                    if (choice == null || choice == TurnOffChoice.cancel) {
+                      return;
+                    }
+                    await svc.turnOff(
+                      sendQueuedFromB: choice == TurnOffChoice.sendFromB,
+                    );
+                    return;
+                  }
+                  await ref.read(bridgeProvider).setEnabled(true);
+                },
               ),
-              value: bridge,
-              onChanged: (v) async {
-                if (v && !configured) {
-                  open(const BridgeSetupScreen());
-                  return;
-                }
-                if (!v) {
-                  final svc = ref.read(bridgeProvider);
-                  final n = await svc.queuedSendCount();
-                  if (!context.mounted) return;
-                  final choice = await confirmTurnOffBridge(context, queued: n);
-                  if (choice == null || choice == TurnOffChoice.cancel) return;
-                  await svc.turnOff(
-                    sendQueuedFromB: choice == TurnOffChoice.sendFromB,
-                  );
-                  return;
-                }
-                await ref.read(bridgeProvider).setEnabled(true);
-              },
             ),
             if (configured && status != null)
-              if (bridgeStateHelp(s, status) case final help?)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    help,
-                    key: const ValueKey('bridge-help'),
-                    style: text.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
+              KestrelRow(
+                title: s.t('bridge_state'),
+                subtitle: [
+                  if (status.hello case final h?) ...[
+                    s.t('bridge_protocol_n', {'n': '${h.protocolVersion}'}),
+                    if (h.server.isNotEmpty) h.server,
+                  ],
+                ].join(' · '),
+                trailing: StatusChip(
+                  bridgeStateText(s, status),
+                  key: const ValueKey('bridge-state'),
+                  dot: true,
+                  tone: status.connected
+                      ? ChipTone.accent
+                      : help != null
+                      ? ChipTone.danger
+                      : ChipTone.plain,
                 ),
-            ListTile(
-              key: const ValueKey('bridge-setup'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.hub_outlined),
-              title: Text(
-                configured ? s.t('bridge_change') : s.t('bridge_setup'),
               ),
-              onTap: () => open(const BridgeSetupScreen()),
-            ),
-          ],
-        ),
-        if (configured && bridge) ...[
-          SettingsCard(
-            children: [
-              ListTile(
+            if (configured && bridge) ...[
+              KestrelRow(
                 key: const ValueKey('my-devices'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.devices),
-                title: Text(s.t('my_devices')),
+                title: s.t('my_devices'),
                 onTap: () => open(const DevicesScreen()),
               ),
-              ListTile(
+              KestrelRow(
                 key: const ValueKey('add-device-tile'),
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.qr_code_2),
-                title: Text(s.t('add_device')),
+                title: s.t('add_device'),
                 onTap: () => open(const AddDeviceScreen()),
               ),
-              SwitchListTile(
-                key: const ValueKey('fallback-switch'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(s.t('bridge_fallback')),
-                subtitle: Text(s.t('bridge_fallback_hint')),
-                value: fallback,
-                onChanged: (v) => ref.read(bridgeProvider).setFallback(v),
+              KestrelRow(
+                title: s.t('bridge_fallback'),
+                subtitle: s.t('bridge_fallback_hint'),
+                trailing: Switch(
+                  key: const ValueKey('fallback-switch'),
+                  value: fallback,
+                  onChanged: (v) => ref.read(bridgeProvider).setFallback(v),
+                ),
               ),
             ],
+          ],
+        ),
+        if (help != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              help,
+              key: const ValueKey('bridge-help'),
+              style: TextStyle(color: c.danger, fontSize: 13, height: 1.4),
+            ),
           ),
-          const SettingsCard(
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 6),
-            children: [VaultSettingsSection()],
+        if (configured && bridge) const VaultSettingsSection(),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton(
+            key: const ValueKey('bridge-setup'),
+            onPressed: () => open(const BridgeSetupScreen()),
+            child: Text(
+              configured ? s.t('bridge_change') : s.t('bridge_setup'),
+            ),
           ),
-        ],
+        ),
       ],
     );
   }

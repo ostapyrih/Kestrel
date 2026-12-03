@@ -8,6 +8,8 @@ import '../l10n/strings.dart';
 import '../providers.dart';
 import '../storage/repo.dart';
 import '../platform.dart';
+import '../theme/kestrel_theme.dart';
+import '../theme/kestrel_widgets.dart';
 import 'chat_screen.dart';
 import 'widgets.dart';
 
@@ -33,123 +35,124 @@ class VaultSettingsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
+    final c = KestrelColors.of(context);
     final st = ref.watch(vaultStatusProvider).value;
-    final text = Theme.of(context).textTheme;
     if (st == null) return const SizedBox.shrink();
     final names = {
       for (final d in ref.watch(bridgeDevicesProvider).value ?? const [])
         d.deviceId: d.name,
     };
+    final bad =
+        st.state == VaultState.error || st.state == VaultState.quotaFull;
+    final syncing = st.state == VaultState.syncing;
+    final small = TextStyle(color: c.muted, fontSize: 12.5, height: 1.4);
+    Text line(String key, String v, {Color? color}) => Text(
+      v,
+      key: ValueKey(key),
+      style: color == null ? small : small.copyWith(color: color),
+    );
+    // BridgeSettings.dc.html "Сховище чатів": state, last sync with "now",
+    // then the diagnostics in small print
     return Column(
       key: const ValueKey('vault-section'),
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Divider(height: 32),
-        Text(s.t('vault_title'), style: text.titleSmall),
-        const SizedBox(height: 4),
-        Text(
-          vaultStateText(s, st.state),
-          key: const ValueKey('vault-state'),
-          style:
-              st.state == VaultState.error || st.state == VaultState.quotaFull
-              ? text.bodyMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                )
-              : text.bodyMedium,
-        ),
-        if (st.state == VaultState.needsKey)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              s.t('vault_needs_key_help'),
-              key: const ValueKey('vault-needs-key-help'),
-              style: text.bodySmall,
+        SectionTitle(s.t('vault_title')),
+        const SizedBox(height: 12),
+        KCardList(
+          children: [
+            KestrelRow(
+              title: vaultStateText(s, st.state),
+              subtitle: s.t('vault_usage', {
+                'used': formatBytes(st.usedBytes),
+                'quota': st.quotaBytes > 0 ? formatBytes(st.quotaBytes) : '?',
+              }),
+              leading: Icon(
+                bad ? Icons.error_outline : Icons.cloud_done_outlined,
+                size: 22,
+                color: bad ? c.danger : c.muted,
+              ),
             ),
-          ),
-        const SizedBox(height: 4),
-        Text(
-          s.t('vault_last_sync', {
-            'time': st.lastSync == null
-                ? s.t('vault_never')
-                : formatTime(st.lastSync!.millisecondsSinceEpoch),
-          }),
-          key: const ValueKey('vault-last-sync'),
-          style: text.bodySmall,
-        ),
-        Text(
-          s.t('vault_usage', {
-            'used': formatBytes(st.usedBytes),
-            'quota': st.quotaBytes > 0 ? formatBytes(st.quotaBytes) : '?',
-          }),
-          key: const ValueKey('vault-usage'),
-          style: text.bodySmall,
-        ),
-        Text(
-          s.t('vault_remote_devices', {'n': '${st.remoteDevices}'}),
-          key: const ValueKey('vault-remote-devices'),
-          style: text.bodySmall,
-        ),
-        const SizedBox(height: 8),
-        Text(s.t('vault_diag_title'), style: text.labelLarge),
-        Text(
-          s.t('vault_diag_uploaded', {'n': '${st.uploadedBlobs}'}),
-          key: const ValueKey('vault-diag-uploaded'),
-          style: text.bodySmall,
-        ),
-        Text(
-          s.t('vault_diag_browser', {
-            'sent': '${st.browserSent}',
-            'received': '${st.browserReceived}',
-          }),
-          key: const ValueKey('vault-diag-browser'),
-          style: text.bodySmall,
-        ),
-        if (st.downloaded.isEmpty)
-          Text(
-            s.t('vault_diag_none'),
-            key: const ValueKey('vault-diag-none'),
-            style: text.bodySmall,
-          ),
-        for (final e in st.downloaded.entries)
-          Text(
-            s.t('vault_diag_downloaded', {
-              'device': names[e.key] ?? shortHash(e.key),
-              'n': '${e.value}',
-            }),
-            key: ValueKey('vault-diag-from-${e.key}'),
-            style: text.bodySmall,
-          ),
-        if (st.lastError != null)
-          Text(
-            s.t('vault_diag_error', {'err': st.lastError!}),
-            key: const ValueKey('vault-diag-error'),
-            style: text.bodySmall?.copyWith(
-              color: Theme.of(context).colorScheme.error,
+            KestrelRow(
+              title: s.t('vault_last_sync', {
+                'time': st.lastSync == null
+                    ? s.t('vault_never')
+                    : formatTime(st.lastSync!.millisecondsSinceEpoch),
+              }),
+              subtitle: s.t('vault_remote_devices', {
+                'n': '${st.remoteDevices}',
+              }),
+              trailing: OutlinedButton(
+                key: const ValueKey('vault-sync-now'),
+                onPressed: syncing
+                    ? null
+                    : () {
+                        final b = ref.read(bridgeProvider);
+                        unawaited(b.vault.syncNow());
+                        unawaited(b.resync());
+                      },
+                child: Text(s.t('vault_sync_now')),
+              ),
             ),
+            KestrelRow(
+              key: const ValueKey('vault-full-resync'),
+              title: s.t('vault_full_resync'),
+              onTap: syncing
+                  ? null
+                  : () => unawaited(ref.read(bridgeProvider).fullResync()),
+            ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              if (st.state == VaultState.needsKey) ...[
+                Text(
+                  s.t('vault_needs_key_help'),
+                  key: const ValueKey('vault-needs-key-help'),
+                  style: small.copyWith(color: c.text),
+                ),
+                const SizedBox(height: 6),
+              ],
+              line('vault-note', s.t('vault_note')),
+              const SizedBox(height: 6),
+              Text(
+                s.t('vault_diag_title'),
+                style: small.copyWith(fontWeight: FontWeight.w600),
+              ),
+              line(
+                'vault-diag-uploaded',
+                s.t('vault_diag_uploaded', {'n': '${st.uploadedBlobs}'}),
+              ),
+              line(
+                'vault-diag-browser',
+                s.t('vault_diag_browser', {
+                  'sent': '${st.browserSent}',
+                  'received': '${st.browserReceived}',
+                }),
+              ),
+              if (st.downloaded.isEmpty)
+                line('vault-diag-none', s.t('vault_diag_none')),
+              for (final e in st.downloaded.entries)
+                line(
+                  'vault-diag-from-${e.key}',
+                  s.t('vault_diag_downloaded', {
+                    'device': names[e.key] ?? shortHash(e.key),
+                    'n': '${e.value}',
+                  }),
+                ),
+              if (st.lastError != null)
+                line(
+                  'vault-diag-error',
+                  s.t('vault_diag_error', {'err': st.lastError!}),
+                  color: c.danger,
+                ),
+            ],
           ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          key: const ValueKey('vault-sync-now'),
-          icon: const Icon(Icons.sync),
-          label: Text(s.t('vault_sync_now')),
-          onPressed: st.state == VaultState.syncing
-              ? null
-              : () {
-                  final b = ref.read(bridgeProvider);
-                  unawaited(b.vault.syncNow());
-                  unawaited(b.resync());
-                },
         ),
-        TextButton.icon(
-          key: const ValueKey('vault-full-resync'),
-          icon: const Icon(Icons.restart_alt),
-          label: Text(s.t('vault_full_resync')),
-          onPressed: st.state == VaultState.syncing
-              ? null
-              : () => unawaited(ref.read(bridgeProvider).fullResync()),
-        ),
-        const SizedBox(height: 4),
-        Text(s.t('vault_note'), style: text.bodySmall),
       ],
     );
   }
