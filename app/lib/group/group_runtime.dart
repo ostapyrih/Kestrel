@@ -278,7 +278,12 @@ class GroupRuntime {
     unawaited(sync.announceHead(ask: true, to: [id]));
     // resume a backfill that stopped by itself (no sibling / no answer),
     // never one the user cancelled (E19, E32)
-    if (backfill.resumable) unawaited(backfill.start(from: id));
+    if (backfill.resumable) {
+      unawaited(backfill.start(from: id));
+    } else {
+      // pull its whole history once, so chats only it had reach this device
+      unawaited(backfill.pullNext(prefer: id).catchError((Object _) => false));
+    }
   }
 
   Future<void> stop() async {

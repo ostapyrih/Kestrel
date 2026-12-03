@@ -219,4 +219,84 @@ void main() {
     expect(third.resumable, isFalse);
     await third.stop();
   });
+
+  test('pulls once from every sibling, never after a cancel', () async {
+    final (interface, _) = MemoryInterface.pair();
+    final rns = await Reticulum.start(
+      ReticulumConfig(interfaces: [interface], transport: _transport),
+    );
+    final ownKey = await Identity.generate();
+    final aKey = await Identity.generate();
+    final bKey = await Identity.generate();
+    final router = await LxmRouter.start(rns, ownKey);
+    final own = GroupDevice.of(ownKey, name: 'own', platform: 'test');
+    final a = GroupDevice.of(aKey, name: 'a', platform: 'test');
+    final b = GroupDevice.of(bKey, name: 'b', platform: 'test');
+    final state = GroupState.create(own)
+      ..devices.put(a)
+      ..devices.put(b);
+    final sync = DeviceSync(
+      rns: rns,
+      router: router,
+      deviceKey: ownKey,
+      state: state,
+      store: KestrelSyncStore(MemoryStorage()),
+    );
+    final online = <String>{a.id, b.id};
+    DeviceBackfill make(RnsStorage storage) => DeviceBackfill(
+          sync: sync,
+          storage: storage,
+          sink: _Sink(),
+          isOnline: online.contains,
+        );
+    addTearDown(() async {
+      await sync.stop();
+      await router.stop();
+      await rns.stop();
+    });
+
+    // a device that never pulled: every online sibling, the preferred first
+    final fresh = make(MemoryStorage());
+    await fresh.init();
+    final first = ([a.id, b.id]..sort()).first;
+    expect(fresh.nextPull(), first);
+    expect(fresh.nextPull(prefer: b.id), b.id);
+    online.remove(b.id);
+    expect(fresh.nextPull(prefer: b.id), a.id);
+    online.add(b.id);
+    await fresh.stop();
+
+    // a state file from before the symmetric pull: the finished run counts
+    final old = MemoryStorage();
+    await old.write('sync/backfill', {
+      'active': false,
+      'done': true,
+      'from': a.id,
+      'p': null,
+      'c': 0,
+      'applied': 10,
+      'total': 10,
+    });
+    final upgraded = make(old);
+    await upgraded.init();
+    expect(upgraded.pulledFrom, {a.id});
+    expect(upgraded.nextPull(prefer: a.id), b.id);
+    await upgraded.stop();
+
+    // a run the user cancelled is not restarted behind their back
+    final cancelled = MemoryStorage();
+    await cancelled.write('sync/backfill', {
+      'active': false,
+      'done': false,
+      'stalled': false,
+      'from': a.id,
+      'p': 'messages',
+      'c': 3,
+    });
+    final c = make(cancelled);
+    await c.init();
+    expect(c.nextPull(), isNull);
+    expect(await c.pullNext(), isFalse);
+    await c.stop();
+  });
 }

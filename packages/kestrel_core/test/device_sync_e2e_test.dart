@@ -450,5 +450,9 @@ void testBackfill() {
 
     expect(backfillB.progress.done, isTrue);
     expect(sinkB.items, ['item1', 'item2', 'item3']);
+    // the finished pull is remembered: A is not pulled from again
+    expect(backfillB.pulledFrom, {devA.id});
+    expect(backfillB.nextPull(prefer: devA.id), isNull);
+    expect(await backfillB.pullNext(), isFalse);
   });
 }

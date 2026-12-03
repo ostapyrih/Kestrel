@@ -81,7 +81,10 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   record is an ordinary encrypted record, so a removed device (new key epoch) never receives it. No new vault blob kind:
   `kSyncSemanticsVersion` stays 2.
 * **History backfill** (`DeviceBackfill`, app: `history_backfill.dart`): after pairing the new device pulls the group's history from
-  the pairing host (rotating to another sibling when it does not answer). Targeted records (seq 0): `backfill_req {p, c}` (phase,
+  the pairing host (rotating to another sibling when it does not answer). The pull is symmetric: every device pulls the full
+  history once from every sibling, so the host also gets the chats that only the new device had. A sibling is pulled from when it
+  comes online and has never been pulled from (`pulled` in `sync/backfill`); after a finished run the next such sibling follows.
+  A run the user cancelled is not restarted automatically. Targeted records (seq 0): `backfill_req {p, c}` (phase,
   cursor) answered by `backfill {rp, rc, sp, items, np, nc, total}`. Phases in order: `tomb` (group deletion tombstones, first so
   deleted chats stay deleted), `msg` (messages of the main identity, cursor = local message id, batches of 40 / ~48 kB, upserted by
   LXMF hash, incoming ones do not raise unread), `read` (the source's unread counters, the only thing that sets unread on the new device; raised, never lowered), `bsync` / `bhist` (browser ops and history, as in 9.5).
@@ -132,7 +135,7 @@ and test coverage in [edge-cases.md](edge-cases.md).
   old per-device history semantics (`kSyncSemanticsVersion` stays 2: no new vault blob kind).
 * A sibling that is offline during "Change address" receives the `identity` record when it is next reachable (propagation node or
   gap request); until then it still announces nothing for G (silent) but answers for the old G.
-* Backfill is pulled from one device at a time; the history is a snapshot per phase (a message arriving meanwhile arrives as a
+* Backfill is pulled from one device at a time (siblings one after another); the history is a snapshot per phase (a message arriving meanwhile arrives as a
   normal `messages` record). Old histories of retired devices (`group_legacy_devices`) are not backfilled.
 * A propagation-node multi-device test (inbox consumed once) is not part of the integration suite; `inboxSyncEnabled` is covered by unit
   tests and asserted on the non-announcers.
