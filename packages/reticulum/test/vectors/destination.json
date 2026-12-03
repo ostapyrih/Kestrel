@@ -189,5 +189,31 @@
       "plain_hash": "876bef777f8b186ed7908f20a470375a",
       "plain_expanded_name": "example.a.b.c"
     }
+  ],
+  "groups": [
+    {
+      "identity": "alice",
+      "app_name": "example",
+      "aspects": [
+        "group"
+      ],
+      "hash": "e2bfb995d6cff28cf55a3c4b4c79f0e9",
+      "key": "97e0476b6e96b1b6bc0d4c8f2e7fffc0f7170573a3493a7b6791685f72dfa0a7a8f61a125016859513791e906f32ab2643072ac54e3b0d4fe95835f339da8df2",
+      "iv": "c8ff63441c1e24175b4b24355d138153",
+      "plaintext": "67726f7570206d657373616765",
+      "token": "c8ff63441c1e24175b4b24355d138153bf6fbf160d22c07a477ef6b08fcdec6c2fc477fd401910f48e22aee33a64c16fe2610d588a4ae9305343696f7623e32e"
+    },
+    {
+      "identity": "bob",
+      "app_name": "example",
+      "aspects": [
+        "group"
+      ],
+      "hash": "6fa7ab15602b6589023726614fadcdae",
+      "key": "815b1b5ac9a1e355a4819c360e4f968aeb31f396c5e9ec45429c90a76f6dc6a2",
+      "iv": "e27d408a9b16ff3243c6090df5a73dd4",
+      "plaintext": "bb435ab126fc3eb50ef56c3455b9a4a560eaa4d4417b1198b14f7fcf0c3a3f10b8f6bff678e2e554206db34fc685d27c8101810a4b1c6c53b7b633e3a8fca48f5d376942ecf5703fbd0098975e126f9b577e6f54cd3582b3fe4a39660965e162416bfe56acf005f65f19135645e7dd80e752973c5db97fe3",
+      "token": "e27d408a9b16ff3243c6090df5a73dd4996dd3fd5ce3ee3b6f2fcfd5adf8805caef9dd68b443f7d970705d9df7ec760b2afd5b5d02805a6612a454b7031c8effb37ebeaa876bee10c065ca0982dbf284e69da95deb480560ef34ac630a304cc4ea5f06309d7ca689079c5a91f79703f575400663f8c341ef0d61aa9ec71a8bb82722c907df3b5430888e54e3b8bb77619ce63627a565a5d58b62838f8812a596a089b87bb67920f823de97eb7a7cf9e8"
+    }
   ]
 }

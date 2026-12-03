@@ -48,8 +48,8 @@ final out = await router.send(destinationHash: peerHash, content: 'hi');
 await out.done;
 ```
 
-Not yet: transport mode (forwarding), IFAC, AutoInterface and other interfaces, GROUP destinations,
-Channel/Buffer, multi-segment resources, LXMF tickets and paper messages.
+Not yet: transport mode (forwarding), IFAC, AutoInterface and other interfaces, multi-segment
+resources and LXMF tickets.
 
 The sections below document each part in detail.
 
@@ -75,8 +75,9 @@ The sections below document each part in detail.
 |---|---|---|
 | Interfaces | `interfaces/interface.dart`, `interfaces/tcp_client.dart` | `RnsInterface` abstraction (a later `RNodeBleInterface`/KISS plugs in); `TcpClientInterface`: HDLC over TCP, reconnect with backoff, state stream, `HW_MTU` 262144 / 10 Mbit/s like RNS |
 | Transport | `transport/transport.dart` | inbound dispatch + packet-hash dedup (`Transport.packet_filter`), announce validation, known-destination store, path table (hops, via transport id, interface, random-blob/timebase update rules), path requests (send + answer for own destinations, optional PoW stamp), HEADER_2 routing via next hop when `hops > 1`, SINGLE/PLAIN proofs (implicit by default) and receipts with timeouts. **No forwarding** |
-| Destinations | `destination.dart` | IN/OUT SINGLE and PLAIN, packet callbacks, proof strategy, `registerRequestHandler`, ratchets (rotate, persist, enforce) |
+| Destinations | `destination.dart` | IN/OUT SINGLE, GROUP (shared symmetric Token key: `createKeys` / `loadPrivateKey`, never announced, one hop) and PLAIN, packet callbacks, proof strategy, `registerRequestHandler`, ratchets (rotate, persist, enforce) |
 | Link | `link/link.dart` | initiator and responder: LINKREQUEST/LRPROOF (signature check), ECDH + HKDF keys, MTU/mode signalling (3 bytes), encrypted link packets, keepalive/stale/teardown, RTT, `identify()` + remote-identified callback, request/response (`[ts, path_hash, data]`, resource-sized requests/responses), packet proofs |
+| Channel / Buffer | `link/channel.dart`, `link/buffer.dart` | `link.channel`: reliable, ordered messages both ways (envelope `msgtype, seq, len`, CHANNEL packets proved by the peer, resends with backoff, adaptive window 1-48, gives up the link after 5 tries); `ChannelReader` / `ChannelWriter`: byte streams on stream ids (`StreamDataMessage` 0xff00, bz2 chunks, EOF) |
 | Resource | `link/resource.dart` | sender and receiver: advertisement, hashmap + HMU, windowed part requests, retries, proof, bz2 (`package:archive`), progress callbacks, `maxResourceSize` |
 | Stamps | `stamps.dart` | RNS 1.6 fixed-point PoW stamps (cost/target/value), generation (`Isolate.run`), announce ext payload (`0xC1`, flags, 14-byte stamp, link cost), path-request stamps, persisted per destination |
 | Storage | `storage.dart` | `RnsStorage` (JSON maps by key), `MemoryStorage`, `JsonFileStorage`; known destinations, stamps and own ratchets persist through it |
@@ -96,6 +97,24 @@ final link = await rns.connect(peer);                      // requests a path if
 await link.identify(me);
 final rr = await link.request('/sync', data: {...});
 await rr!.done;                                            // large answers arrive as Resources
+```
+
+```dart
+class Text implements ChannelMessage {            // app message types stay below 0xf000
+  Text([this.text = '']);
+  String text;
+  @override int get msgType => 0x0101;
+  @override Uint8List pack() => utf8.encode(text);
+  @override void unpack(Uint8List raw) => text = utf8.decode(raw);
+}
+final ch = link.channel..registerMessageType(0x0101, Text.new);
+ch.addMessageHandler((m) { print((m as Text).text); return true; });
+if (!ch.isReadyToSend) await ch.whenReady();
+await ch.send(Text('hi'));
+final w = ChannelWriter(1, ch);                    // stream 1 to the peer
+await w.write(bytes);
+await w.close();                                   // EOF
+final all = await ChannelReader(2, ch).readAll();  // stream 2 from the peer, until EOF
 ```
 
 Link MTU discovery follows RNS 1.6: the initiator signals the next-hop interface `HW_MTU` and the
@@ -126,6 +145,9 @@ for synchronous SHA/HMAC. `pointycastle` was not needed.
   (announced, validated on an isolate, `enforceStamps` off by default like Python).
 * `LxmStore`: pluggable persistence of the outbound queue and inbound dedup (`MemoryLxmStore`
   ships; the app provides SQLite).
+* PAPER: `paperMessage(recipient: ...)` writes a signed message encrypted for the recipient as an
+  `lxm://` URI that fits one QR code; `ingestPaperUri(uri)` imports one (stamps are not enforced for
+  paper messages, like the reference).
 * PROPAGATED (client side of LXMF propagation, see below). Tickets: not implemented
   (incoming ticket fields are ignored, no ticket stamps generated).
 
@@ -252,9 +274,12 @@ fails on any diff, so a version bump that changes wire behaviour is caught.
   escape flag not reset on FEND for KISS).
 * Mirrored reference behaviour: any valid announce refreshes the stored app_data/ratchet even when it
   does not change the path table (`Identity.remember`).
+* Channel timing: like the reference, a message is resent after
+  `1.5^(tries-1) * max(2.5 * rtt, 0.025) * (outstanding + 1.5)` seconds and the link is torn down
+  after 5 tries.
 * Not implemented: multi-segment (split, > 1 MiB) resources, sending resource metadata / file
-  responses, Channel/Buffer, GROUP destinations, IFAC and KISS-framed TCP, tunnels, transport mode
-  (forwarding, announce rebroadcast, path-table persistence), discovery, paper messages.
+  responses, IFAC and KISS-framed TCP, tunnels, transport mode (forwarding, announce rebroadcast,
+  path-table persistence), discovery.
 
 ## Tests
 

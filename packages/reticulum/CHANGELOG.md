@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Channel / Buffer:** `link.channel` gives reliable, ordered messages over a link in both
+  directions; `ChannelReader` / `ChannelWriter` stream bytes over it (bz2-compressed chunks, EOF).
+  Wire-compatible with `RNS.Channel` / `RNS.Buffer`, tested against Python RNS 1.6.2 both ways.
+- **GROUP destinations:** `Destination.group(...)` with a shared symmetric key (`createKeys`,
+  `loadPrivateKey`, `privateKey`); hash and tokens match the reference.
+- **Paper messages:** `LxmRouter.paperMessage` writes an `lxm://` URI (one QR code),
+  `LxmRouter.ingestPaperUri` imports one; `LXMessage.paperPacked` / `paperUri` /
+  `decodePaperUri`. URIs match Python LXMF 1.3.2 byte for byte.
+
 ## 1.6.2+1
 
 - Resources larger than 16 KiB are decrypted, decompressed and hashed on a background

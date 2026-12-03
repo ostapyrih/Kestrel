@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import json
 import os
+import queue
 import socket
 import sys
 import tempfile
@@ -143,6 +144,52 @@ class Peer:
         link.set_resource_strategy(RNS.Link.ACCEPT_ALL)
         link.set_resource_started_callback(lambda r: emit("resource_started", link_id=link.link_id.hex(), size=r.total_size if hasattr(r, "total_size") else None))
         link.set_resource_concluded_callback(lambda r: self.on_resource(link, r))
+        self.wire_channel(link)
+
+    def wire_channel(self, link):
+        # Channel: echo text messages (msgtype 0x0101) back with a prefix.
+        # Buffer: stream 1 in (reported on EOF), stream 2 out (send_buffer).
+        channel = link.get_channel()
+        channel.register_message_type(TextMessage)
+
+        replies = queue.Queue()
+
+        def replier():
+            while True:
+                text = replies.get()
+                reply = TextMessage()
+                reply.text = text
+                while not channel.is_ready_to_send():
+                    time.sleep(0.05)
+                channel.send(reply)
+        threading.Thread(target=replier, daemon=True).start()
+
+        def on_message(message):
+            if isinstance(message, TextMessage):
+                emit("channel_message", link_id=link.link_id.hex(), text=message.text)
+                if not message.text.startswith("echo:"):
+                    replies.put("echo:" + message.text)
+                return True
+            return False
+        channel.add_message_handler(on_message)
+
+        state = {"buf": bytearray(), "done": False}
+        lock = threading.Lock()
+        raw = RNS.RawChannelReader(1, channel)
+
+        def ready(n):
+            with lock:
+                while True:
+                    chunk = raw.read(65536)
+                    if not chunk:
+                        break
+                    state["buf"].extend(chunk)
+                if raw._eof and not state["done"]:
+                    state["done"] = True
+                    data = bytes(state["buf"])
+                    emit("buffer_received", link_id=link.link_id.hex(), size=len(data),
+                         sha256=hashlib.sha256(data).hexdigest())
+        raw.add_ready_callback(ready)
 
     def on_link(self, link):
         self.wire_link(link, False)
@@ -212,6 +259,22 @@ class Peer:
             if receipt:
                 receipt.set_delivery_callback(lambda r: emit("packet_delivered", data=c["data"]))
                 receipt.set_timeout_callback(lambda r: emit("packet_timeout", data=c["data"]))
+        elif cmd == "channel_send":
+            m = TextMessage()
+            m.text = c["text"]
+            self.last_link.get_channel().send(m)
+        elif cmd == "send_buffer":
+            n = c["size"]
+            data = pseudo_random(n) if not c.get("compressible") else (b"abc" * n)[:n]
+            link = self.last_link
+
+            def run():
+                writer = RNS.Buffer.create_writer(2, link.get_channel())
+                writer.write(data)
+                writer.flush()
+                writer.close()
+                emit("buffer_sent", size=n, sha256=hashlib.sha256(data).hexdigest())
+            threading.Thread(target=run, daemon=True).start()
         elif cmd == "request_path":
             RNS.Transport.request_path(bytes.fromhex(c["dest_hash"]))
         elif cmd == "has_path":
@@ -222,6 +285,19 @@ class Peer:
             os._exit(0)
         else:
             emit("error", message=f"unknown command {cmd}")
+
+
+class TextMessage(RNS.MessageBase):
+    MSGTYPE = 0x0101
+
+    def __init__(self):
+        self.text = ""
+
+    def pack(self):
+        return self.text.encode("utf-8")
+
+    def unpack(self, raw):
+        self.text = raw.decode("utf-8")
 
 
 class AnnounceHandler:

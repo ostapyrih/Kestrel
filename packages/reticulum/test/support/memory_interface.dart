@@ -33,7 +33,7 @@ class MemoryInterface implements RnsInterface {
   /// Frames sent by this interface (for assertions).
   final List<Uint8List> sent = [];
 
-  /// If set, return false to drop a frame instead of delivering it.
+  /// If set, return true to drop a frame instead of delivering it.
   bool Function(Uint8List raw)? dropFilter;
 
   @override

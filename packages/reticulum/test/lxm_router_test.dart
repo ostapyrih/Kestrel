@@ -254,6 +254,44 @@ void main() {
       await ra.cancel(o.hash);
     });
 
+    test('paper message: written by one router, imported by the other',
+        () async {
+      p = await _pair(
+        cfgB: const LxmRouterConfig(
+          processInterval: Duration(milliseconds: 100),
+          inboundStampCost: 6,
+          enforceStamps: true, // paper messages are exempt
+        ),
+      );
+      final paper = await p.ra.paperMessage(
+        recipient: Identity.fromPublicKey(p.rb.identity.publicKey),
+        content: 'on paper',
+        title: 'qr',
+      );
+      expect(paper.uri, startsWith('lxm://'));
+      expect(paper.uri.length, lessThanOrEqualTo(LXMessage.qrMaxStorage));
+      final got = p.rb.incoming.first;
+      expect(await p.rb.ingestPaperUri(paper.uri), LxmPaperResult.delivered);
+      final r = await got.timeout(const Duration(seconds: 5));
+      expect(r.method, LxmfMethod.paper);
+      expect(r.message.contentAsString, 'on paper');
+      expect(r.message.signatureValidated, isTrue);
+      expect(toHex(r.message.hash!), toHex(paper.hash));
+      expect(await p.rb.ingestPaperUri(paper.uri), LxmPaperResult.duplicate);
+      // not for alice, and garbage
+      expect(await p.ra.ingestPaperUri(paper.uri), LxmPaperResult.notForUs);
+      expect(await p.rb.ingestPaperUri('lxm://AAAA'), LxmPaperResult.invalid);
+      expect(await p.rb.ingestPaperUri('hello'), LxmPaperResult.invalid);
+      // too big for one QR code
+      expect(
+        () => p.ra.paperMessage(
+          recipient: Identity.fromPublicKey(p.rb.identity.publicKey),
+          content: 'x' * 3000,
+        ),
+        throwsStateError,
+      );
+    });
+
     test('message from an unknown sender is flagged unverified', () async {
       p = await _pair(announce: false);
       // B announces so A knows B; A never announced, so B cannot verify A.
