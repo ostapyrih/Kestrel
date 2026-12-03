@@ -26,8 +26,9 @@ const _uk = <String, String>{
   'lora_regs_body':
       'Ви самі відповідаєте за дотримання місцевих правил: дозволені частоти, '
       'максимальна потужність та обмеження робочого циклу (duty cycle) у вашій '
-      'країні. Типові значення — приклад з документації Reticulum для '
-      'діапазону 868 МГц (ЄС), а не юридична порада.',
+      'країні. Типові значення — піддіапазон ЄС 869,4–869,65 МГц на законному '
+      'максимумі потужності (27 дБм ERP, duty cycle 10 %); це не юридична '
+      'порада.',
   'lora_regs_accept': 'Розумію, увімкнути',
   'lora_cancel': 'Скасувати',
   'lora_device': 'Пристрій',
@@ -72,7 +73,8 @@ const _uk = <String, String>{
   'lora_preset': 'Пресет',
   'lora_preset_eu869': 'EU 869,525 МГц · 10 % (як Meshtastic EU_868)',
   'lora_preset_eu869_narrow': 'EU 869,618 МГц · 62,5 кГц · 10 % (вузький)',
-  'lora_preset_reticulum_eu': 'Reticulum EU 867,2 МГц · 1 % (приклад із документації)',
+  'lora_preset_reticulum_eu':
+      'Reticulum EU 867,2 МГц · 1 % (приклад із документації)',
   'lora_preset_faster': 'Швидше (869,525 МГц, SF7, коротша дальність)',
   'lora_preset_longer': 'Далі (869,525 МГц, SF10, повільніше)',
   'lora_preset_custom': 'Свої значення',
@@ -84,6 +86,12 @@ const _uk = <String, String>{
   'lora_sf': 'Spreading factor (SF)',
   'lora_cr': 'Coding rate (CR)',
   'lora_txpower': 'Потужність, дБм',
+  'lora_txpower_hint':
+      'Законний максимум на цій частоті: {max} дБм. Якщо плата слабша, '
+      'RNode сам обмежить до свого максимуму.',
+  'lora_txpower_over':
+      'Більше за законний максимум на цій частоті ({max} дБм).',
+  'lora_txpower_used': 'Потужність радіо',
   'lora_flow': 'Керування потоком (flow control)',
   'lora_flow_hint': 'Чекати сигналу «готово» від RNode між пакетами.',
   'lora_apply': 'Застосувати до радіо',
@@ -110,8 +118,8 @@ const _en = <String, String>{
   'lora_regs_body':
       'You are responsible for following the radio rules where you operate: '
       'allowed frequencies, maximum power and duty-cycle limits. The defaults '
-      'are the example from the Reticulum manual for the 868 MHz band (EU), '
-      'not legal advice.',
+      'use the 869.4-869.65 MHz EU sub-band at its legal maximum power '
+      '(27 dBm ERP, 10 % duty cycle); this is not legal advice.',
   'lora_regs_accept': 'I understand, enable',
   'lora_cancel': 'Cancel',
   'lora_device': 'Device',
@@ -168,6 +176,11 @@ const _en = <String, String>{
   'lora_sf': 'Spreading factor (SF)',
   'lora_cr': 'Coding rate (CR)',
   'lora_txpower': 'TX power, dBm',
+  'lora_txpower_hint':
+      'Legal maximum on this frequency: {max} dBm. If the board cannot do '
+      'that, the RNode caps it at its own maximum.',
+  'lora_txpower_over': 'Above the legal maximum on this frequency ({max} dBm).',
+  'lora_txpower_used': 'Radio TX power',
   'lora_flow': 'Flow control',
   'lora_flow_hint': 'Wait for the RNode\'s "ready" signal between packets.',
   'lora_apply': 'Apply to the radio',

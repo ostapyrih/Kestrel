@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `RNodeInterface` accepts a TX power the firmware capped at the board maximum (the
+  firmware reports the value it uses); only a higher reported power is a mismatch.
+
 ## 1.6.2+1
 
 - Resources larger than 16 KiB are decrypted, decompressed and hashed on a background
