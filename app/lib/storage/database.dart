@@ -460,8 +460,18 @@ abstract final class DbTopics {
   /// NomadNet nodes, bookmarks, history and page cache.
   static const nomad = 'nomad';
 
+  /// Announced peers. Written on every announce heard (thousands an hour
+  /// on a busy network) and read only by the peer watchers, so these writes
+  /// never wake unscoped watchers.
+  static const peers = 'peers';
+
   static const Set<String> onlySettings = {settings};
   static const Set<String> onlyNomad = {nomad};
+  static const Set<String> onlyPeers = {peers};
+
+  /// Topics nothing else reads: unscoped watchers ignore writes that touch
+  /// only these.
+  static const Set<String> isolated = {peers};
 }
 
 /// The app database: opens, migrates and notifies listeners about changes.
@@ -523,8 +533,11 @@ class AppDatabase {
     c = StreamController<T>(
       onListen: () {
         sub = changes.listen((topics) {
-          if (on != null && topics != null && !topics.any(on.contains)) {
-            return;
+          if (topics != null) {
+            if (on != null && !topics.any(on.contains)) return;
+            if (on == null && topics.every(DbTopics.isolated.contains)) {
+              return;
+            }
           }
           if (running) {
             dirty = true;

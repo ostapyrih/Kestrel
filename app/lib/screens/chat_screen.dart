@@ -1144,9 +1144,7 @@ class _ContactSheetState extends ConsumerState<ContactSheet>
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
     final address = chat.peerHash!;
-    final peer = (ref.watch(peersProvider).value ?? const <PeerRow>[])
-        .where((p) => p.hash == address)
-        .firstOrNull;
+    final peer = ref.watch(peerProvider(address)).value;
     final deleteBlock = ref.watch(deleteBlockProvider(chat.id)).value;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -1306,9 +1304,7 @@ class _ContactPaneState extends ConsumerState<ContactPane>
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
     final address = chat.peerHash!;
-    final peer = (ref.watch(peersProvider).value ?? const <PeerRow>[])
-        .where((p) => p.hash == address)
-        .firstOrNull;
+    final peer = ref.watch(peerProvider(address)).value;
     final deleteBlock = ref.watch(deleteBlockProvider(chat.id)).value;
     return Container(
       key: const ValueKey('contact-pane'),

@@ -360,10 +360,8 @@ class NodeService {
           (e) => _chain(() => _onOutboundEvent(e)),
         ),
       )
-      ..add(_router!.peerUpdates.listen((p) => _chain(() => _onPeer(p))));
-    for (final p in _router!.knownPeers) {
-      _chain(() => _onPeer(p));
-    }
+      ..add(_router!.peerUpdates.listen(_queuePeer));
+    _router!.knownPeers.forEach(_queuePeer);
     applyAnnouncerRole();
   }
 
@@ -452,9 +450,43 @@ class NodeService {
     _eventTail = _eventTail.then((_) => f()).catchError((Object _) {});
   }
 
+  /// Announced peers waiting to be written, latest per address. A busy
+  /// network announces thousands of peers an hour: one write per announce
+  /// backed the event chain up (and held its memory), so they are written
+  /// together every [peerFlushDelay].
+  final Map<String, LxmPeer> _pendingPeers = {};
+  Timer? _peerFlush;
+  static Duration peerFlushDelay = const Duration(seconds: 2);
+
+  void _queuePeer(LxmPeer p) {
+    _pendingPeers[toHex(p.hash)] = p;
+    _peerFlush ??= Timer(peerFlushDelay, () {
+      _peerFlush = null;
+      _chain(_flushPeers);
+    });
+  }
+
+  Future<void> _flushPeers() async {
+    if (_pendingPeers.isEmpty) return;
+    final batch = [..._pendingPeers.values];
+    _pendingPeers.clear();
+    await repo.upsertPeers([
+      for (final p in batch)
+        (
+          hash: toHex(p.hash),
+          displayName: p.displayName,
+          stampCost: p.stampCost,
+          hops: p.hops,
+        ),
+    ]);
+  }
+
   /// Waits for all queued event handlers (tests).
   Future<void> flushEvents() async {
     await Future<void>.delayed(Duration.zero);
+    _peerFlush?.cancel();
+    _peerFlush = null;
+    _chain(_flushPeers);
     await _eventTail;
   }
 
@@ -1228,13 +1260,6 @@ class NodeService {
     }
   }
 
-  Future<void> _onPeer(LxmPeer p) => repo.upsertPeer(
-    toHex(p.hash),
-    displayName: p.displayName,
-    stampCost: p.stampCost,
-    hops: p.hops,
-  );
-
   Future<void> _onOutboundEvent(LxmOutboundEvent e) async {
     final oid = int.tryParse(e.tag ?? '');
     if (oid == null) return;
@@ -1295,6 +1320,9 @@ class NodeService {
     for (final s in [..._subs, ..._routerSubs]) {
       await s.cancel();
     }
+    _peerFlush?.cancel();
+    _peerFlush = null;
+    await _flushPeers().catchError((Object _) {});
     await _stopRuntime();
     await _router?.stop();
     await _rns?.stop();
