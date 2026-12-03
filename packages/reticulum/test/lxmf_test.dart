@@ -137,6 +137,32 @@ void main() {
         expect(hex(pp.packed), w['propagation_packed']);
         expect(hex(pp.transientId), w['transient_id']);
       });
+      if (w['paper_uri'] != null) {
+        test('$name paper URI', () async {
+          final msg =
+              await LXMessage.unpackFromBytes(unhex(m['packed'] as String?));
+          final paper = await msg.paperPacked(
+            Identity.fromPublicKey(ids['bob']!.publicKey),
+            ephemeralPrivate: unhex(w['ephemeral_private'] as String?),
+            iv: unhex(w['iv'] as String?),
+          );
+          final uri = LXMessage.paperUri(paper);
+          expect(uri, w['paper_uri']);
+          // the reader side: decode, decrypt with bob's keys, unpack
+          final data = LXMessage.decodePaperUri(uri)!;
+          expect(hex(data), hex(paper));
+          // scheme is case-insensitive; padding and '/' are tolerated
+          final body = uri.substring(6);
+          final padded = body.padRight((body.length + 3) ~/ 4 * 4, '=');
+          expect(
+            hex(LXMessage.decodePaperUri('LXM://$padded/')!),
+            hex(paper),
+          );
+          expect(LXMessage.decodePaperUri('https://x'), isNull);
+          final pt = await ids['bob']!.decrypt(data.sublist(16));
+          expect(hex([...data.sublist(0, 16), ...pt!]), m['packed']);
+        });
+      }
     }
   });
 

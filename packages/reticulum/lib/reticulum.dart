@@ -16,6 +16,8 @@ export 'src/interfaces/interface.dart';
 export 'src/interfaces/rnode.dart';
 export 'src/interfaces/rnode_link.dart';
 export 'src/interfaces/tcp_client.dart';
+export 'src/link/buffer.dart';
+export 'src/link/channel.dart';
 export 'src/link/link.dart';
 export 'src/link/resource.dart';
 export 'src/lxmf/lx_message.dart';

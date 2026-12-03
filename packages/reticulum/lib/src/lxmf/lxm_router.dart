@@ -282,6 +282,35 @@ class _PnPayload {
 
 enum _Inbound { delivered, duplicate, dropped, persistFailed, undecryptable }
 
+/// Outcome of [LxmRouter.ingestPaperUri].
+enum LxmPaperResult {
+  /// Decrypted, verified and delivered like any inbound message.
+  delivered,
+
+  /// Already received (same message hash).
+  duplicate,
+
+  /// Not an `lxm://` URI, or not a readable LXMF message.
+  invalid,
+
+  /// Addressed to someone else, or not decryptable with our keys.
+  notForUs,
+
+  /// Valid, but the message store could not persist it.
+  persistFailed,
+}
+
+/// A message written to paper ([LxmRouter.paperMessage]).
+class LxmPaper {
+  const LxmPaper(this.hash, this.uri);
+
+  /// LXMF message hash (as the recipient will see it).
+  final Uint8List hash;
+
+  /// `lxm://...`, fits one QR code.
+  final String uri;
+}
+
 class _SyncAbort implements Exception {
   const _SyncAbort(this.error);
   final LxmSyncError error;
@@ -604,7 +633,7 @@ class LxmRouter {
   }
 
   Future<_Inbound> _deliverResult(Uint8List bytes, int method,
-      [RnsInterface? iface]) async {
+      [RnsInterface? iface, bool enforceStamps = true]) async {
     try {
       if (bytes.length < 16 + 16 + 64 + 1) return _Inbound.dropped;
       final dest = Uint8List.sublistView(bytes, 0, 16);
@@ -627,7 +656,9 @@ class LxmRouter {
         stampValue =
             s == null ? null : await LxmStamper.validate(s, cost, msg.hash!);
         stampValid = stampValue != null;
-        if (!stampValid && config.enforceStamps) return _Inbound.dropped;
+        if (!stampValid && config.enforceStamps && enforceStamps) {
+          return _Inbound.dropped;
+        }
       }
       if (!await store.claimInbound(msg.hash!)) return _Inbound.duplicate;
       final rx = LxmReceived(
@@ -677,6 +708,65 @@ class LxmRouter {
         : (contentSize <= LXMessage.linkPacketMaxContent
             ? LxmfRepresentation.packet
             : LxmfRepresentation.resource);
+  }
+
+  /// Writes a message as an `lxm://` paper URI for [recipient] (LXMF PAPER
+  /// method): signed by us, encrypted for the recipient's identity, and
+  /// small enough for one QR code. It travels out of band (QR code, print,
+  /// another messenger); the recipient imports it with [ingestPaperUri].
+  /// Throws [StateError] when the content is too large for paper.
+  Future<LxmPaper> paperMessage({
+    required Identity recipient,
+    required Object content,
+    Object title = '',
+    Map<Object?, Object?>? fields,
+  }) async {
+    final msg = LXMessage(
+      destinationHash: LXMessage.deliveryHash(recipient),
+      sourceHash: address,
+      content: content,
+      title: title,
+      fields: fields,
+      desiredMethod: LxmfMethod.paper,
+    );
+    await msg.pack(identity);
+    final paper = await msg.paperPacked(recipient);
+    return LxmPaper(msg.hash!, LXMessage.paperUri(paper));
+  }
+
+  /// Imports a paper message (LXMRouter.ingest_lxm_uri): decrypts it with
+  /// our delivery keys and delivers it through the normal inbound pipeline
+  /// (signature check, dedup, persist) with [LxmfMethod.paper]. Stamps are
+  /// not enforced for paper messages, like the reference.
+  Future<LxmPaperResult> ingestPaperUri(String uri) async {
+    final data = LXMessage.decodePaperUri(uri);
+    if (data == null || data.length < LXMessage.lxmfOverhead) {
+      return LxmPaperResult.invalid;
+    }
+    final dest = Uint8List.sublistView(data, 0, 16);
+    if (toHex(dest) != toHex(destination.hash)) return LxmPaperResult.notForUs;
+    final Uint8List? dec;
+    try {
+      dec = await destination.decrypt(
+        Uint8List.sublistView(data, 16),
+        ratchets: destination.ratchets,
+      );
+    } on Object {
+      return LxmPaperResult.notForUs;
+    }
+    if (dec == null) return LxmPaperResult.notForUs;
+    final r = await _deliverResult(
+      Uint8List.fromList([...dest, ...dec]),
+      LxmfMethod.paper,
+      null,
+      false,
+    );
+    return switch (r) {
+      _Inbound.delivered => LxmPaperResult.delivered,
+      _Inbound.duplicate => LxmPaperResult.duplicate,
+      _Inbound.persistFailed => LxmPaperResult.persistFailed,
+      _ => LxmPaperResult.invalid,
+    };
   }
 
   /// Queues a message for delivery and returns its handle immediately (the

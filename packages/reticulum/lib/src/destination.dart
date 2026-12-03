@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'announce_timebase.dart';
 import 'crypto/hashes.dart';
 import 'crypto/random.dart';
+import 'crypto/token.dart';
 import 'identity.dart';
 import 'packet.dart';
 
@@ -113,6 +114,63 @@ class Destination {
         aspects: aspects,
         direction: direction,
       );
+
+  /// GROUP destination (Destination.py `GROUP`): traffic is encrypted with
+  /// a symmetric Token key shared out of band by every member ([createKeys]
+  /// or [loadPrivateKey]). The hash includes [identity], like SINGLE. GROUP
+  /// destinations are never announced and their packets are not
+  /// transported beyond one hop (Transport.py:1947).
+  factory Destination.group(
+    Identity identity,
+    String appName,
+    List<String> aspects, {
+    DestinationDirection direction = DestinationDirection.inbound,
+    List<int>? key,
+  }) {
+    final d = Destination._(
+      type: DestinationType.group,
+      appName: appName,
+      aspects: aspects,
+      identity: identity,
+      direction: direction,
+    );
+    if (key != null) d.loadPrivateKey(key);
+    return d;
+  }
+
+  Uint8List? _groupKey;
+
+  /// Creates a new symmetric key for a GROUP destination (AES-256 Token
+  /// key, 64 bytes; Destination.create_keys).
+  void createKeys({RandomBytes? random}) {
+    _requireGroup();
+    _groupKey = Token.generateKey(random: random);
+  }
+
+  /// The symmetric key of a GROUP destination (null until created/loaded).
+  Uint8List? get privateKey {
+    _requireGroup();
+    final k = _groupKey;
+    return k == null ? null : Uint8List.fromList(k);
+  }
+
+  /// Loads a shared symmetric key (32 or 64 bytes) into a GROUP destination.
+  void loadPrivateKey(List<int> key) {
+    _requireGroup();
+    Token(key); // validates the length
+    _groupKey = Uint8List.fromList(key);
+  }
+
+  void _requireGroup() {
+    if (type == DestinationType.plain) {
+      throw UnsupportedError('A plain destination does not hold any keys');
+    }
+    if (type != DestinationType.group) {
+      throw UnsupportedError(
+        'A single destination holds keys through an Identity instance',
+      );
+    }
+  }
 
   // ---- runtime state (Destination.py instance attributes) ----
 
@@ -402,6 +460,13 @@ class Destination {
         iv: iv,
       );
     }
+    if (type == DestinationType.group) {
+      final k = _groupKey;
+      if (k == null) {
+        throw StateError('No private key held by GROUP destination');
+      }
+      return Token(k).encrypt(plaintext, iv: iv);
+    }
     throw UnsupportedError('Unsupported destination type for encrypt');
   }
 
@@ -421,6 +486,15 @@ class Destination {
         ratchets: ratchets,
         enforceRatchets: enforceRatchets,
       );
+    }
+    if (type == DestinationType.group) {
+      final k = _groupKey;
+      if (k == null) {
+        throw StateError('No private key held by GROUP destination');
+      }
+      return Token(k)
+          .decrypt(ciphertext)
+          .then<Uint8List?>((v) => v, onError: (Object _) => null);
     }
     throw UnsupportedError('Unsupported destination type for decrypt');
   }

@@ -272,6 +272,66 @@ class LXMessage {
     );
   }
 
+  /// URI scheme of paper messages (LXMessage.URI_SCHEMA).
+  static const String uriSchema = 'lxm';
+
+  /// Byte capacity of a version-40 QR code at error correction L
+  /// (LXMessage.QR_MAX_STORAGE).
+  static const int qrMaxStorage = 2953;
+
+  /// Largest `paper_packed` that still fits a QR code as an `lxm://` URI
+  /// (LXMessage.PAPER_MDU).
+  static const int paperMdu =
+      ((qrMaxStorage - (uriSchema.length + 3)) * 6) ~/ 8;
+
+  /// The paper form of this packed message (LXMessage.pack PAPER branch,
+  /// :461): `destination_hash || encrypt(packed[16:])` for [recipient],
+  /// readable by nobody else. Throws [StateError] above [paperMdu].
+  Future<Uint8List> paperPacked(
+    Identity recipient, {
+    List<int>? ephemeralPrivate,
+    List<int>? iv,
+    List<int>? ratchet,
+  }) async {
+    final enc = await recipient.encrypt(
+      opportunisticPayload,
+      ratchet: ratchet,
+      ephemeralPrivate: ephemeralPrivate,
+      iv: iv,
+    );
+    final out = (BytesBuilder(copy: false)
+          ..add(destinationHash)
+          ..add(enc))
+        .toBytes();
+    if (out.length > paperMdu) {
+      throw StateError(
+        'content exceeds the paper message maximum size '
+        '(${out.length} > $paperMdu bytes)',
+      );
+    }
+    return out;
+  }
+
+  /// `lxm://` + URL-safe base64 of [paperPacked] without padding
+  /// (LXMessage.as_uri). Fits one QR code.
+  static String paperUri(List<int> paperPacked) =>
+      '$uriSchema://${base64Url.encode(paperPacked).replaceAll('=', '')}';
+
+  /// The `paper_packed` bytes of an `lxm://` URI (LXMRouter.ingest_lxm_uri:
+  /// case-insensitive scheme, `/` ignored, padding optional), or null.
+  static Uint8List? decodePaperUri(String uri) {
+    final u = uri.trim();
+    if (!u.toLowerCase().startsWith('$uriSchema://')) return null;
+    var body = u.substring(uriSchema.length + 3).replaceAll('/', '');
+    body = body.replaceAll('=', '');
+    body = body.padRight((body.length + 3) ~/ 4 * 4, '=');
+    try {
+      return base64Url.decode(body);
+    } on FormatException {
+      return null;
+    }
+  }
+
   /// Rebuilds the packed form from an opportunistic packet payload
   /// (LXMRouter.delivery_packet, LXMRouter.py:2270): the destination hash
   /// comes from the packet, not the payload.

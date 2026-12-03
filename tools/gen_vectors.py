@@ -455,7 +455,30 @@ def gen_destination():
         except ValueError:
             pass
 
-    write("destination.json", {"destinations": out})
+    # GROUP destinations: identity-bound hash, symmetric Token key shared out
+    # of band, never announced (Destination.py create_keys/encrypt/decrypt).
+    groups = []
+    for idx, (iname, klen, plaintext) in enumerate([
+        ("alice", 64, b"group message"), ("bob", 32, det("group/pt", 120)),
+    ]):
+        ident = IDENTITIES[iname]
+        key = det(f"group/key/{idx}", klen)
+        iv = det(f"group/iv/{idx}", 16)
+        gin = RNS.Destination(ident, RNS.Destination.IN, RNS.Destination.GROUP, "example", "group")
+        gin.load_private_key(key)
+        gout = RNS.Destination(public_only(ident), RNS.Destination.OUT, RNS.Destination.GROUP, "example", "group")
+        gout.load_private_key(key)
+        assert gin.hash == gout.hash == RNS.Destination.hash(ident, "example", "group")
+        with deterministic(iv=iv):
+            tok = gout.encrypt(plaintext)
+        assert gin.decrypt(tok) == plaintext
+        groups.append({
+            "identity": iname, "app_name": "example", "aspects": ["group"],
+            "hash": hx(gin.hash), "key": hx(key), "iv": hx(iv),
+            "plaintext": hx(plaintext), "token": hx(tok),
+        })
+
+    write("destination.json", {"destinations": out, "groups": groups})
 
 
 # ==========================================================================
@@ -1115,6 +1138,17 @@ def gen_lxmf():
         with deterministic(ephemeral=eph, iv=iv, now=ts0 + 100):
             lxm_p.pack()
         assert lxm_p.packed == lxm.packed
+        # Paper form (lxm:// URI = urlsafe base64 of dest_hash + encrypted(packed[16:]))
+        paper_uri = None
+        if len(lxm.packed) < 2000:
+            lxm_q = LXMessage(b_out, a_in, content=rec["content_utf8"] or "", title=rec["title_utf8"] or "",
+                              fields=lxm.fields, desired_method=LXMessage.PAPER)
+            lxm_q.timestamp = lxm.timestamp
+            with deterministic(ephemeral=eph, iv=iv):
+                lxm_q.pack()
+            assert lxm_q.packed == lxm.packed
+            assert lxm_q.paper_packed == lxm.packed[:16] + enc
+            paper_uri = lxm_q.as_uri(finalise=False)
         wire.append({
             "message": rec["name"],
             "opportunistic_payload": hx(opp_payload),
@@ -1124,6 +1158,7 @@ def gen_lxmf():
             "propagation_now": ts0 + 100,
             "propagation_packed": hx(lxm_p.propagation_packed),
             "transient_id": hx(lxm_p.transient_id),
+            "paper_uri": paper_uri,
         })
 
     # Parse vectors: unpack_from_bytes with / without known source identity.
@@ -1164,6 +1199,7 @@ def gen_lxmf():
         "encrypted_packet_max_content": LXMessage.ENCRYPTED_PACKET_MAX_CONTENT,
         "link_packet_max_content": LXMessage.LINK_PACKET_MAX_CONTENT,
         "methods": {"OPPORTUNISTIC": 1, "DIRECT": 2, "PROPAGATED": 3, "PAPER": 5},
+        "paper_mdu": LXMessage.PAPER_MDU,
         "fields": {k: getattr(LXMF, k) for k in dir(LXMF) if k.startswith("FIELD_")},
         "messages": [r for r, _ in msgs],
         "wire_forms": wire,

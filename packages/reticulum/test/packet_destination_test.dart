@@ -36,6 +36,42 @@ void main() {
       });
     }
 
+    for (final g in maps(dv['groups'])) {
+      test('GROUP ${g['identity']}: hash and token match python', () async {
+        final id = ids[g['identity']]!;
+        final aspects = (g['aspects']! as List<Object?>).cast<String>();
+        final key = unhex(g['key'] as String?);
+        final d = Destination.group(
+          id,
+          g['app_name']! as String,
+          aspects,
+          key: key,
+        );
+        expect(hex(d.hash), g['hash']);
+        expect(hex(d.privateKey!), g['key']);
+        final pt = unhex(g['plaintext'] as String?);
+        final tok = await d.encrypt(pt, iv: unhex(g['iv'] as String?));
+        expect(hex(tok), g['token']);
+        expect(hex((await d.decrypt(unhex(g['token'] as String?)))!), hex(pt));
+        // another key cannot read it
+        final other = Destination.group(id, 'example', aspects)..createKeys();
+        expect(await other.decrypt(tok), isNull);
+      });
+    }
+
+    test('GROUP keys: plain and single refuse, unkeyed group throws', () {
+      final plain = Destination.plain('a', const []);
+      expect(plain.createKeys, throwsUnsupportedError);
+      expect(
+        () => Destination.group(
+          ids.values.first,
+          'a',
+          const [],
+        ).encrypt([1]),
+        throwsStateError,
+      );
+    });
+
     test('dots rejected', () {
       expect(() => Destination.plain('a.b', const []), throwsArgumentError);
       expect(() => Destination.plain('a', const ['b.c']), throwsArgumentError);

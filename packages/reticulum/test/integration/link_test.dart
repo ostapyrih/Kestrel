@@ -2,6 +2,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:reticulum/reticulum.dart';
@@ -163,6 +164,63 @@ void main() {
       // python's destination is PROVE_ALL, so the link packet is proved
       final r = await receipt!.done.timeout(const Duration(seconds: 10));
       expect(r.status, ReceiptStatus.delivered);
+    });
+
+    test('channel: messages both ways with the python Channel', () async {
+      final link = await toPeer(dart);
+      await until(() => link.isActive);
+      final ch = link.channel..registerMessageType(0x0101, _Text.new);
+      final echoes = <String>[];
+      ch.addMessageHandler((m) {
+        echoes.add((m as _Text).text);
+        return true;
+      });
+      for (var i = 0; i < 12; i++) {
+        if (!ch.isReadyToSend) await ch.whenReady();
+        await ch.send(_Text('m$i'));
+      }
+      final seen = <String>[];
+      for (var i = 0; i < 12; i++) {
+        final e = await peer.waitFor('channel_message');
+        seen.add(e['text']! as String);
+      }
+      expect(seen, [for (var i = 0; i < 12; i++) 'm$i']);
+      await until(
+        () => echoes.length == 12,
+        timeout: const Duration(seconds: 30),
+      );
+      expect(echoes, [for (var i = 0; i < 12; i++) 'echo:m$i']);
+      // python -> dart without a prompt
+      peer.send({'cmd': 'channel_send', 'text': 'hello from python'});
+      await until(() => echoes.contains('hello from python'));
+    });
+
+    test('buffer: dart -> python stream (bz2 chunks) and python -> dart',
+        () async {
+      final link = await toPeer(dart);
+      await until(() => link.isActive);
+      final data = Uint8List.fromList([
+        ...pseudoRandom(6000, seed: 'it-buf'),
+        ...List<int>.generate(20000, (i) => 'abc'.codeUnitAt(i % 3)),
+      ]);
+      final got = peer.waitFor('buffer_received',
+          timeout: const Duration(seconds: 60));
+      final w = ChannelWriter(1, link.channel);
+      await w.write(data);
+      await w.close();
+      final r = await got;
+      expect(r['size'], data.length);
+      expect(r['sha256'], toHex(sha256(data)));
+
+      final reader = ChannelReader(2, link.channel);
+      final all = reader.readAll();
+      final sent = peer.waitFor('buffer_sent',
+          timeout: const Duration(seconds: 60));
+      peer.send({'cmd': 'send_buffer', 'size': 30000, 'compressible': true});
+      final s = await sent;
+      final bytes = await all.timeout(const Duration(seconds: 60));
+      expect(bytes.length, 30000);
+      expect(toHex(sha256(bytes)), s['sha256']);
     });
 
     test('keepalive keeps an idle link alive both ways', () async {
@@ -350,4 +408,18 @@ void main() {
       expect(rr.response, payload);
     });
   });
+}
+
+class _Text implements ChannelMessage {
+  _Text([this.text = '']);
+  String text;
+
+  @override
+  int get msgType => 0x0101;
+
+  @override
+  Uint8List pack() => Uint8List.fromList(utf8.encode(text));
+
+  @override
+  void unpack(Uint8List raw) => text = utf8.decode(raw);
 }

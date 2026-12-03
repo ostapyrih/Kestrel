@@ -17,6 +17,7 @@ import '../stamps.dart';
 import '../transport/receipt.dart';
 import '../transport/transport.dart';
 import '../util.dart';
+import 'channel.dart';
 import 'resource.dart';
 
 /// Link lifecycle (Link.PENDING..CLOSED, Link.py:84-88).
@@ -571,6 +572,12 @@ class Link {
         createReceipt: true,
       );
 
+  Channel? _channel;
+
+  /// The link's [Channel] for reliable messages in both directions
+  /// (Link.get_channel); created on first use.
+  Channel get channel => _channel ??= Channel(_LinkChannelOutlet(this));
+
   /// Reveals [identity] to the peer (Link.identify, Link.py:540); initiator
   /// only. Signature covers `link_id || public_key`.
   Future<void> identify(Identity identity) async {
@@ -772,6 +779,12 @@ class Link {
               );
             }
           }
+        case Packet.channel:
+          final ch = _channel;
+          if (ch == null) return;
+          await provePacket(p);
+          final plain = await decrypt(p.data);
+          if (plain != null) ch.receive(plain);
         case Packet.resource:
           for (final r in [...incomingResources]) {
             await r.receivePart(p);
@@ -1073,6 +1086,7 @@ class Link {
     for (final pr in [..._pending]) {
       pr._fail();
     }
+    _channel?.shutdown();
     _prv = null;
     _derivedKey = null;
     _token = null;
@@ -1173,3 +1187,25 @@ Future<Uint8List?> _decryptOffIsolate(Uint8List key, Uint8List ciphertext) =>
         return null;
       }
     });
+
+/// Sends channel envelopes as link DATA packets with context CHANNEL
+/// (Channel.py `LinkChannelOutlet`).
+class _LinkChannelOutlet implements ChannelOutlet {
+  _LinkChannelOutlet(this.link);
+  final Link link;
+
+  @override
+  int get mdu => link.mdu;
+
+  @override
+  double get rtt => link.rtt ?? 0;
+
+  @override
+  Future<PacketReceipt?> send(Uint8List raw) {
+    if (link.status != LinkStatus.active) return Future.value();
+    return link.sendPacket(Packet.channel, raw, createReceipt: true);
+  }
+
+  @override
+  void timedOut() => unawaited(link.teardown());
+}

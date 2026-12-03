@@ -21,7 +21,7 @@
 - [ ] **More interfaces:** UDP, I2P, KISS-over-TCP (e.g. TNCs).
 - [ ] **Transport mode on desktop (optional):** forward traffic and rebroadcast announces for others.
 - [ ] **Propagation, advanced:** several nodes at once / node failover lists, stamp at the node's lower bound (flexibility), peering is out of scope (Kestrel stays a client).
-- [ ] **Remaining protocol pieces:** Channel/Buffer, GROUP destinations, link-request stamps, paper messages.
+- [x] **Remaining protocol pieces:** Channel/Buffer, GROUP destinations, link-request stamps, paper messages — done in the `reticulum` package (link-request stamps with RNS 1.6.2; the rest verified against Python RNS 1.6.2 / LXMF 1.3.2). App UI for paper messages (show as QR, import by scan or paste) is still open.
 
 ## Notifications
 - [ ] **iOS real-time push:** only possible with an Apple Developer account (APNs); until then iOS checks are periodic (BGAppRefresh).
