@@ -44,7 +44,8 @@ abstract class TrayHost {
   });
   Future<void> setTooltip(String text);
 
-  /// Dock badge with the unread count where the platform has one (macOS).
+  /// The unread count on the icon: the dock badge on macOS, a number drawn
+  /// on the tray icon elsewhere; 0 shows the plain icon.
   Future<void> setBadge(int unread);
   Future<void> dispose();
 }
@@ -85,6 +86,7 @@ class DesktopShell {
   bool _trayAvailable = false;
   bool _quitting = false;
   int _unread = 0;
+  bool _badge = true;
   Future<void>? _quit;
 
   bool get trayAvailable => _trayAvailable;
@@ -155,6 +157,13 @@ class DesktopShell {
     if (_trayAvailable) await _applyUnread();
   }
 
+  /// The "Unread count on the tray icon" setting (default on).
+  Future<void> setBadgeEnabled(bool on) async {
+    if (on == _badge) return;
+    _badge = on;
+    if (_trayAvailable) await _applyUnread();
+  }
+
   /// Re-applies the tooltip, e.g. after a language change.
   Future<void> refreshTooltip() async {
     if (_trayAvailable) await _applyUnread();
@@ -162,7 +171,7 @@ class DesktopShell {
 
   Future<void> _applyUnread() async {
     await tray.setTooltip(labels().tooltip(_unread));
-    await tray.setBadge(_unread);
+    await tray.setBadge(_badge ? _unread : 0);
   }
 
   /// Real exit: the tray menu, the updater and "Close to tray" off all end up

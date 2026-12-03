@@ -23,10 +23,12 @@ import 'desktop/desktop_settings.dart';
 import 'desktop/desktop_shell.dart';
 import 'desktop/desktop_strings.dart';
 import 'desktop/native_desktop.dart';
+import 'desktop/window_frame.dart';
 import 'notifications/background_entry.dart';
 import 'notifications/background_service.dart';
 import 'notifications/local_notification_sink.dart';
 import 'notifications/notification_host.dart';
+import 'notifications/notification_prefs_store.dart';
 import 'notifications/notification_providers.dart';
 import 'notifications/notification_runtime.dart';
 import 'notifications/notification_strings.dart';
@@ -186,6 +188,8 @@ Future<void> main() async {
     onResume: () => unawaited(node.catchUp()),
   );
   if (isDesktop) {
+    // Windows / Linux: the app draws its own window buttons (WindowFrame)
+    useCustomTitleBar = customTitleBarPlatform;
     // exits the platform asks for (Cmd+Q, session end) close the database too
     AppLifecycleListener(
       onExitRequested: () async {
@@ -196,6 +200,7 @@ Future<void> main() async {
     );
     unawaited(
       shell.start().then((_) {
+        if (useCustomTitleBar) unawaited(hideSystemTitleBar());
         unawaited(
           repo
               .watch(() async {
@@ -203,6 +208,15 @@ Future<void> main() async {
                 return chats.fold<int>(0, (a, c) => a + c.unread);
               })
               .forEach((n) => unawaited(shell.setUnread(n))),
+        );
+        unawaited(
+          repo
+              .watch(() => repo.getSetting(NotifKeys.trayBadge))
+              .forEach(
+                (v) => unawaited(
+                  shell.setBadgeEnabled(NotificationPrefsStore.flag(v)),
+                ),
+              ),
         );
         if (Platform.isMacOS) {
           // Dock click on a hidden window brings it back
@@ -268,9 +282,11 @@ class KestrelApp extends ConsumerWidget {
       title: 'Kestrel',
       debugShowCheckedModeBanner: false,
       navigatorKey: appNavigatorKey,
-      builder: (context, child) => NotificationHost(
-        navigatorKey: appNavigatorKey,
-        child: UpdateHost(navigatorKey: appNavigatorKey, child: child),
+      builder: (context, child) => WindowFrame(
+        child: NotificationHost(
+          navigatorKey: appNavigatorKey,
+          child: UpdateHost(navigatorKey: appNavigatorKey, child: child),
+        ),
       ),
       localizationsDelegates: Strings.delegates,
       supportedLocales: Strings.supportedLocales,

@@ -26,12 +26,14 @@ class NotificationSettingsSection extends ConsumerWidget {
     final prefs = ref.watch(notificationPrefsProvider).value;
     NotificationPrefsStore store() => ref.read(notificationPrefsStoreProvider);
     final on = prefs?.enabled ?? true;
-    final muted = prefs?.mutedChats ?? const <String>{};
     final chats = ref.watch(_allChatsProvider).value ?? const <ChatRow>[];
     final mutedChats = [
       for (final ch in chats)
-        if (muted.contains(muteKey(ch.accountIdentity, ch.peerHash))) ch,
+        if (prefs?.isMuted(ch.accountIdentity, ch.peerHash) ?? false) ch,
     ];
+    final trayBadge = NotificationPrefsStore.flag(
+      ref.watch(settingProvider(NotifKeys.trayBadge)).value,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -77,6 +79,15 @@ class NotificationSettingsSection extends ConsumerWidget {
                     : null,
               ),
             ),
+            if (isDesktop)
+              KestrelRow(
+                title: nf(context, 'n_tray_badge'),
+                trailing: Switch(
+                  key: const ValueKey('notif-tray-badge'),
+                  value: trayBadge,
+                  onChanged: (v) => store().setFlag(NotifKeys.trayBadge, v),
+                ),
+              ),
           ],
         ),
         if (Platform.isAndroid) ...[
@@ -96,6 +107,10 @@ class NotificationSettingsSection extends ConsumerWidget {
                   key: ValueKey('muted-${ch.id}'),
                   leading: KestrelAvatar(name: ch.displayTitle, size: 34),
                   title: ch.displayTitle,
+                  subtitle: muteEndsText(
+                    context,
+                    prefs!.muteEnds(muteKey(ch.accountIdentity, ch.peerHash)),
+                  ),
                   trailing: TextButton(
                     key: ValueKey('unmute-${ch.id}'),
                     onPressed: () => store().setMuted(
@@ -192,4 +207,60 @@ class _AndroidBackgroundState extends ConsumerState<_AndroidBackground> {
       ],
     );
   }
+}
+
+/// Morning: the next 08:00 after [now].
+DateTime nextMorning(DateTime now) {
+  final today = DateTime(now.year, now.month, now.day, 8);
+  return now.isBefore(today) ? today : today.add(const Duration(days: 1));
+}
+
+/// Asks how long to mute a chat: an hour, until morning, or until unmuted.
+/// Null when dismissed; `until` null = until unmuted.
+Future<({DateTime? until})?> pickMuteDuration(BuildContext context) {
+  final now = DateTime.now();
+  return showDialog<({DateTime? until})>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      key: const ValueKey('mute-duration'),
+      title: Text(nf(ctx, 'n_mute_for')),
+      children: [
+        SimpleDialogOption(
+          key: const ValueKey('mute-hour'),
+          onPressed: () =>
+              Navigator.pop(ctx, (until: now.add(const Duration(hours: 1)))),
+          child: Text(nf(ctx, 'n_mute_hour')),
+        ),
+        SimpleDialogOption(
+          key: const ValueKey('mute-morning'),
+          onPressed: () => Navigator.pop(ctx, (until: nextMorning(now))),
+          child: Text(nf(ctx, 'n_mute_morning')),
+        ),
+        SimpleDialogOption(
+          key: const ValueKey('mute-forever'),
+          onPressed: () => Navigator.pop(ctx, (until: null)),
+          child: Text(nf(ctx, 'n_mute_forever')),
+        ),
+      ],
+    ),
+  );
+}
+
+/// "до ранку", "до 14:30", "до 05.12 14:30" or "завжди".
+String muteEndsText(BuildContext context, DateTime? until, {DateTime? now}) {
+  if (until == null) return nf(context, 'n_muted_forever');
+  final n = now ?? DateTime.now();
+  String two(int v) => v.toString().padLeft(2, '0');
+  final time = '${two(until.hour)}:${two(until.minute)}';
+  if (until.hour == 8 &&
+      until.minute == 0 &&
+      until.isAfter(n) &&
+      until.difference(n) <= const Duration(hours: 24)) {
+    return nf(context, 'n_muted_morning');
+  }
+  final sameDay =
+      until.year == n.year && until.month == n.month && until.day == n.day;
+  return nf(context, 'n_muted_until', {
+    't': sameDay ? time : '${two(until.day)}.${two(until.month)} $time',
+  });
 }

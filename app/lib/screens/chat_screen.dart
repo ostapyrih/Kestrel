@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../bridge/codec.dart';
 import '../l10n/strings.dart';
 import '../notifications/notification_providers.dart';
+import '../notifications/notification_settings.dart' show pickMuteDuration;
 import '../platform.dart';
 import '../providers.dart';
 import '../storage/chat_target.dart';
@@ -1105,9 +1106,21 @@ mixin _ContactActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     return Switch(
       key: const ValueKey('contact-mute'),
       value: muted,
-      onChanged: (v) => ref
-          .read(notificationPrefsStoreProvider)
-          .setMuted(chat.accountIdentity, address, v),
+      onChanged: (v) async {
+        final store = ref.read(notificationPrefsStoreProvider);
+        if (!v) {
+          await store.setMuted(chat.accountIdentity, address, false);
+          return;
+        }
+        final choice = await pickMuteDuration(context);
+        if (choice == null) return;
+        await store.setMuted(
+          chat.accountIdentity,
+          address,
+          true,
+          until: choice.until,
+        );
+      },
     );
   }
 }

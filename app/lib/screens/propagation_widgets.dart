@@ -55,8 +55,6 @@ const _uk = <String, String>{
   'mail_interval_off': 'Вручну',
   'mail_interval_min': 'кожні {n} хв',
   'mail_interval_hour': 'щогодини',
-  'mail_fallback': 'Надсилати через вузол, якщо напряму не вдалося',
-  'mail_fallback_hint': 'Коли отримувач недоступний, лист залишиться на вузлі, доки той його забере.',
   'mail_check_now': 'Перевірити пошту',
   'mail_checking': 'Перевіряємо...',
   'mail_phase_path': 'Шукаємо шлях до вузла...',
@@ -119,8 +117,6 @@ const _en = <String, String>{
   'mail_interval_off': 'Manually',
   'mail_interval_min': 'every {n} min',
   'mail_interval_hour': 'hourly',
-  'mail_fallback': 'Send via node when direct delivery fails',
-  'mail_fallback_hint': 'If the recipient is unreachable the message waits on the node until they fetch it.',
   'mail_check_now': 'Check mail',
   'mail_checking': 'Checking...',
   'mail_phase_path': 'Looking for a path to the node...',
@@ -212,7 +208,7 @@ const _intervals = [0, 5, 15, 30, 60];
 
 /// Settings -> "Mail via node" (`Network.dc.html`, `DesktopNetwork.dc.html`):
 /// automatic choice, the current node (phone) or the heard nodes to pick
-/// (desktop), the last check with "Check", interval and fallback.
+/// (desktop), the last check with "Check" and the check interval.
 class PropagationSettingsSection extends ConsumerWidget {
   const PropagationSettingsSection({super.key});
 
@@ -334,15 +330,6 @@ class PropagationSettingsSection extends ConsumerWidget {
                 trailing: check,
               ),
             KestrelRow(title: pt(context, 'mail_interval'), trailing: interval),
-            KestrelRow(
-              title: pt(context, 'mail_fallback'),
-              subtitle: pt(context, 'mail_fallback_hint'),
-              trailing: Switch(
-                key: const ValueKey('mail-fallback-switch'),
-                value: v.fallback,
-                onChanged: node.setPropagationFallback,
-              ),
-            ),
           ],
         ),
         const SizedBox(height: 12),

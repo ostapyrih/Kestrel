@@ -306,6 +306,18 @@ void main() {
     expect(desktopText('uk', 'close_to_tray'), 'Згортати в трей при закритті');
     expect(desktopText('en', 'tray_tooltip_unread', {'n': '4'}), contains('4'));
   });
+
+  test('the tray badge follows the unread count and its setting', () async {
+    final rig = Rig();
+    await rig.shell.start();
+    await rig.shell.setUnread(3);
+    expect(rig.tray.badge, 3);
+    await rig.shell.setBadgeEnabled(false);
+    expect(rig.tray.badge, 0);
+    expect(rig.tray.tooltip, contains('3'));
+    await rig.shell.setBadgeEnabled(true);
+    expect(rig.tray.badge, 3);
+  });
 }
 
 /// A future that never completes.

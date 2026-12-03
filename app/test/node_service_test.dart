@@ -225,8 +225,7 @@ void main() {
       // snapshot once delivery settled, so only the toggle could change rows
       await until(
         () async =>
-            (await repo.message(sent.messageId))!.status ==
-            MsgStatus.delivered,
+            (await repo.message(sent.messageId))!.status == MsgStatus.delivered,
       );
       final before = await adb.db.query('messages');
       await repo.setBridgeEnabled(true);
@@ -406,7 +405,7 @@ void main() {
   });
 
   test('mail via node: settings persist and apply to the router', () async {
-    // defaults: the default node, fallback on, 15 minute interval
+    // defaults: the default node, fallback always on, 15 minute interval
     expect(node.router.pinnedNode, isNull);
     expect(toHex(node.router.defaultNode!), kDefaultPropagationNode);
     expect(node.router.fallbackToPropagation, isTrue);
@@ -414,13 +413,11 @@ void main() {
 
     final pin = 'ab' * 16;
     await node.setPropagationNode(pin);
-    await node.setPropagationFallback(false);
     await node.setPropagationInterval(30);
     expect(toHex(node.router.pinnedNode!), pin);
-    expect(node.router.fallbackToPropagation, isFalse);
+    expect(node.router.fallbackToPropagation, isTrue);
     expect(node.propagation.intervalMinutes, 30);
     expect(await repo.getSetting(SettingKeys.propagationNode), pin);
-    expect(await repo.getSetting(SettingKeys.propagationFallback), '0');
     expect(await repo.getSetting(SettingKeys.propagationInterval), '30');
 
     await node.setPropagationNode(null);
@@ -439,7 +436,7 @@ void main() {
     await again.start();
     addTearDown(again.stop);
     expect(toHex(again.router.pinnedNode!), pin);
-    expect(again.router.fallbackToPropagation, isFalse);
+    expect(again.router.fallbackToPropagation, isTrue);
     expect(again.propagation.intervalMinutes, 30);
   });
 
