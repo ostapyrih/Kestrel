@@ -36,3 +36,17 @@ String platformId() {
   if (Platform.isIOS) return 'ios';
   return 'unknown';
 }
+
+/// Operating system name for people (About).
+String platformName() {
+  if (Platform.isWindows) return 'Windows';
+  if (Platform.isMacOS) return 'macOS';
+  if (Platform.isLinux) return 'Linux';
+  if (Platform.isAndroid) return 'Android';
+  if (Platform.isIOS) return 'iOS';
+  return Platform.operatingSystem;
+}
+
+/// The Python RNS release the bundled `reticulum` package implements (its
+/// version without the `+n` fix suffix; a test keeps the two in step).
+const reticulumVersion = '1.6.2';
