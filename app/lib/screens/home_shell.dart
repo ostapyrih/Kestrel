@@ -226,14 +226,14 @@ class _TabItem extends StatelessWidget {
       selected: selected,
       button: true,
       excludeSemantics: true,
-      child: InkWell(
+      // a Material of its own: Ink would paint on the Material behind the
+      // rail's opaque surface and the highlight would not show
+      child: Material(
+        color: selected ? c.accentSoft : Colors.transparent,
         borderRadius: BorderRadius.circular(rail ? 14 : 28),
-        onTap: onTap,
-        child: Ink(
-          decoration: BoxDecoration(
-            color: selected ? c.accentSoft : Colors.transparent,
-            borderRadius: BorderRadius.circular(rail ? 14 : 28),
-          ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(rail ? 14 : 28),
+          onTap: onTap,
           child: Stack(
             clipBehavior: Clip.none,
             children: [

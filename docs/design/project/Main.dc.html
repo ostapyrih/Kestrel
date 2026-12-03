@@ -47,11 +47,7 @@
     <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="tablist" aria-label="Показати">
       <button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Кімнати</button>
     </div>
-    <div style="display: flex; gap: 8px">
-      <span class="chip chip-accent"><span class="dot"></span>Сервер</span>
-      <span class="chip chip-lora"><span class="dot"></span>LoRa · 22 дБм</span>
-      <span class="chip">3 пристрої</span>
-    </div>
+    <dc-import name="StatusChips" theme="{{theme}}" hint-size="100%,28px"></dc-import>
   </header>
 
   <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2">

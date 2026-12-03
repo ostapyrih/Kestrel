@@ -283,10 +283,13 @@ ThemeData buildKestrelTheme(
       elevation: 0,
     ),
     switchTheme: SwitchThemeData(
-      // `.switch`: a white knob on surface-2 / accent, no outline
+      // `.switch`: a white knob on accent / muted at 38 %, no outline (the
+      // off track must show on surface-2 cards too)
       thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.accent : c.surface2,
+        (s) => s.contains(WidgetState.selected)
+            ? c.accent
+            : c.muted.withValues(alpha: 0.38),
       ),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
       thumbIcon: WidgetStateProperty.all(null),

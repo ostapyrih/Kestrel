@@ -20,6 +20,7 @@ component inline; it imports the mockup component or uses the widget.
 | `MenuCard` | `items: [{label, icon, keys, soon, danger}]`, `w` | `MenuCard(items: [MenuCardItem(…)], width)` | message menu, desktop attach menu |
 | `AttachTile` | `label`, `icon`, `main`, `soon` | `AttachTile(icon, label, main, soon, onTap)` | phone attach sheet |
 | `AddressField` | `address`, `label`, `desktop` | `AddressField(address, onCopy, label, desktop)` | contact sheet, desktop contact pane |
+| `StatusChips` | `server` (online / connecting / offline), `lora`, `devices` | `StatusChips()` (in `screens/chats_screen.dart`) | chat list on phone and desktop |
 
-`MessageBubble` lives next to the chat screen because it depends on message models;
+`MessageBubble` and `StatusChips` live next to their screens because they read app state;
 everything else is model-free and lives in the theme library.
