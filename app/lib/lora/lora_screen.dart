@@ -304,7 +304,13 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          _field('lora-txpower', 'lora_txpower', _txp, 'txPower'),
+          _field(
+            'lora-txpower',
+            'lora_txpower',
+            _txp,
+            'txPower',
+            helper: _txpHelper(),
+          ),
           _field('lora-duty', 'lora_duty', _duty, 'longAirtimeLimit'),
           SwitchListTile(
             key: const ValueKey('lora-flow'),
@@ -349,12 +355,27 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
     );
   }
 
+  /// The legal maximum for the frequency in the form, and a warning when the
+  /// power field is above it.
+  String? _txpHelper() {
+    final f = double.tryParse(_freq.text.trim().replaceAll(',', '.'));
+    if (f == null) return null;
+    final max = legalMaxTxPower((f * 1e6).round());
+    final p = int.tryParse(_txp.text.trim());
+    return lt(
+      context,
+      p != null && p > max ? 'lora_txpower_over' : 'lora_txpower_hint',
+      {'max': '$max'},
+    );
+  }
+
   Widget _field(
     String key,
     String label,
     TextEditingController ctl,
-    String errKey,
-  ) => Padding(
+    String errKey, {
+    String? helper,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: TextField(
       key: ValueKey(key),
@@ -364,6 +385,8 @@ class _LoraScreenState extends ConsumerState<LoraScreen> {
       decoration: InputDecoration(
         labelText: lt(context, label),
         errorText: _errors[errKey],
+        helperText: helper,
+        helperMaxLines: 3,
         border: const OutlineInputBorder(),
       ),
     ),
@@ -391,6 +414,12 @@ class _StatusCard extends StatelessWidget {
       }
       if (st.platform != null) {
         rows.add((lt(context, 'lora_platform'), st.platform!));
+      }
+      if (st.reportedTxPower != null) {
+        rows.add((
+          lt(context, 'lora_txpower_used'),
+          lt(context, 'lora_dbm', {'v': '${st.reportedTxPower}'}),
+        ));
       }
       final cfg = s.config;
       final bitrate = st.bitrate > 0 ? st.bitrate : cfg.bitrate;

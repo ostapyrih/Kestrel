@@ -156,7 +156,7 @@ void main() {
       expect(s.bandwidth, 125000);
       expect(s.spreadingFactor, 8);
       expect(s.codingRate, 5);
-      expect(s.txPower, 7);
+      expect(s.txPower, 27); // legal max of the 869.4-869.65 MHz sub-band
       expect(s.enabled, isFalse);
       expect(s.presetId, 'eu869');
       expect(s.validate(), isEmpty);
@@ -170,6 +170,19 @@ void main() {
       expect(const LoraSettings(txPower: 14).presetId, LoraPreset.custom);
     });
 
+    test('legal max power by frequency', () {
+      expect(legalMaxTxPower(869525000), 27);
+      expect(legalMaxTxPower(869618000), 27);
+      expect(legalMaxTxPower(868300000), 14);
+      expect(legalMaxTxPower(867200000), 14);
+      expect(legalMaxTxPower(433775000), 10);
+      expect(legalMaxTxPower(915000000), 30);
+      expect(legalMaxTxPower(2400000000), 14);
+      for (final p in LoraPreset.all) {
+        expect(p.txPower, legalMaxTxPower(p.frequency), reason: p.id);
+      }
+    });
+
     test('ranges are validated like RNodeInterface', () {
       expect(const LoraSettings(frequency: 100000000).validate(), [
         'frequency',
@@ -181,6 +194,28 @@ void main() {
   });
 
   group('LoraStore', () {
+    test(
+      'the old 7 dBm default becomes the legal max; a saved 7 stays',
+      () async {
+        final adb = await AppDatabase.open(
+          inMemoryDatabasePath,
+          factory: databaseFactoryFfi,
+        );
+        addTearDown(adb.close);
+        final repo = Repo(adb);
+        final store = LoraStore(repo);
+        // stored by an older version that always wrote the default
+        await repo.setSetting(LoraKeys.frequency, '869525000');
+        await repo.setSetting(LoraKeys.txPower, '7');
+        expect((await store.load()).txPower, 27);
+        await repo.setSetting(LoraKeys.frequency, '867200000');
+        expect((await store.load()).txPower, 14);
+        // chosen by the user in this version
+        await store.save((await store.load()).copyWith(txPower: 7));
+        expect((await store.load()).txPower, 7);
+      },
+    );
+
     test('round trips every field through the settings table', () async {
       final adb = await AppDatabase.open(
         inMemoryDatabasePath,
@@ -361,7 +396,7 @@ void main() {
               .widget<TextField>(find.byKey(const ValueKey('lora-txpower')))
               .controller!
               .text,
-          '7',
+          '27',
         );
         expect(find.text('SF8'), findsOneWidget);
         expect(find.text('4/5'), findsOneWidget);

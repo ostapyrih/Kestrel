@@ -5,6 +5,24 @@ import '../storage/repo.dart';
 /// How the RNode is attached.
 enum LoraKind { ble, usb }
 
+/// The highest TX power (dBm) the rules allow at [frequency] (Hz), used as
+/// the default so the radio sends as far as it legally may. The RNode
+/// firmware lowers it to what the board can do (SX1262 22 dBm, SX127x
+/// 17 dBm, boards with a PA up to 28-30 dBm) and reports the value it uses.
+///
+/// EU short-range devices (ERC Rec. 70-03 Annex 1, also used in Ukraine):
+/// 869.4-869.65 MHz 500 mW ERP (27 dBm), the rest of 863-870 MHz 25 mW
+/// (14 dBm), 433.05-434.79 MHz 10 mW (10 dBm). US 902-928 MHz: 30 dBm
+/// (FCC 15.247). Anything else: 14 dBm. ERP counts the antenna gain, so an
+/// antenna above ~2 dBi needs a lower setting.
+int legalMaxTxPower(int frequency) {
+  if (frequency >= 869400000 && frequency <= 869650000) return 27;
+  if (frequency >= 863000000 && frequency <= 870000000) return 14;
+  if (frequency >= 433050000 && frequency <= 434790000) return 10;
+  if (frequency >= 902000000 && frequency <= 928000000) return 30;
+  return 14;
+}
+
 /// A radio preset. Only presets with a documented source are listed; the
 /// other entries are variations of the same frequency with a different
 /// speed/range trade-off, labelled as such.
@@ -39,7 +57,7 @@ class LoraPreset {
     125000,
     8,
     5,
-    7,
+    27,
     airtimeLimit: 10,
   );
 
@@ -51,20 +69,21 @@ class LoraPreset {
     62500,
     8,
     5,
-    7,
+    27,
     airtimeLimit: 10,
   );
 
   /// The example RNode interface of the Reticulum manual
   /// (https://reticulum.network/manual/interfaces.html): 867.2 MHz, 125 kHz,
-  /// 7 dBm (5 mW), SF8, CR 4/5; that sub-band allows a 1 % duty cycle.
+  /// SF8, CR 4/5; that sub-band allows 14 dBm (the manual's example uses
+  /// 7 dBm) and a 1 % duty cycle.
   static const reticulumEu = LoraPreset(
     'reticulum_eu',
     867200000,
     125000,
     8,
     5,
-    7,
+    14,
     airtimeLimit: 1,
   );
 
@@ -75,7 +94,7 @@ class LoraPreset {
     125000,
     7,
     5,
-    7,
+    27,
     airtimeLimit: 10,
   );
 
@@ -86,7 +105,7 @@ class LoraPreset {
     125000,
     10,
     5,
-    7,
+    27,
     airtimeLimit: 10,
   );
 
@@ -114,7 +133,7 @@ class LoraSettings {
     this.bandwidth = 125000,
     this.spreadingFactor = 8,
     this.codingRate = 5,
-    this.txPower = 7,
+    this.txPower = 27,
     this.airtimeLimit = 10,
     this.flowControl = false,
     this.regulationsAcknowledged = false,
@@ -225,6 +244,10 @@ abstract final class LoraKeys {
   static const airtimeLimit = 'lora_airtime_limit';
   static const flowControl = 'lora_flow_control';
   static const regulations = 'lora_regulations_ack';
+
+  /// Set once the settings were saved with the legal-max power defaults;
+  /// before that a stored 7 dBm is the old default, not the user's choice.
+  static const txPowerMax = 'lora_txpower_max';
 }
 
 class LoraStore {
@@ -236,6 +259,11 @@ class LoraStore {
     Future<int> i(String k, int def) async =>
         int.tryParse(await repo.getSetting(k) ?? '') ?? def;
     final kind = await repo.getSetting(LoraKeys.kind);
+    final frequency = await i(LoraKeys.frequency, d.frequency);
+    var txPower = await i(LoraKeys.txPower, legalMaxTxPower(frequency));
+    if (txPower == 7 && await repo.getSetting(LoraKeys.txPowerMax) != '1') {
+      txPower = legalMaxTxPower(frequency); // the old 7 dBm default
+    }
     return LoraSettings(
       enabled: await repo.getSetting(LoraKeys.enabled) == '1',
       kind: kind == 'ble'
@@ -245,11 +273,11 @@ class LoraStore {
           : null,
       deviceId: await repo.getSetting(LoraKeys.deviceId),
       deviceName: await repo.getSetting(LoraKeys.deviceName),
-      frequency: await i(LoraKeys.frequency, d.frequency),
+      frequency: frequency,
       bandwidth: await i(LoraKeys.bandwidth, d.bandwidth),
       spreadingFactor: await i(LoraKeys.spreadingFactor, d.spreadingFactor),
       codingRate: await i(LoraKeys.codingRate, d.codingRate),
-      txPower: await i(LoraKeys.txPower, d.txPower),
+      txPower: txPower,
       airtimeLimit:
           double.tryParse(await repo.getSetting(LoraKeys.airtimeLimit) ?? '') ??
           d.airtimeLimit,
@@ -273,6 +301,7 @@ class LoraStore {
     await w(LoraKeys.airtimeLimit, '${s.airtimeLimit}');
     await w(LoraKeys.flowControl, s.flowControl ? '1' : '0');
     await w(LoraKeys.regulations, s.regulationsAcknowledged ? '1' : '0');
+    await w(LoraKeys.txPowerMax, '1');
   }
 }
 

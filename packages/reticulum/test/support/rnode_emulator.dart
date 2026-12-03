@@ -60,6 +60,9 @@ class EmulatedRNode {
 
   // observable state
   int frequency = 0, bandwidth = 0, txPower = 0, sf = 0, cr = 0;
+
+  /// Board limit (SX1262 without a PA: 22 dBm).
+  int maxTxPower = 22;
   bool radioOn = false;
   bool leaveReceived = false;
   bool framebufferOff = false;
@@ -167,8 +170,9 @@ class EmulatedRNode {
           _cmd(Kiss.cmdBandwidth,
               refuseBandwidth ? [0, 3, 0xD0, 0x90] : d);
         case Kiss.cmdTxPower:
-          txPower = d[0];
-          _cmd(Kiss.cmdTxPower, d);
+          // like the firmware: capped at the board maximum, value reported
+          txPower = d[0] > maxTxPower ? maxTxPower : d[0];
+          _cmd(Kiss.cmdTxPower, [txPower]);
         case Kiss.cmdSf:
           sf = d[0];
           _cmd(Kiss.cmdSf, [refuseSf ? 7 : d[0]]);

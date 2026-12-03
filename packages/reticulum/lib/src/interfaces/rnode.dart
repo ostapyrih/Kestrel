@@ -603,7 +603,9 @@ class RNodeInterface implements RnsInterface {
       bad.add('frequency');
     }
     if (c.bandwidth != _rBw) bad.add('bandwidth');
-    if (c.txPower != _rTx) bad.add('TX power');
+    // the firmware caps the power at what the board can do and reports the
+    // value it uses: lower than asked is accepted, never higher
+    if (_rTx == null || _rTx! > c.txPower) bad.add('TX power');
     if (c.spreadingFactor != _rSf) bad.add('spreading factor');
     if (_rState != Kiss.radioStateOn) bad.add('radio state');
     if (bad.isNotEmpty) {
