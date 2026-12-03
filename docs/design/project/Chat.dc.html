@@ -42,8 +42,8 @@
           </div>
         </sc-if>
         <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}">
-          <div class="reactions">
-            <sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span class="{{r.cls}}"><b>{{r.e}}</b><i>{{r.n}}</i></span></sc-for>
+          <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; padding: 0 4px">
+            <sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 28px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid {{r.bd}}; background: {{r.bg}}; line-height: 1; white-space: nowrap"><span style="font-size: 16px; line-height: 1">{{r.e}}</span><span style="font-size: 12.5px; font-weight: 600; line-height: 1; color: {{r.fg}}">{{r.n}}</span></span></sc-for>
           </div>
         </sc-if>
         <div class="meta">
@@ -91,7 +91,7 @@ class Component extends DCLogic {
         route: m.route || '',
         state: m.state || '',
         hasReactions: !!m.reactions,
-        reactions: (m.reactions || []).map((r) => ({ ...r, cls: r.mine ? 'mine' : '' }))
+        reactions: (m.reactions || []).map((r) => ({ ...r, bd: r.mine ? 'var(--accent)' : 'var(--line)', bg: r.mine ? 'var(--accent-soft)' : 'var(--surface)', fg: r.mine ? 'var(--accent-text)' : 'var(--muted)' }))
       }))
     };
   }
