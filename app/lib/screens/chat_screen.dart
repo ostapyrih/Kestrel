@@ -937,6 +937,7 @@ Future<void> showMessageMenu(
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
+                        spacing: 2,
                         children: [
                           for (final e in const [
                             '👍',
