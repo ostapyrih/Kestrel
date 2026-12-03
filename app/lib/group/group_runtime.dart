@@ -136,7 +136,13 @@ class GroupRuntime {
       ..setDefaultNode(groupRouter.defaultNode)
       ..setPinnedNode(groupRouter.pinnedNode)
       ..fallbackToPropagation = true
-      ..inboxSyncEnabled = true;
+      ..inboxSyncEnabled = true
+      // Sync records a sibling could not deliver directly wait on the node:
+      // fetch them sooner than the 15 min default (cheap since link stamps
+      // are fast). Over LoRa only, keep the default.
+      ..setSyncInterval(
+        internet() ? const Duration(minutes: 5) : const Duration(minutes: 15),
+      );
     sync = DeviceSync(
       rns: rns,
       router: deviceRouter,

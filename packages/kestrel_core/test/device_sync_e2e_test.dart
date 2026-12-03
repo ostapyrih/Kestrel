@@ -172,6 +172,85 @@ void main() {
     expect([for (final r in receivedRecordsB) r.seq], [1, 2, 3]);
   });
 
+  test('a message behind a lost record is applied at once, the gap later', () async {
+    final (ia, ib) = MemoryInterface.pair();
+    final rnsA = await Reticulum.start(
+      ReticulumConfig(interfaces: [ia], transport: _transport),
+    );
+    final rnsB = await Reticulum.start(
+      ReticulumConfig(interfaces: [ib], transport: _transport),
+    );
+
+    final keyA = await Identity.generate();
+    final keyB = await Identity.generate();
+
+    final routerA = await LxmRouter.start(rnsA, keyA);
+    final routerB = await LxmRouter.start(rnsB, keyB);
+
+    final devA = GroupDevice.of(keyA, name: 'deviceA', platform: 'test');
+    final devB = GroupDevice.of(keyB, name: 'deviceB', platform: 'test');
+
+    final stateA = GroupState.create(devA)..devices.put(devB);
+    final stateB = GroupState.create(devA)..devices.put(devB);
+    final sharedKey = stateA.currentKey;
+    stateB.chain[1] = sharedKey;
+
+    final receivedRecordsB = <SyncRecord>[];
+    final syncA = DeviceSync(
+      rns: rnsA,
+      router: routerA,
+      deviceKey: keyA,
+      state: stateA,
+      store: KestrelSyncStore(MemoryStorage()),
+    );
+    final syncB = DeviceSync(
+      rns: rnsB,
+      router: routerB,
+      deviceKey: keyB,
+      state: stateB,
+      store: KestrelSyncStore(MemoryStorage()),
+      onRecord: (r) async {
+        receivedRecordsB.add(r);
+      },
+    );
+
+    addTearDown(() async {
+      await syncA.stop();
+      await syncB.stop();
+      await routerA.stop();
+      await routerB.stop();
+      await rnsA.stop();
+      await rnsB.stop();
+    });
+
+    await syncA.start();
+    await syncB.start();
+
+    syncA.rememberSiblings();
+    syncB.rememberSiblings();
+
+    await routerA.announce();
+    await routerB.announce();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(rnsA.transport.hasPath(devB.lxmfAddress), isTrue);
+    expect(rnsB.transport.hasPath(devA.lxmfAddress), isTrue);
+
+    // seq 1 is lost (sent to nobody); seq 2, a message, reaches B.
+    await syncA.publish(SyncKind.read, {'peer': 'x'}, to: const []);
+    await syncA.publish(SyncKind.messages, {'text': 'late'});
+
+    for (var i = 0; i < 100; i++) {
+      if (receivedRecordsB.length >= 2) break;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    // the message first (not held back by the gap), then the pulled seq 1,
+    // and the message is not applied a second time
+    expect([for (final r in receivedRecordsB) r.seq], [2, 1]);
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(receivedRecordsB, hasLength(2));
+  });
+
   test('sync without pre-existing path recovers and delivers', () async {
     final (ia, ib) = MemoryInterface.pair();
     final rnsA = await Reticulum.start(
