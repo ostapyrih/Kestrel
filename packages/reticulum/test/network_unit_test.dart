@@ -134,6 +134,52 @@ void main() {
       expect(a.transport.hasPath(d.hash), isFalse);
     });
 
+    test('a new destination is saved soon, re-announces later', () async {
+      final storage = _CountingStorage();
+      final (ia, ib) = MemoryInterface.pair();
+      const cfg = TransportConfig(
+        stampAnnounces: false,
+        stampPathRequests: false,
+        stampLinkRequests: false,
+        perHopTimeout: Duration(milliseconds: 300),
+        persistSoon: Duration(milliseconds: 100),
+        persistLate: Duration(hours: 1),
+      );
+      final a = await Reticulum.start(ReticulumConfig(
+        interfaces: [ia],
+        transport: cfg,
+        storage: storage,
+      ));
+      final b = await Reticulum.start(ReticulumConfig(
+        interfaces: [ib],
+        transport: cfg,
+      ));
+      addTearDown(() async {
+        await a.stop();
+        await b.stop();
+      });
+      final d = await serverDest(b);
+      final iface = a.interfaces.first;
+      int saves() => storage.writes['known_destinations'] ?? 0;
+
+      final first = await Announce.build(d,
+          appData: [1], timestamp: 1700000000, random: _rb(1));
+      await a.transport.injectInbound(first.pack(), iface);
+      await until(() => saves() == 1, timeout: const Duration(seconds: 2));
+
+      // the same destination again: only refreshed, no rewrite yet
+      final again = await Announce.build(d,
+          appData: [2], timestamp: 1700000100, random: _rb(2));
+      await a.transport.injectInbound(again.pack(), iface);
+      await Future<void>.delayed(const Duration(milliseconds: 400));
+      expect(saves(), 1);
+
+      // flush (app going to the background) saves the refresh at once
+      await a.transport.flush();
+      expect(saves(), 2);
+      expect(a.transport.recall(d.hash)!.appData, [2]);
+    });
+
     test('known destinations persist through storage', () async {
       final storage = MemoryStorage();
       final (a, b, _, _) = await pair(storageA: storage);
@@ -415,10 +461,11 @@ void main() {
       final out = await learn(b, a, d);
       final link = await Link.initiate(b.transport, out);
       await link.established.timeout(const Duration(seconds: 60));
-      final cost = b.transport.recall(out.hash)?.linkCost ??
-          Stamps.defaultLinkCost;
+      final cost =
+          b.transport.recall(out.hash)?.linkCost ?? Stamps.defaultLinkCost;
       expect(
-        Stamps.isValid(link.pubBytes!, cost, [...out.hash, ...link.sigPubBytes!]),
+        Stamps.isValid(
+            link.pubBytes!, cost, [...out.hash, ...link.sigPubBytes!]),
         isTrue,
       );
       await link.teardown();
@@ -773,6 +820,72 @@ void main() {
       expect(iface.state, InterfaceState.offline);
     });
 
+    test('drops a connection whose peer stops reading', () async {
+      final server = await ServerSocket.bind('127.0.0.1', 0);
+      final held = <Socket>[];
+      server.listen((c) {
+        held.add(c);
+        c.listen(null).pause(); // accept, never read
+      });
+      final iface = TcpClientInterface(
+        host: '127.0.0.1',
+        port: server.port,
+        reconnectDelay: const Duration(seconds: 30),
+        writeStallTimeout: const Duration(milliseconds: 300),
+        maxQueuedBytes: 256 * 1024,
+      );
+      final states = <InterfaceState>[];
+      iface.stateChanges.listen(states.add);
+      await iface.start();
+      await until(() => iface.online, timeout: const Duration(seconds: 5));
+      final chunk = Uint8List(64 * 1024);
+      // the OS buffers fill, then either the queue cap or the stall
+      // timeout gives up on the link
+      for (var i = 0; i < 4096 && iface.online; i++) {
+        await iface.send(chunk);
+        if (i % 16 == 0) await Future<void>.delayed(Duration.zero);
+      }
+      await until(() => !iface.online, timeout: const Duration(seconds: 10));
+      expect(states, contains(InterfaceState.offline));
+      expect(await iface.send(chunk), isFalse);
+      await iface.stop();
+      for (final c in held) {
+        c.destroy();
+      }
+      await server.close();
+    });
+
+    test('keeps a healthy link online while writing', () async {
+      final server = await ServerSocket.bind('127.0.0.1', 0);
+      var received = 0;
+      final held = <Socket>[];
+      server.listen((c) {
+        held.add(c);
+        c.listen((d) => received += d.length);
+      });
+      final iface = TcpClientInterface(
+        host: '127.0.0.1',
+        port: server.port,
+        writeStallTimeout: const Duration(seconds: 5),
+        maxQueuedBytes: 256 * 1024,
+      );
+      await iface.start();
+      await until(() => iface.online, timeout: const Duration(seconds: 5));
+      final chunk = Uint8List(1000);
+      for (var i = 0; i < 2000; i++) {
+        expect(await iface.send(chunk), isTrue);
+        await Future<void>.delayed(Duration.zero);
+      }
+      await until(() => received >= 2000 * 1000,
+          timeout: const Duration(seconds: 10));
+      expect(iface.online, isTrue);
+      await iface.stop();
+      for (final c in held) {
+        c.destroy();
+      }
+      await server.close();
+    });
+
     test('stops retrying after maxReconnectTries', () async {
       final probe = await ServerSocket.bind('127.0.0.1', 0);
       final port = probe.port;
@@ -799,3 +912,14 @@ void main() {
 
 RandomBytes _rb(int seed) =>
     (n) => Uint8List.fromList(List.generate(n, (i) => (seed * 31 + i) & 0xFF));
+
+/// [MemoryStorage] that counts writes per key.
+class _CountingStorage extends MemoryStorage {
+  final writes = <String, int>{};
+
+  @override
+  Future<void> write(String key, Map<String, Object?> value) {
+    writes[key] = (writes[key] ?? 0) + 1;
+    return super.write(key, value);
+  }
+}

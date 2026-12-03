@@ -30,7 +30,18 @@ class TransportConfig {
     this.stampLinkRequests = true,
     this.implicitProofs = true,
     this.maxResourceSize = 16 * 1024 * 1024,
+    this.persistSoon = const Duration(seconds: 30),
+    this.persistLate = const Duration(minutes: 10),
   });
+
+  /// Delay before saving known destinations after a new one is learned.
+  final Duration persistSoon;
+
+  /// Delay before saving when only known destinations re-announced. The
+  /// table is rewritten whole (about 1.5 MB at the cap), so a busy network
+  /// would otherwise rewrite it every [persistSoon], gigabytes a day.
+  /// [Transport.flush] saves at once (call it before the app is suspended).
+  final Duration persistLate;
 
   /// Transport.PATH_TIMEOUT (Transport.py:227).
   final Duration pathTimeout;
@@ -193,6 +204,8 @@ class Transport {
   Future<void> stop() async {
     _job?.cancel();
     _persistTimer?.cancel();
+    _persistTimer = null;
+    _persistAt = null;
     for (final l in [...pendingLinks.values, ...activeLinks.values]) {
       await l.teardown();
     }
@@ -901,7 +914,9 @@ class Transport {
         ..linkCost = ann.linkCost;
       if (ann.hasRatchet) known.ratchet = ann.ratchet;
     }
-    _schedulePersist();
+    // a new destination is saved soon; a re-announce of a known one only
+    // refreshes timestamps and app data, so it may wait
+    _schedulePersist(urgent: known == null);
 
     // Path table decision (Transport.py:2606-2700).
     final receivedFrom = p.transportId ?? p.destinationHash;
@@ -984,9 +999,18 @@ class Transport {
 
   static const int _maxKnownDestinations = 5000;
 
-  void _schedulePersist() {
-    _persistTimer ??= Timer(const Duration(seconds: 30), () {
+  DateTime? _persistAt;
+
+  void _schedulePersist({bool urgent = false}) {
+    final due =
+        DateTime.now().add(urgent ? config.persistSoon : config.persistLate);
+    final at = _persistAt;
+    if (_persistTimer != null && at != null && !due.isBefore(at)) return;
+    _persistTimer?.cancel();
+    _persistAt = due;
+    _persistTimer = Timer(due.difference(DateTime.now()), () {
       _persistTimer = null;
+      _persistAt = null;
       unawaited(_persistKnown());
     });
   }
@@ -1005,7 +1029,12 @@ class Transport {
   }
 
   /// Forces known-destination persistence (e.g. before app suspend).
-  Future<void> flush() => _persistKnown();
+  Future<void> flush() {
+    _persistTimer?.cancel();
+    _persistTimer = null;
+    _persistAt = null;
+    return _persistKnown();
+  }
 }
 
 String _hex(List<int> b) => toHex(b);

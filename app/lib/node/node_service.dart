@@ -802,6 +802,16 @@ class NodeService {
     rt.sync.rememberSiblings();
   }
 
+  /// Saves state that is written lazily (learned destinations). Called when
+  /// the app goes to the background, where the OS may end it without notice.
+  Future<void> persist() async {
+    try {
+      await _rns?.transport.flush();
+    } on Object {
+      // best effort
+    }
+  }
+
   /// Raw 64-byte RNS private key of the main identity G (compatible with
   /// MeshChatX, rettui and Python RNS).
   Uint8List exportGroupKeyBytes() =>

@@ -176,7 +176,10 @@ Future<void> main() async {
       unawaited(bridge.vault.flushHistory());
       if (Platform.isIOS) unawaited(scheduleIosInboxCheck());
     },
-    onPause: () => unawaited(bridge.vault.flushHistory()),
+    onPause: () {
+      unawaited(bridge.vault.flushHistory());
+      unawaited(node.persist());
+    },
     // back from the background (or the tray): fetch what arrived meanwhile
     // and exchange heads with the other devices
     onResume: () => unawaited(node.catchUp()),
