@@ -11,6 +11,7 @@ import '../l10n/strings.dart';
 import '../node/node_service.dart';
 import '../providers.dart';
 import '../storage/database.dart';
+import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import '../storage/repo.dart' show shortHash;
@@ -152,150 +153,145 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final c = KestrelColors.of(context);
     final stored = ref.watch(settingProvider(SettingKeys.displayName));
     if (!_loaded && !stored.isLoading) {
       _loaded = true;
       _name.text = stored.value ?? '';
     }
     final info = ref.watch(identityInfoProvider);
-    final text = Theme.of(context).textTheme;
     return SettingsPage(
       title: s.t('profile'),
-      children: [
-        SettingsCard(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 6),
-          children: [
-            TextField(
-              key: const ValueKey('display-name'),
-              controller: _name,
-              decoration: InputDecoration(
-                labelText: s.t('display_name'),
-                helperText: s.t('display_name_hint'),
-              ),
-              onSubmitted: (v) => ref.read(nodeProvider).setDisplayName(v),
-            ),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                key: const ValueKey('save-name'),
-                onPressed: () =>
-                    ref.read(nodeProvider).setDisplayName(_name.text),
-                child: Text(s.t('save')),
-              ),
-            ),
-          ],
+      actions: [
+        FilledButton(
+          key: const ValueKey('save-name'),
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          ),
+          onPressed: () => ref.read(nodeProvider).setDisplayName(_name.text),
+          child: Text(s.t('save')),
         ),
-        SettingsCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          children: [
-            Text(s.t('my_address_hint'), style: text.bodySmall),
-            const SizedBox(height: 12),
-            info.when(
-              data: (i) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      ],
+      children: [
+        KField(
+          label: s.t('profile_name'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('display-name'),
+                controller: _name,
+                style: const TextStyle(fontSize: 15),
+                onSubmitted: (v) => ref.read(nodeProvider).setDisplayName(v),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                s.t('display_name_hint'),
+                style: TextStyle(color: c.muted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        info.when(
+          data: (i) => SettingsCard(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Center(
+                child: Container(
+                  // QR codes need a light background in every theme
+                  width: 196,
+                  height: 196,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Semantics(
+                    image: true,
+                    label: s.t('address_qr'),
+                    child: QrImageView(
+                      key: const ValueKey('address-qr'),
+                      data: 'lxmf://${i.address}',
+                      padding: EdgeInsets.zero,
+                      eyeStyle: const QrEyeStyle(
+                        eyeShape: QrEyeShape.square,
+                        color: Color(0xFF1D1A17),
+                      ),
+                      dataModuleStyle: const QrDataModuleStyle(
+                        dataModuleShape: QrDataModuleShape.square,
+                        color: Color(0xFF1D1A17),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                s.t('your_address'),
+                style: TextStyle(color: c.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              Row(
                 children: [
-                  _ValueRow(
-                    label: s.t('your_address'),
-                    value: i.address,
-                    valueKey: const ValueKey('lxmf-address'),
-                    onCopy: () => _copy(i.address),
+                  Expanded(
+                    child: SelectableText(
+                      i.address,
+                      key: const ValueKey('lxmf-address'),
+                      style: monoStyle(context, fontSize: 13, color: c.text),
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  _ValueRow(
-                    label: s.t('your_public_key'),
-                    value: i.publicKey,
-                    valueKey: const ValueKey('public-key'),
-                    onCopy: () => _copy(i.publicKey),
-                  ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: Container(
-                      // QR codes need a light background in every theme
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      padding: const EdgeInsets.all(10),
-                      child: QrImageView(
-                        key: const ValueKey('public-key-qr'),
-                        data: i.publicKey,
-                        size: 180,
-                      ),
+                  const SizedBox(width: 8),
+                  Material(
+                    color: c.surface2,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: RoundIconButton(
+                      key: const ValueKey('copy-address'),
+                      kicon: KIcons.copy,
+                      size: 34,
+                      iconSize: 16,
+                      outlined: false,
+                      tooltip: s.t('copy_address'),
+                      onPressed: () => _copy(i.address),
                     ),
                   ),
                 ],
               ),
-              loading: () => Text(s.t('starting')),
-              error: (e, _) => Text('$e'),
-            ),
-          ],
-        ),
-        SettingsCard(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-          children: [
-            Text(s.t('profile_key'), style: text.titleSmall),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              key: const ValueKey('export-identity'),
-              onPressed: _busy ? null : _exportKey,
-              icon: const Icon(Icons.upload_file),
-              label: Text(s.t('export_identity')),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const ValueKey('import-identity'),
-              onPressed: _busy ? null : _importKey,
-              icon: const Icon(Icons.download),
-              label: Text(s.t('import_identity')),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.tonal(
-              key: const ValueKey('change-address'),
-              onPressed: _busy ? null : _change,
-              child: Text(s.t('change_address')),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ValueRow extends StatelessWidget {
-  const _ValueRow({
-    required this.label,
-    required this.value,
-    required this.onCopy,
-    required this.valueKey,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onCopy;
-  final Key valueKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
-        Row(
-          children: [
-            Expanded(
-              child: SelectableText(
-                value,
-                key: valueKey,
-                style: monoStyle(
-                  context,
-                  fontSize: 12,
-                  color: KestrelColors.of(context).text,
-                ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                key: const ValueKey('copy-public-key'),
+                onPressed: () => _copy(i.publicKey),
+                child: Text(s.t('copy_public_key')),
               ),
+            ],
+          ),
+          loading: () => Text(s.t('starting')),
+          error: (e, _) => Text('$e'),
+        ),
+        SectionTitle(s.t('profile_key')),
+        KCardList(
+          children: [
+            KestrelRow(
+              key: const ValueKey('export-identity'),
+              title: s.t('export_identity'),
+              subtitle: s.t('export_key_sub'),
+              trailing: const SizedBox.shrink(),
+              onTap: _busy ? null : _exportKey,
             ),
-            IconButton(
-              icon: const Icon(Icons.copy, size: 18),
-              onPressed: onCopy,
+            KestrelRow(
+              key: const ValueKey('import-identity'),
+              title: s.t('import_identity'),
+              subtitle: s.t('import_key_sub'),
+              trailing: const SizedBox.shrink(),
+              onTap: _busy ? null : _importKey,
+            ),
+            KestrelRow(
+              key: const ValueKey('change-address'),
+              title: s.t('new_address'),
+              subtitle: s.t('new_address_sub'),
+              danger: true,
+              trailing: const SizedBox.shrink(),
+              onTap: _busy ? null : _change,
             ),
           ],
         ),

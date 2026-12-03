@@ -362,16 +362,16 @@ void main() {
       expect(f.controller!.text, isNotEmpty);
     });
 
-    testWidgets('shows address, public key, QR and server defaults', (
+    testWidgets('shows address, QR, key copy and server defaults', (
       tester,
     ) async {
       await show(tester, const ProfileScreen());
       await tester.pump();
       expect(find.byKey(const ValueKey('lxmf-address')), findsOneWidget);
       expect(find.text(fakeAddress), findsOneWidget);
-      expect(find.text(fakePublicKey), findsOneWidget);
+      expect(find.byKey(const ValueKey('copy-public-key')), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.byKey(const ValueKey('public-key-qr')),
+        find.byKey(const ValueKey('address-qr')),
         200,
         scrollable: find.byType(Scrollable).first,
       );
@@ -539,7 +539,7 @@ void main() {
     );
     await show(tester, const ProfileScreen());
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.copy).first);
+    await tester.tap(find.byKey(const ValueKey('copy-address')));
     await tester.pump();
     expect(copied, fakeAddress);
   });

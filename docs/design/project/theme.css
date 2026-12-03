@@ -185,6 +185,7 @@
 .screen { position: relative; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, system-ui, sans-serif; }
 .screen button { font: inherit; cursor: pointer; }
 .screen a { color: var(--accent-text); }
+.screen a.row { color: inherit; }
 .muted { color: var(--muted); }
 .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
 
