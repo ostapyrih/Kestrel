@@ -73,6 +73,12 @@ class BackfillProgress {
 
 /// History backfill over the device sync channel (docs/device-sync.md).
 ///
+/// Symmetric: every device pulls the full history once from every sibling
+/// (the newly paired device from the host first, then the others; the host
+/// from the new device when it comes online), so chats that only one side
+/// had before pairing reach the other too. Items are upserts, so a pull that
+/// overlaps the live sync changes nothing.
+///
 /// Pull model, resumable: the new device asks a sibling for the batch at
 /// `(phase, cursor)` with a targeted `backfill_req` record; the sibling answers
 /// with a targeted `backfill` record that carries the items and where the next
@@ -125,6 +131,9 @@ class DeviceBackfill {
   int _tries = 0;
   BackfillIssue? _issue;
 
+  /// Siblings whose full history this device has pulled.
+  final _pulled = <String>{};
+
   /// The last run stopped by itself (no sibling online, or no answer after
   /// [maxRetries]) rather than finishing or being cancelled: it resumes when
   /// a sibling comes online, also after an app restart (E19, E32).
@@ -162,6 +171,10 @@ class DeviceBackfill {
       _cursor = (m['c'] as int?) ?? 0;
       _applied = (m['applied'] as int?) ?? 0;
       _total = (m['total'] as int?) ?? 0;
+      final pulled = m['pulled'];
+      if (pulled is List) _pulled.addAll(pulled.whereType<String>());
+      // state files from before the symmetric pull: the finished run counts
+      if (_done && _from != null) _pulled.add(_from!);
     }
     _sub = sync.records.listen((r) {
       if (r.kind == SyncKind.backfillRequest) {
@@ -224,6 +237,7 @@ class DeviceBackfill {
         'applied': _applied,
         'total': _total,
         'stalled': _stalled,
+        'pulled': _pulled.toList()..sort(),
       });
 
   void _emit() {
@@ -260,6 +274,38 @@ class DeviceBackfill {
       _request,
       failure: BackfillIssue.requestFailed,
     );
+  }
+
+  /// Siblings this device has pulled the full history from.
+  Set<String> get pulledFrom => Set.unmodifiable(_pulled);
+
+  /// The sibling to pull the history from next: an active (and online, when
+  /// known) sibling never pulled from, [prefer] first. Null while a run is
+  /// going, resumable, or was cancelled by the user before it finished.
+  String? nextPull({String? prefer}) {
+    if (sink == null || _active || _stalled) return null;
+    if (!_done && _from != null) return null; // cancelled: the user decides
+    final onlineCheck = isOnline;
+    bool wanted(String id) =>
+        id != sync.ownId &&
+        !_pulled.contains(id) &&
+        sync.state.devices.isActive(id) &&
+        (onlineCheck == null || onlineCheck(id));
+    if (prefer != null && wanted(prefer)) return prefer;
+    final ids = [
+      for (final d in sync.state.devices.active)
+        if (wanted(d.id)) d.id
+    ]..sort();
+    return ids.isEmpty ? null : ids.first;
+  }
+
+  /// Starts pulling the history from the next sibling never pulled from
+  /// ([nextPull]); returns whether a run started.
+  Future<bool> pullNext({String? prefer}) async {
+    final id = nextPull(prefer: prefer);
+    if (id == null) return false;
+    await restart(from: id);
+    return true;
   }
 
   /// Cancels an active backfill without discarding already applied items.
@@ -385,8 +431,11 @@ class DeviceBackfill {
       _done = true;
       _active = false;
       _stalled = false;
+      _pulled.add(r.origin);
       await _save();
       _emit();
+      // then the next sibling whose history this device has not got yet
+      await pullNext();
     }
   }
 
