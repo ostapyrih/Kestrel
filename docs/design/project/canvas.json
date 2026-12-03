@@ -1,0 +1,824 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T03:10:00Z"
+ },
+ "title": "Kestrel redesign",
+ "launch": {
+  "view": "canvas",
+  "page": "main"
+ },
+ "pages": [
+  {
+   "id": "main",
+   "name": "Вкладки"
+  },
+  {
+   "id": "new",
+   "name": "Нове й заплановане"
+  },
+  {
+   "id": "chats",
+   "name": "Чати"
+  },
+  {
+   "id": "settings",
+   "name": "Налаштування"
+  },
+  {
+   "id": "browse",
+   "name": "Браузер і LoRa"
+  },
+  {
+   "id": "bridge",
+   "name": "Кімнати RRC і міст"
+  },
+  {
+   "id": "desktop",
+   "name": "Комп"
+  },
+  {
+   "id": "desktopParts",
+   "name": "Комп: компоненти"
+  },
+  {
+   "id": "palette",
+   "name": "Палітра"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Повідомлення",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Chat.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Чат",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Browser.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Браузер",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Lora.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "LoRa",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Settings.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Налаштування",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "TabBar.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 112,
+   "title": "Компонент: нижня панель",
+   "page": "main"
+  },
+  "NewChat.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Новий чат",
+   "page": "chats",
+   "radius": 44
+  },
+  "ChatSelect.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Вибір кількох чатів",
+   "page": "chats",
+   "radius": 44
+  },
+  "DeleteChat.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Видалення чату",
+   "page": "chats",
+   "radius": 44
+  },
+  "ContactSheet.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Контакт: адреса",
+   "page": "chats",
+   "radius": 44
+  },
+  "MessageSheet.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Деталі повідомлення",
+   "page": "chats",
+   "radius": 44
+  },
+  "Profile.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Профіль",
+   "page": "settings",
+   "radius": 44
+  },
+  "Devices.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Мої пристрої",
+   "page": "settings",
+   "radius": 44
+  },
+  "AddDevice.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Додати пристрій",
+   "page": "settings",
+   "radius": 44
+  },
+  "JoinGroup.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Приєднатись до групи",
+   "page": "settings",
+   "radius": 44
+  },
+  "Network.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Мережа",
+   "page": "settings",
+   "radius": 44
+  },
+  "PropNodes.dc.html": {
+   "x": 0,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Вузли пошти",
+   "page": "settings",
+   "radius": 44
+  },
+  "Notifications.dc.html": {
+   "x": 470,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Сповіщення",
+   "page": "settings",
+   "radius": 44
+  },
+  "Appearance.dc.html": {
+   "x": 940,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Вигляд",
+   "page": "settings",
+   "radius": 44
+  },
+  "About.dc.html": {
+   "x": 1410,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Застосунок і оновлення",
+   "page": "settings",
+   "radius": 44
+  },
+  "UpdateDialog.dc.html": {
+   "x": 1880,
+   "y": 964,
+   "w": 390,
+   "h": 844,
+   "title": "Діалог оновлення",
+   "page": "settings",
+   "radius": 44
+  },
+  "BrowserNodes.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Браузер: вузли",
+   "page": "browse",
+   "radius": 44
+  },
+  "Bookmarks.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Браузер: закладки",
+   "page": "browse",
+   "radius": 44
+  },
+  "LoraDevice.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "LoRa: вибір RNode",
+   "page": "browse",
+   "radius": 44
+  },
+  "LoraChannel.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "LoRa: канал",
+   "page": "browse",
+   "radius": 44
+  },
+  "LoraRegs.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "LoRa: правила ефіру",
+   "page": "browse",
+   "radius": 44
+  },
+  "BridgeSettings.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Міст",
+   "page": "bridge",
+   "radius": 44
+  },
+  "BridgeSetup.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Налаштування мосту",
+   "page": "bridge",
+   "radius": 44
+  },
+  "Rooms.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Кімнати RRC",
+   "page": "bridge",
+   "radius": 44
+  },
+  "Room.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Кімната",
+   "page": "bridge",
+   "radius": 44
+  },
+  "Palette.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1200,
+   "h": 900,
+   "title": "Палітра: крутити кольори тут",
+   "page": "palette",
+   "is_interactive": true
+  },
+  "Nodes.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Вузли",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "ReactSheet.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Реакція і дії з повідомленням",
+   "page": "new",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "AttachSheet.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Додати: місце, фото, файл",
+   "page": "new",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "LocationShare.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Надіслати місце",
+   "page": "new",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "PaperMessage.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Паперове повідомлення",
+   "page": "new",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Call.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Дзвінок (скоро)",
+   "page": "new",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "NodesMap.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Карта вузлів (скоро)",
+   "page": "new",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "Desktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: чат",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopNewChat.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: новий чат",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopContact.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: панель контакту",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopMessageMenu.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: реакції й дії (правий клік)",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopLocation.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: надіслати місце",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopCall.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: дзвінок (скоро)",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopRoom.dc.html": {
+   "x": 0,
+   "y": 2040,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: кімната RRC",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopNodes.dc.html": {
+   "x": 0,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: вузли і карта",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopBrowser.dc.html": {
+   "x": 1520,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: браузер",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopLora.dc.html": {
+   "x": 4560,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: LoRa",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopLoraConnect.dc.html": {
+   "x": 6080,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: підключити плату",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopProfile.dc.html": {
+   "x": 0,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: профіль",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopDevices.dc.html": {
+   "x": 1520,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: мої пристрої",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopNetwork.dc.html": {
+   "x": 3040,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: мережа",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopNotifications.dc.html": {
+   "x": 4560,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: сповіщення",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopSettings.dc.html": {
+   "x": 0,
+   "y": 5100,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: вигляд",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopBridge.dc.html": {
+   "x": 1520,
+   "y": 5100,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: міст",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopAbout.dc.html": {
+   "x": 3040,
+   "y": 5100,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: про застосунок й оновлення",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopRail.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 84,
+   "h": 900,
+   "title": "Компонент: бічна панель",
+   "page": "desktopParts"
+  },
+  "DesktopChatList.dc.html": {
+   "x": 164,
+   "y": 0,
+   "w": 340,
+   "h": 900,
+   "title": "Компонент: список чатів",
+   "page": "desktopParts"
+  },
+  "DesktopChatPane.dc.html": {
+   "x": 584,
+   "y": 0,
+   "w": 1016,
+   "h": 900,
+   "title": "Компонент: область чату",
+   "page": "desktopParts"
+  },
+  "DesktopSettingsNav.dc.html": {
+   "x": 1680,
+   "y": 0,
+   "w": 280,
+   "h": 900,
+   "title": "Компонент: розділи налаштувань",
+   "page": "desktopParts"
+  },
+  "ThemeCompare.dc.html": {
+   "x": 1280,
+   "y": 0,
+   "w": 1680,
+   "h": 900,
+   "title": "Сім тем поруч",
+   "page": "palette"
+  },
+  "DesktopAttach.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: меню «+»",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopVoice.dc.html": {
+   "x": 4560,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: запис голосового (скоро)",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopJoinRoom.dc.html": {
+   "x": 1520,
+   "y": 2040,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: приєднатись до кімнати RRC",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopBrowserHistory.dc.html": {
+   "x": 3040,
+   "y": 3060,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: історія браузера",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "RoomJoin.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Приєднатись до кімнати RRC",
+   "page": "bridge",
+   "is_interactive": true,
+   "radius": 44
+  },
+  "BrowserIdentify.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Браузер: представитись вузлу",
+   "page": "browse",
+   "radius": 44
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Nodes.dc.html",
+  "Chat.dc.html",
+  "Browser.dc.html",
+  "Lora.dc.html",
+  "Settings.dc.html",
+  "TabBar.dc.html",
+  "NewChat.dc.html",
+  "ChatSelect.dc.html",
+  "DeleteChat.dc.html",
+  "ContactSheet.dc.html",
+  "MessageSheet.dc.html",
+  "Profile.dc.html",
+  "Devices.dc.html",
+  "AddDevice.dc.html",
+  "JoinGroup.dc.html",
+  "Network.dc.html",
+  "PropNodes.dc.html",
+  "Notifications.dc.html",
+  "Appearance.dc.html",
+  "About.dc.html",
+  "UpdateDialog.dc.html",
+  "BrowserNodes.dc.html",
+  "Bookmarks.dc.html",
+  "BrowserIdentify.dc.html",
+  "LoraDevice.dc.html",
+  "LoraChannel.dc.html",
+  "LoraRegs.dc.html",
+  "BridgeSettings.dc.html",
+  "BridgeSetup.dc.html",
+  "Rooms.dc.html",
+  "Room.dc.html",
+  "ReactSheet.dc.html",
+  "AttachSheet.dc.html",
+  "LocationShare.dc.html",
+  "PaperMessage.dc.html",
+  "Call.dc.html",
+  "NodesMap.dc.html",
+  "Desktop.dc.html",
+  "DesktopNewChat.dc.html",
+  "DesktopContact.dc.html",
+  "DesktopMessageMenu.dc.html",
+  "DesktopLocation.dc.html",
+  "DesktopCall.dc.html",
+  "DesktopRoom.dc.html",
+  "DesktopNodes.dc.html",
+  "DesktopBrowser.dc.html",
+  "DesktopLora.dc.html",
+  "DesktopLoraConnect.dc.html",
+  "DesktopProfile.dc.html",
+  "DesktopDevices.dc.html",
+  "DesktopNetwork.dc.html",
+  "DesktopNotifications.dc.html",
+  "DesktopSettings.dc.html",
+  "DesktopBridge.dc.html",
+  "DesktopAbout.dc.html",
+  "DesktopAttach.dc.html",
+  "DesktopVoice.dc.html",
+  "DesktopJoinRoom.dc.html",
+  "DesktopBrowserHistory.dc.html",
+  "RoomJoin.dc.html",
+  "DesktopRail.dc.html",
+  "DesktopChatList.dc.html",
+  "DesktopChatPane.dc.html",
+  "DesktopSettingsNav.dc.html",
+  "Palette.dc.html",
+  "ThemeCompare.dc.html"
+ ],
+ "notes": {
+  "phone": {
+   "x": 0,
+   "y": -300,
+   "text": "Телефон: скляна нижня панель, 5 вкладок",
+   "kind": "title1",
+   "maxW": 3210,
+   "page": "main"
+  },
+  "glass": {
+   "x": 2820,
+   "y": 232,
+   "w": 390,
+   "text": "Скло тільки на плаваючих елементах: нижня панель, верхня шапка, поле вводу, шторки. Вміст пласкій і читабельний. Тема кожного екрана: Tweaks → Тема. Кольори всіх тем: theme.css.",
+   "size": "m",
+   "fill": "orange",
+   "page": "main"
+  },
+  "chatsT": {
+   "x": 0,
+   "y": -300,
+   "text": "Чати: новий чат, вибір, видалення, шторки",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "chats"
+  },
+  "settingsT": {
+   "x": 0,
+   "y": -300,
+   "text": "Налаштування",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "settings"
+  },
+  "browseT": {
+   "x": 0,
+   "y": -300,
+   "text": "Браузер і LoRa",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "browse"
+  },
+  "bridgeT": {
+   "x": 0,
+   "y": -300,
+   "text": "Кімнати RRC (напряму або з MeshChatX) і міст",
+   "kind": "title1",
+   "maxW": 2270,
+   "page": "bridge"
+  },
+  "desktopT": {
+   "x": 0,
+   "y": -300,
+   "text": "Комп: бічна панель розділів (Ctrl+1…5), список і вміст",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "desktop"
+  },
+  "paletteT": {
+   "x": 0,
+   "y": -300,
+   "text": "Кольори: теми поруч і палітра для своїх",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "palette"
+  },
+  "newT": {
+   "x": 0,
+   "y": -300,
+   "text": "Нове: реакції, місце, вкладення, заплановане",
+   "kind": "title1",
+   "maxW": 2740,
+   "page": "new"
+  },
+  "legend": {
+   "x": 2820,
+   "y": 0,
+   "w": 420,
+   "size": "m",
+   "fill": "teal",
+   "page": "new",
+   "text": "Пунктирна рамка й позначка «Скоро» = заглушка: місце в інтерфейсі вже є, функції ще нема.\n\nРобимо зараз: кімнати RRC напряму (без мосту), реакції, надсилання місця (разово й наживо), паперові повідомлення (протокол уже є).\n\nЗаплановано: голосові повідомлення й дзвінки LXST (фаза V), фото й файли, карта LoRa-вузлів з вибором каналу (фаза 6b), відповідь на повідомлення, пересилання контакту."
+  },
+  "partsT": {
+   "x": 0,
+   "y": -300,
+   "text": "Спільні частини ПК-екранів: правка тут міняє всі",
+   "kind": "title1",
+   "maxW": 2040,
+   "page": "desktopParts"
+  }
+ },
+ "designSystems": []
+}

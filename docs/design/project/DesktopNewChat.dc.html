@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, новий чат</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="none" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<main style="flex: 1; display: flex; align-items: center; justify-content: center"><span class="muted">Виберіть чат</span></main>
+<a class="scrim" href="Desktop.dc.html" aria-label="Закрити"></a>
+<section class="dialog" role="dialog" aria-labelledby="nc" style="left: 50%; right: auto; width: 520px; transform: translate(-50%, -50%)">
+  <h2 id="nc" class="h2">Новий чат</h2>
+  <div class="field"><label for="addr">Адреса LXMF</label><input id="addr" class="input mono" placeholder="32 символи hex або lxmf@…" style="font-size: 14px"></div>
+  <div class="field"><label for="nm">Імʼя (необовʼязково)</label><input id="nm" class="input" placeholder="Як підписати контакт"></div>
+  <h3 class="section-title" style="margin: 2px">Нещодавно чути</h3>
+  <div class="card list" style="background: var(--surface-2)">
+    <button class="row"><span class="row-main"><span class="row-title">Марта</span><span class="row-sub">5 стрибків · 2 год тому</span></span><span class="tag-lora">LoRa</span></button>
+    <button class="row"><span class="row-main"><span class="row-title">Ярослав</span><span class="row-sub">3 стрибки · вчора</span></span></button>
+    <button class="row"><span class="row-main"><span class="row-title">Без імені</span><span class="row-sub">c41e…72aa · вчора</span></span></button>
+  </div>
+  <div style="display: flex; gap: 8px; justify-content: flex-end"><a class="btn" href="Desktop.dc.html" style="text-decoration: none">Скасувати</a><a class="btn btn-primary" href="Desktop.dc.html" style="text-decoration: none">Почати чат</a></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

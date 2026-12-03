@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: теми поруч</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-graphite" style="width: 1680px; height: 900px; box-sizing: border-box; padding: 28px; display: flex; flex-direction: column; gap: 18px; background: #0A0A0A">
+  <div style="display: flex; align-items: baseline; gap: 14px">
+    <h1 class="h1" style="font-size: 26px">Сім тем поруч</h1>
+    <span class="muted" style="font-size: 14px">Однаковий шматок застосунку в кожній. Сподобалась: виберіть її в Tweaks → Тема на будь-якому екрані.</span>
+  </div>
+  <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px">
+    <sc-for list="{{themes}}" as="t" hint-placeholder-count="7">
+      <section class="screen t-{{t.id}}" style="border-radius: 26px; display: flex; flex-direction: column; border: 1px solid var(--line)" aria-label="Тема {{t.name}}">
+        <div class="glass" style="padding: 14px 14px 12px 14px; border-width: 0 0 1px 0; display: flex; flex-direction: column; gap: 2px; box-shadow: inset 0 1px 0 var(--glass-hi)">
+          <span class="h2" style="font-size: 17px">{{t.name}}</span>
+          <span class="muted" style="font-size: 11.5px">{{t.note}}</span>
+        </div>
+        <div class="list">
+          <div class="row" style="padding: 10px 12px; gap: 10px"><span class="avatar avatar-sm" style="width: 32px; height: 32px; font-size: 13px">О</span><span class="row-main"><span style="font-size: 13.5px; font-weight: 600">Оксана</span><span class="row-sub" style="font-size: 11.5px">До зустрічі біля мосту</span></span><span class="badge" style="min-width: 18px; height: 18px; font-size: 11px">2</span></div>
+          <div class="row" style="padding: 10px 12px; gap: 10px"><span class="avatar avatar-sm" style="width: 32px; height: 32px; font-size: 13px">А</span><span class="row-main"><span style="font-size: 13.5px; font-weight: 600">Андрій <span class="tag-lora" style="font-size: 10px">LoRa</span></span><span class="row-sub" style="font-size: 11.5px">Сигнал є</span></span></div>
+        </div>
+        <div style="flex: 1; padding: 12px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px">
+          <div class="bubble in" style="align-self: flex-start; font-size: 13px; padding: 7px 11px">Ти вже на місці?</div>
+          <div class="bubble out" style="align-self: flex-end; font-size: 13px; padding: 7px 11px">Ще 10 хвилин</div>
+          <div class="reactions" style="align-self: flex-end; margin-top: -2px"><span class="mine">❤️ 1</span></div>
+        </div>
+        <div style="padding: 0 12px 12px 12px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap">
+            <span class="chip chip-accent" style="font-size: 11.5px; padding: 3px 8px"><span class="dot"></span>В мережі</span>
+            <span class="chip chip-lora" style="font-size: 11.5px; padding: 3px 8px"><span class="dot"></span>RNode</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <button class="btn btn-primary" style="flex: 1; padding: 8px; font-size: 13px">Надіслати</button>
+            <span class="switch" role="presentation" aria-checked="true" style="width: 44px; height: 26px"><span style="width: 20px; height: 20px"></span></span>
+          </div>
+          <span style="font-size: 12px; color: var(--danger)">Видалити чат</span>
+          <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; height: 14px">
+            <span style="background: var(--bg); border: 1px solid var(--line); border-radius: 3px"></span><span style="background: var(--surface); border-radius: 3px"></span><span style="background: var(--accent); border-radius: 3px"></span><span style="background: var(--lora); border-radius: 3px"></span><span style="background: var(--bubble-out); border-radius: 3px"></span><span style="background: var(--danger); border-radius: 3px"></span>
+          </div>
+        </div>
+      </section>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1680,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      themes: [
+        { id: 'kestrel', name: 'Боривітер', note: 'графіт, іржа, сланцевий синій' },
+        { id: 'dusk', name: 'Сутінки', note: 'холодний сланець, вохра, теракота' },
+        { id: 'moss', name: 'Мох', note: 'зеленувато-чорний, шавлія, бурштин' },
+        { id: 'graphite', name: 'Графіт', note: 'нейтральний чорний, лайм, бірюза' },
+        { id: 'ocean', name: 'Океан', note: 'нічний синій, корал, небесний' },
+        { id: 'light', name: 'Світла', note: 'папір, чорнило, іржа' },
+        { id: 'paper', name: 'Папір', note: 'білий, чорнильний синій, іржа' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

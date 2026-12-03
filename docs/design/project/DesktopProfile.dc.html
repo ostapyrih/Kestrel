@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, профіль</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopSettingsNav" active="profile" theme="{{theme}}" hint-size="280px,900px"></dc-import></div>
+<main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
+<h2 class="h1" style="font-size: 24px">Профіль</h2>
+<div class="field" style="max-width: 420px"><label for="dn">Імʼя</label><input id="dn" class="input" value="Ваше ім'я"><span class="muted" style="font-size: 12px">Його бачать інші в оголошеннях і чатах</span></div>
+<div class="card" style="padding: 18px; display: flex; gap: 20px; align-items: center">
+  <div class="qr" role="img" aria-label="QR-код вашої адреси" style="width: 176px; height: 176px; flex: none"><sc-for list="{{qr}}" as="q" hint-placeholder-count="81"><sc-if value="{{q.on}}" hint-placeholder-val="{{ true }}"><span></span></sc-if><sc-if value="{{q.off}}" hint-placeholder-val="{{ false }}"><i></i></sc-if></sc-for></div>
+  <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+    <span class="label">Ваша адреса</span>
+    <span class="mono" style="font-size: 14px; word-break: break-all; user-select: text">7c41d9a0b3f6e215c8047ab1f93ee2d0</span>
+    <div style="display: flex; gap: 8px"><button class="btn">Копіювати адресу</button><button class="btn">Копіювати публічний ключ</button></div>
+  </div>
+</div>
+<h3 class="section-title" style="margin: 4px 4px 0 4px">Ключ</h3>
+<div class="card list">
+  <button class="row"><span class="row-main"><span class="row-title">Експортувати ключ</span><span class="row-sub">Файл .rns: хто його має, той може писати від вашого імені</span></span></button>
+  <button class="row"><span class="row-main"><span class="row-title">Імпортувати ключ</span><span class="row-sub">Замінить адресу на всіх ваших пристроях</span></span></button>
+  <button class="row"><span class="row-main"><span class="row-title" style="color: var(--danger)">Нова адреса</span><span class="row-sub">Старі контакти перестануть вас бачити</span></span></button>
+</div>
+<div><button class="btn btn-primary">Зберегти</button></div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel', qr: '111101111100100001101101101101001101110111101011000101100111100101010100110110111'.split('').map((b) => ({ on: b === '1', off: b !== '1' })) };
+  }
+}
+</script>
+</body>
+</html>

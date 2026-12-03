@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, надіслати місце</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 1016 }}" theme="{{theme}}" hint-size="1016px,900px"></dc-import></div>
+<a class="scrim" href="Desktop.dc.html" aria-label="Закрити"></a>
+<section class="dialog" role="dialog" aria-labelledby="lc" style="left: 50%; right: auto; width: 640px; transform: translate(-50%, -50%)">
+  <div style="display: flex; align-items: center; gap: 10px"><h2 id="lc" class="h2" style="flex: 1">Місце для Оксани</h2><span class="muted mono" style="font-size: 12.5px">50.4501, 30.5234 · ±12 м</span></div>
+  <div class="map" style="height: 300px; border-radius: 16px" role="img" aria-label="Карта з вашим місцем">
+    <svg class="roads" viewBox="0 0 600 300" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M-20 120 C 150 90, 330 180, 620 140" stroke-width="12"></path><path d="M220 -10 C 250 100, 190 200, 260 310" stroke-width="7"></path><path d="M-10 250 L 610 210" stroke-width="5"></path><path d="M480 -10 L 510 310" stroke-width="4"></path></svg>
+    <svg viewBox="0 0 600 300" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true"><circle cx="300" cy="150" r="40" fill="var(--accent-soft)" stroke="var(--accent)"></circle></svg>
+    <div class="pin" style="left: 50%; top: 53%"><b style="background: var(--accent); width: 18px; height: 18px; border-radius: 9px"></b></div>
+  </div>
+  <p class="hint" style="font-size: 12.5px">На компʼютері місце береться з системи або ставиться кліком по карті.</p>
+  <div style="display: flex; align-items: center; gap: 10px">
+    <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr)); width: 240px" role="group" aria-label="Ділитися наживо"><button aria-pressed="true">15 хв</button><button aria-pressed="false">1 год</button><button aria-pressed="false">8 год</button></div>
+    <button class="btn">Ділитися наживо</button>
+    <div style="flex: 1"></div>
+    <a class="btn btn-primary" href="Desktop.dc.html" style="text-decoration: none">Надіслати один раз</a>
+  </div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

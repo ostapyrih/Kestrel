@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: плата LoRa</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 12px">
+    <div class="seg" style="grid-template-columns: repeat(2, minmax(0, 1fr))" role="tablist" aria-label="Підключення">
+      <button role="tab" aria-selected="true">Bluetooth</button><button role="tab" aria-selected="false">USB</button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span class="chip chip-lora"><span class="dot"></span>Шукаю плати…</span>
+      <span class="muted" style="font-size: 12.5px">Увімкніть плату поруч</span>
+    </div>
+    <div class="card list">
+      <sc-for list="{{devs}}" as="d" hint-placeholder-count="3">
+        <button class="row">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--lora); flex: none"><path d="M12 20v-8"></path><path d="M8.5 8.5a5 5 0 0 1 7 0"></path><path d="M5.5 5.5a9 9 0 0 1 13 0"></path><circle cx="12" cy="12" r="1.5"></circle></svg>
+          <span class="row-main"><span class="row-title">{{d.name}}</span><span class="row-sub">{{d.sub}}</span></span>
+          <span class="muted mono" style="font-size: 12px">{{d.rssi}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <section class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; border-color: var(--lora)" aria-labelledby="pin">
+      <h2 id="pin" class="h2" style="font-size: 16px">Код спарювання</h2>
+      <p class="hint">Плата показує шестизначний код на екрані. Введіть його, коли Android попросить.</p>
+    </section>
+    <p class="hint">Потрібна прошивка RNode. Плату без неї можна прошити з компʼютера через rnodeconf.</p>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Lora.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Плата LoRa</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      devs: [
+        { name: 'RNode 3A7F', sub: 'Heltec V3 · раніше підключали', rssi: '-48 dBm' },
+        { name: 'RNode C012', sub: 'T-Beam Supreme', rssi: '-71 dBm' },
+        { name: 'RNode 9E44', sub: 'Невідома плата', rssi: '-88 dBm' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: карта вузлів</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="map" style="position: absolute; inset: 0" role="img" aria-label="Карта вузлів поруч">
+    <svg class="roads" viewBox="0 0 390 844" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+      <path d="M-20 300 C 90 280, 180 360, 410 330" stroke-width="10"></path>
+      <path d="M120 -10 C 140 200, 90 500, 160 860" stroke-width="7"></path>
+      <path d="M-10 620 L 400 540" stroke-width="5"></path>
+      <path d="M260 -10 L 300 860" stroke-width="4"></path>
+      <path d="M0 160 L 390 210" stroke-width="3"></path>
+    </svg>
+    <svg viewBox="0 0 390 844" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true">
+      <circle cx="196" cy="430" r="120" fill="var(--lora-soft)" stroke="var(--lora)" stroke-dasharray="4 6"></circle>
+    </svg>
+    <sc-for list="{{pins}}" as="p" hint-placeholder-count="5">
+      <div class="pin" style="left: {{p.x}}px; top: {{p.y}}px"><span>{{p.name}}</span><b style="background: {{p.color}}"></b></div>
+    </sc-for>
+    <div class="pin" style="left: 196px; top: 438px"><b style="background: var(--accent); width: 18px; height: 18px; border-radius: 9px"></b></div>
+  </div>
+
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Nodes.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Карта</h1>
+    <span class="chip chip-soon">Скоро</span>
+  </header>
+
+  <section class="glass sheet" aria-labelledby="nm">
+    <div class="grabber"></div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <span class="avatar avatar-sm" style="background: var(--lora-soft); color: var(--lora)">Р</span>
+      <span class="row-main"><span id="nm" class="h2" style="font-size: 16px">Ретранслятор Схід</span><span class="row-sub">LoRa · 3.4 км · чути -104 dBm</span></span>
+    </div>
+    <div class="card" style="padding: 10px 14px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; background: var(--surface-2)">
+      <span style="display: flex; flex-direction: column"><span class="muted" style="font-size: 11px">МГц</span><span class="mono" style="font-size: 13px">869.525</span></span>
+      <span style="display: flex; flex-direction: column"><span class="muted" style="font-size: 11px">кГц</span><span class="mono" style="font-size: 13px">125</span></span>
+      <span style="display: flex; flex-direction: column"><span class="muted" style="font-size: 11px">SF</span><span class="mono" style="font-size: 13px">8</span></span>
+      <span style="display: flex; flex-direction: column"><span class="muted" style="font-size: 11px">CR</span><span class="mono" style="font-size: 13px">4/5</span></span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button class="btn">Маршрут</button>
+      <a class="btn btn-primary" href="LoraChannel.dc.html" style="text-decoration: none">Мій канал як тут</a>
+    </div>
+    <p class="hint" style="font-size: 12px">На карті лише вузли, що діляться місцем. Звідки брати параметри радіо інших вузлів, ще треба вирішити.</p>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const pins = [
+      { name: 'Оксана', x: 238, y: 380, c: 'person' },
+      { name: 'Андрій', x: 150, y: 470, c: 'person' },
+      { name: 'Ретранслятор Схід', x: 300, y: 300, c: 'lora' },
+      { name: 'Погода на горі', x: 92, y: 250, c: 'lora' },
+      { name: 'Київ-пошта', x: 250, y: 560, c: 'prop' }
+    ];
+    const colors = { person: 'var(--text)', lora: 'var(--lora)', prop: 'var(--accent-text)' };
+    return { theme: this.props.theme ?? 'kestrel', pins: pins.map((p) => ({ ...p, color: colors[p.c] })) };
+  }
+}
+</script>
+</body>
+</html>

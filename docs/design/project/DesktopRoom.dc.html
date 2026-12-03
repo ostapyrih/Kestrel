@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, кімната</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="#загальна" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+  <header class="glass" style="border-width: 0 0 1px 0; box-shadow: none; padding: 14px 20px; display: flex; align-items: center; gap: 12px">
+    <span class="avatar avatar-sm" style="border-radius: 12px">#</span>
+    <span class="row-main"><b style="font-weight: 600">#загальна</b><span class="muted" style="font-size: 12px">RRC · хаб «Київ RRC» · 12 учасників · напряму</span></span>
+    <a class="btn" href="DesktopJoinRoom.dc.html" style="text-decoration: none; padding: 7px 12px; font-size: 13px">Інша кімната</a>
+    <button class="btn" style="padding: 7px 12px; font-size: 13px">Вийти</button>
+  </header>
+  <div style="flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px">
+    <sc-for list="{{msgs}}" as="m" hint-placeholder-count="5">
+      <div style="display: flex; flex-direction: column; align-items: {{m.align}}; gap: 3px">
+        <sc-if value="{{m.showName}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 600; color: var(--accent-text); padding: 0 6px">{{m.who}}</span></sc-if>
+        <div class="bubble {{m.side}}" style="max-width: 62%; font-size: 14.5px">{{m.text}}</div>
+        <span class="meta">{{m.time}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="padding: 0 20px 18px 20px"><div class="glass" style="display: flex; align-items: center; gap: 8px; border-radius: 16px; padding: 6px 6px 6px 16px; box-shadow: none"><input class="input" placeholder="Написати в #загальна" aria-label="Повідомлення" style="background: none; border: 0; padding: 8px 0"><button class="btn btn-primary">Надіслати</button></div></div>
+</main>
+<aside style="flex: 0 0 260px; border-left: 1px solid var(--line); background: var(--surface); padding: 20px 16px; display: flex; flex-direction: column; gap: 10px" aria-label="Учасники">
+  <h2 class="h2" style="font-size: 16px">Учасники · 12</h2>
+  <sc-for list="{{people}}" as="p" hint-placeholder-count="6">
+    <div style="display: flex; align-items: center; gap: 10px"><span class="avatar avatar-sm" style="width: 30px; height: 30px; font-size: 12px">{{p.i}}</span><span style="flex: 1; font-size: 14px">{{p.n}}</span><span style="width: 8px; height: 8px; border-radius: 4px; background: {{p.dot}}"></span></div>
+  </sc-for>
+  <div style="flex: 1"></div>
+  <p class="hint" style="font-size: 12px">Повідомлення з «/» не надсилаються: хаб виконав би їх як команди.</p>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel', people: [['Андрій', 1], ['Олена', 1], ['Я', 1], ['Марта', 0], ['Тарас', 0], ['Ірина', 0]].map(([n, on]) => ({ n, i: n[0], dot: on ? 'var(--accent)' : 'var(--muted)' })), msgs: [{ who: 'Андрій', text: 'Хтось чує ретранслятор на горі?', time: '10:02' }, { who: 'Олена', text: 'Так, сигнал слабкий, але є', time: '10:05' }, { who: 'Олена', text: 'Після обіду поміняю антену', time: '10:05', cont: true }, { who: 'Я', text: 'Можу принести коаксіал', time: '10:11', mine: true }, { who: 'Андрій', text: 'Супер, дякую', time: '10:12' }].map((m) => ({ ...m, side: m.mine ? 'out' : 'in', align: m.mine ? 'flex-end' : 'flex-start', showName: !m.mine && !m.cont })) };
+  }
+}
+</script>
+</body>
+</html>

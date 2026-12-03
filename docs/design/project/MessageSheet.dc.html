@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: деталі повідомлення</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 120px 14px 0 14px; display: flex; flex-direction: column; gap: 10px">
+    <div class="bubble in">Ок, бачу тебе в мережі</div>
+    <div class="bubble out" style="align-self: flex-end">Взяв антену і павербанк</div>
+  </div>
+  <div class="scrim"></div>
+
+  <section class="glass sheet" role="dialog" aria-labelledby="mt">
+    <div class="grabber"></div>
+    <h2 id="mt" class="h2">Повідомлення</h2>
+    <div class="bubble out" style="max-width: none; user-select: text">Взяв антену і павербанк</div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button class="btn">Копіювати текст</button>
+      <button class="btn">Копіювати хеш</button>
+    </div>
+    <div class="card list">
+      <sc-for list="{{info}}" as="i" hint-placeholder-count="6">
+        <div class="row" style="padding: 10px 14px">
+          <span class="muted" style="font-size: 13px; width: 110px; flex: none">{{i.k}}</span>
+          <span style="font-size: 14px; flex: 1; text-align: right">{{i.v}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <h3 class="section-title" style="margin-bottom: -4px">Журнал доставки</h3>
+    <ol style="margin: 0; padding: 0 0 0 4px; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+      <sc-for list="{{log}}" as="l" hint-placeholder-count="4">
+        <li style="display: flex; gap: 10px"><span class="mono muted">{{l.t}}</span><span>{{l.e}}</span></li>
+      </sc-for>
+    </ol>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      info: [
+        { k: 'Статус', v: 'Доставлено' },
+        { k: 'Маршрут', v: 'Напряму' },
+        { k: 'Транспорт', v: 'LoRa (RNode)' },
+        { k: 'Надіслано', v: '14:28:03' },
+        { k: 'Доставлено', v: '14:28:09' },
+        { k: 'Хеш', v: '9e41…07c2' }
+      ],
+      log: [
+        { t: '14:28:03', e: 'У черзі' },
+        { t: '14:28:04', e: 'Шлях знайдено, 1 стрибок' },
+        { t: '14:28:05', e: 'Надіслано через LoRa' },
+        { t: '14:28:09', e: 'Підтвердження доставки' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

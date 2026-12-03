@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: вигляд</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 12px">
+    <h2 class="section-title">Тема</h2>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{themes}}" as="t" hint-placeholder-count="7">
+        <button class="card t-{{t.id}}" style="padding: 10px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); border: 2px solid {{t.ring}}; border-radius: 18px; color: var(--text)">
+          <span style="height: 44px; border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 6px; box-sizing: border-box">
+            <span style="align-self: flex-start; width: 60%; height: 10px; border-radius: 5px; background: var(--bubble-in)"></span>
+            <span style="align-self: flex-end; width: 55%; height: 10px; border-radius: 5px; background: var(--accent)"></span>
+          </span>
+          <span style="font-size: 13px; font-weight: 600">{{t.name}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="group" aria-label="Режим">
+      <button aria-pressed="true">Як у системі</button><button aria-pressed="false">Темна</button><button aria-pressed="false">Світла</button>
+    </div>
+    <h2 class="section-title">Скло</h2>
+    <div class="card list">
+      <div class="row">
+        <span class="row-main"><span class="row-title">Менше прозорості</span><span class="row-sub">Суцільні панелі замість скла: легше читати, менше навантаження на слабких телефонах</span></span>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Менше прозорості"><span></span></button>
+      </div>
+    </div>
+    <h2 class="section-title">Текст</h2>
+    <div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="font-size: 13px">А</span>
+        <span style="flex: 1; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent) 40%, var(--surface-2) 40%); position: relative"><span style="position: absolute; left: 40%; top: 50%; width: 20px; height: 20px; border-radius: 10px; background: #FFFFFF; transform: translate(-50%, -50%); box-shadow: 0 1px 3px rgba(0,0,0,.3)"></span></span>
+        <span style="font-size: 20px">А</span>
+      </div>
+      <div class="bubble in" style="align-self: flex-start">Так виглядатиме текст у чатах.</div>
+    </div>
+    <h2 class="section-title">Мова</h2>
+    <div class="seg" style="grid-template-columns: repeat(2, minmax(0, 1fr))" role="group" aria-label="Мова">
+      <button aria-pressed="true">Українська</button><button aria-pressed="false">English</button>
+    </div>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Settings.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Вигляд</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'kestrel';
+    const themes = [
+      { id: 'kestrel', name: 'Боривітер' },
+      { id: 'dusk', name: 'Сутінки' },
+      { id: 'moss', name: 'Мох' },
+      { id: 'graphite', name: 'Графіт' },
+      { id: 'ocean', name: 'Океан' },
+      { id: 'light', name: 'Світла' },
+      { id: 'paper', name: 'Папір' }
+    ];
+    return { theme, themes: themes.map((t) => ({ ...t, ring: t.id === theme ? 'var(--accent)' : 'transparent' })) };
+  }
+}
+</script>
+</body>
+</html>

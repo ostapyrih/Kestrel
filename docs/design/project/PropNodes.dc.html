@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: вузли пошти</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 12px">
+    <p class="hint">Вузли, що зберігають пошту для тих, хто не в мережі. Список оновлюється з оголошень.</p>
+    <div class="card list">
+      <sc-for list="{{nodes}}" as="n" hint-placeholder-count="5">
+        <button class="row">
+          <span class="check {{n.cls}}"><sc-if value="{{n.picked}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if></span>
+          <span class="row-main"><span class="row-title">{{n.name}}</span><span class="row-sub mono">{{n.hash}}</span></span>
+          <span class="muted" style="font-size: 12.5px; white-space: nowrap">{{n.hops}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div class="field">
+      <label for="manual">Або вкажіть адресу вузла</label>
+      <input id="manual" class="input mono" placeholder="32 символи hex" style="font-size: 13px">
+    </div>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Network.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Вузли пошти</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const nodes = [
+      { name: 'Київ-пошта', hash: 'a3f0…91c2', hops: '2 стрибки', picked: true },
+      { name: 'Львів LXMF', hash: '5be1…0d47', hops: '3 стрибки' },
+      { name: 'Мій сервер', hash: '0c92…ee10', hops: '1 стрибок' },
+      { name: 'Prop EU-1', hash: 'f71a…3b08', hops: '5 стрибків' },
+      { name: 'Без назви', hash: '9d04…c6a1', hops: 'давно не чути' }
+    ];
+    return { theme: this.props.theme ?? 'kestrel', nodes: nodes.map((n) => ({ ...n, picked: !!n.picked, cls: n.picked ? 'on' : '' })) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: правила частот</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" aria-hidden="true">
+    <div class="card" style="height: 200px"></div>
+    <div class="card" style="height: 220px"></div>
+  </div>
+  <div class="scrim"></div>
+  <section class="dialog" role="dialog" aria-labelledby="rt">
+    <h2 id="rt" class="h2">Правила частот</h2>
+    <div class="card list" style="background: var(--surface-2)">
+      <sc-for list="{{regs}}" as="r" hint-placeholder-count="4">
+        <div class="row">
+          <span class="row-main"><span class="row-title mono" style="font-size: 14px">{{r.band}}</span><span class="row-sub">{{r.where}}</span></span>
+          <span class="chip chip-lora mono">{{r.max}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <p class="hint">Це загальна довідка, а не юридична порада. Перевірте правила своєї країни, зокрема обмеження на частку часу передачі.</p>
+    <a class="btn btn-primary" href="LoraChannel.dc.html" style="text-decoration: none">Зрозуміло</a>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      regs: [
+        { band: '869.4–869.65 МГц', where: 'Європа, 10 % часу', max: '27 dBm' },
+        { band: '863–870 МГц', where: 'Європа, інші ділянки', max: '14 dBm' },
+        { band: '433 МГц', where: 'Європа', max: '10 dBm' },
+        { band: '902–928 МГц', where: 'США, Канада', max: '30 dBm' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

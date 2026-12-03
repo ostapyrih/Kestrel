@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: представитись вузлу</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body" aria-hidden="true">
+    <div class="card" style="height: 180px"></div>
+    <div class="card" style="height: 260px"></div>
+  </div>
+  <a class="scrim" href="Browser.dc.html" aria-label="Закрити"></a>
+  <section class="dialog" role="dialog" aria-labelledby="it">
+    <h2 id="it" class="h2">Представитись вузлу «Майстерня»?</h2>
+    <p class="hint" style="color: var(--text)">Вузол побачить вашу адресу і зможе показувати вам особисті сторінки: вхід, повідомлення, налаштування.</p>
+    <p class="hint">Без цього ви для вузла анонімні. Рішення запамʼятовується для цього вузла і синхронізується між вашими пристроями; скасувати можна тією ж кнопкою.</p>
+    <div class="card list" style="background: var(--surface-2)">
+      <div class="row"><span class="row-main"><span class="row-title">Ваша адреса</span><span class="row-sub mono">7c41…e2d0</span></span></div>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <a class="btn" href="Browser.dc.html" style="text-decoration: none">Скасувати</a>
+      <a class="btn btn-primary" href="Browser.dc.html" style="text-decoration: none">Представитись</a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

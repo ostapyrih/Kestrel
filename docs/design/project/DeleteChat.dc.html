@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: видалити чат</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 112px 0 0 0; display: flex; flex-direction: column">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+      <div class="row" style="padding: 10px 20px">
+        <span class="avatar">{{r.initial}}</span>
+        <span class="row-main"><span style="font-weight: 600; font-size: 16px">{{r.name}}</span><span class="muted" style="font-size: 14px">{{r.last}}</span></span>
+      </div>
+    </sc-for>
+  </div>
+  <header class="glass topbar" aria-hidden="true"><h1 class="h1">Повідомлення</h1></header>
+  <div class="scrim"></div>
+
+  <section class="dialog" role="dialog" aria-labelledby="dt">
+    <h2 id="dt" class="h2">Видалити чат «Оксана»?</h2>
+    <p class="hint" style="color: var(--text)">Чат, його повідомлення та журнал доставки буде видалено з цього пристрою.</p>
+    <p class="hint">Інші ваші пристрої теж приберуть свою копію цього чату.</p>
+    <p class="hint" style="color: var(--danger)">Невідправлені повідомлення (1) буде скасовано. Це неможливо скасувати.</p>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 4px">
+      <a class="btn" href="Main.dc.html" style="text-decoration: none">Скасувати</a>
+      <a class="btn" href="Main.dc.html" style="text-decoration: none; background: var(--danger); color: var(--on-accent); border-color: transparent">Видалити</a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const rows = ['Оксана', 'Андрій', 'Тарас', 'Нотатки', 'Марта', 'Ярослав', 'Ірина', 'Богдан'];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      rows: rows.map((n) => ({ name: n, initial: n.slice(0, 1), last: '…' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

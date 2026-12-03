@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: сповіщення</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 12px">
+    <div class="card list">
+      <div class="row">
+        <span class="row-main"><span class="row-title">Сповіщення про повідомлення</span><span class="row-sub">Коли застосунок у фоні</span></span>
+        <button class="switch" role="switch" aria-checked="true" aria-label="Сповіщення"><span></span></button>
+      </div>
+      <div class="row">
+        <span class="row-main"><span class="row-title">Показувати текст</span><span class="row-sub">Інакше лише «Нове повідомлення»</span></span>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Показувати текст"><span></span></button>
+      </div>
+      <div class="row">
+        <span class="row-main"><span class="row-title">Звук і вібрація</span></span>
+        <button class="switch" role="switch" aria-checked="true" aria-label="Звук"><span></span></button>
+      </div>
+    </div>
+    <h2 class="section-title">Робота у фоні</h2>
+    <div class="card list">
+      <div class="row">
+        <span class="row-main"><span class="row-title">Тримати з'єднання</span><span class="row-sub">Постійне сповіщення, щоб Android не зупиняв вузол</span></span>
+        <button class="switch" role="switch" aria-checked="true" aria-label="Тримати з'єднання"><span></span></button>
+      </div>
+      <button class="row">
+        <span class="row-main"><span class="row-title">Оптимізація батареї</span><span class="row-sub" style="color: var(--accent-text)">Увімкнена: вимкніть для Kestrel</span></span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--muted)"><path d="M9 5l7 7-7 7"></path></svg>
+      </button>
+    </div>
+    <h2 class="section-title">Вимкнені чати</h2>
+    <div class="card list">
+      <div class="row"><span class="avatar avatar-sm">М</span><span class="row-main"><span class="row-title">Майстерня</span><span class="row-sub">до ранку</span></span><button class="btn btn-ghost" style="padding: 6px 8px">Увімкнути</button></div>
+    </div>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Settings.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Сповіщення</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>
