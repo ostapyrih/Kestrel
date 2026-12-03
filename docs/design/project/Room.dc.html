@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: кімната</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body" style="padding-bottom: 96px; justify-content: flex-end; gap: 10px">
+    <sc-for list="{{msgs}}" as="m" hint-placeholder-count="5">
+      <div style="display: flex; flex-direction: column; align-items: {{m.align}}; gap: 3px">
+        <sc-if value="{{m.showName}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 600; color: var(--accent-text); padding: 0 6px">{{m.who}}</span></sc-if>
+        <div class="bubble {{m.side}}">{{m.text}}</div>
+        <span class="meta">{{m.time}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div class="glass" style="position: absolute; left: 12px; right: 12px; bottom: 24px; border-radius: 26px; padding: 6px 6px 6px 16px; display: flex; align-items: center; gap: 8px; z-index: 2">
+    <input class="input" placeholder="Написати в #загальна" aria-label="Повідомлення" style="background: none; border: 0; padding: 8px 0">
+    <button class="fab" aria-label="Надіслати"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg></button>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Rooms.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <span class="row-main"><span class="h2">#загальна</span><span class="row-sub">12 учасників · через міст</span></span>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const msgs = [
+      { who: 'Андрій', text: 'Хтось чує ретранслятор на горі?', time: '10:02' },
+      { who: 'Олена', text: 'Так, сигнал слабкий, але є', time: '10:05' },
+      { who: 'Олена', text: 'Після обіду поміняю антену', time: '10:05', cont: true },
+      { who: 'Я', text: 'Можу принести коаксіал', time: '10:11', mine: true },
+      { who: 'Андрій', text: 'Супер, дякую', time: '10:12' }
+    ];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      msgs: msgs.map((m) => ({ ...m, side: m.mine ? 'out' : 'in', align: m.mine ? 'flex-end' : 'flex-start', showName: !m.mine && !m.cont }))
+    };
+  }
+}
+</script>
+</body>
+</html>

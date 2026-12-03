@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: приєднатись до групи</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 14px">
+    <p class="hint">Відскануйте код з пристрою, до якого приєднуєтесь, або вставте його текст. Старі чати цього пристрою стануть історією лише для читання.</p>
+    <div aria-label="Камера" style="height: 260px; border-radius: 24px; background: #0C0B0A; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center">
+      <div style="width: 170px; height: 170px; border-radius: 22px; border: 3px solid var(--accent); box-shadow: 0 0 0 999px rgba(0,0,0,0.35)"></div>
+      <span class="glass" style="position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 12px; padding: 5px 12px; border-radius: 999px; color: #EDE6DC; white-space: nowrap">Наведіть на QR-код</span>
+    </div>
+    <div class="field">
+      <label for="code">Або вставте код</label>
+      <textarea id="code" class="input mono" rows="3" placeholder="kestrel-pair:v1:…" style="resize: none; font-size: 13px"></textarea>
+    </div>
+    <button class="btn btn-primary btn-block">Приєднатись</button>
+    <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px" aria-labelledby="jc">
+      <h2 id="jc" class="h2">Код: <span class="mono" style="letter-spacing: 4px">4821</span></h2>
+      <p class="hint">Порівняйте з кодом на першому пристрої та підтвердіть там.</p>
+    </section>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Devices.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Приєднатись до групи</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

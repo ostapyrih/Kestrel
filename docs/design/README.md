@@ -1,29 +1,55 @@
 # Redesign mockups
 
 Mockups for the redesign (bottom tab bar, a LoRa tab, glass chrome, desktop rail). They are
-a Claude Design canvas: `project/canvas.json` places the artboards, each screen is one
-`project/*.dc.html` file.
+a Claude Design canvas: `project/canvas.json` places the artboards on pages, each screen is
+one `project/*.dc.html` file.
 
-| File | Screen |
+## Pages and screens
+
+| Page | Files |
 |---|---|
-| `Main.dc.html` | Messages (chat list), phone |
-| `Chat.dc.html` | Open chat, phone |
-| `Browser.dc.html` | NomadNet browser, phone |
-| `Lora.dc.html` | LoRa tab, phone |
-| `Settings.dc.html` | Settings hub, phone |
-| `TabBar.dc.html` | Bottom tab bar, imported by the phone screens (`active`, `unread`, `loraOn`) |
-| `Desktop.dc.html` | Desktop: section rail, list, content |
+| Main (phone tabs) | `Main` (chat list), `Chat`, `Browser`, `Lora`, `Settings`, `TabBar` (imported by the tab screens: `active`, `unread`, `loraOn`) |
+| Chats | `NewChat`, `ChatSelect` (multi-select), `DeleteChat` (dialog), `ContactSheet`, `MessageSheet` |
+| Settings | `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `About`, `UpdateDialog` |
+| Browser and LoRa | `BrowserNodes`, `Bookmarks`, `LoraDevice` (BLE/USB scan), `LoraChannel` (presets, parameters, legal max), `LoraRegs` (dialog) |
+| Bridge | `BridgeSettings`, `BridgeSetup`, `Rooms`, `Room` |
+| Desktop | `Desktop` (chats), `DesktopBrowser`, `DesktopLora`, `DesktopSettings`: section rail, list, content |
+| Palette | `Palette`: tune colours live |
 
-Edit by hand: each file is plain HTML. Layout and colours are inline `style="..."`; the shared
-glass look is the `.glass` rule in each file's `<helmet><style>`. The `<script>` at the end
-of a file holds the sample data (chats, messages, settings rows). Keep the
-`<script src="./support.js">` line; it is provided by the canvas viewer.
+Back buttons, rows and tabs are prototype links between the files, so the canvas can play
+the flows.
 
-Design notes:
+## Colours
+
+All colours live in `project/theme.css` as CSS variables (`--bg`, `--surface`, `--text`,
+`--muted`, `--accent`, `--lora`, `--glass`, ...) under three themes:
+
+- `.t-kestrel`: warm graphite, cream text, rust accent `#D0643A`, slate-blue LoRa `#8FB3D1`
+- `.t-light`: paper and ink, the same rust and slate a shade deeper
+- `.t-dusk`: cool slate night, ochre accent, terracotta LoRa
+
+Every screen has a **Тема** tweak (kestrel / light / dusk), so any screen can be viewed in
+any theme. To try new colours:
+
+1. Open the Palette page and change the colours in Tweaks. The sample chat, buttons,
+   chips, switches and fields redraw at once, and a contrast table flags pairs under 4.5:1.
+2. Copy the generated block on the right into `theme.css` in place of a theme (or as a new
+   `.t-<name>` class, then add the name to the `theme` options of the screens).
+3. Every screen using that theme follows.
+
+The shared components (`.glass`, `.card`, `.row`, `.btn`, `.chip`, `.switch`, `.bubble`,
+`.sheet`, `.dialog`, ...) are also in `theme.css`; change a shape there once, not per screen.
+
+## Editing by hand
+
+Each file is plain HTML. Layout is inline `style="..."`; colours should come from
+`var(--...)`, not hex, so themes keep working. The `<script>` at the end of a file holds the
+sample data (chats, messages, nodes). Keep the `<script src="./support.js">` line and the
+`theme.css` link after it; `support.js` is provided by the canvas viewer.
+
+## Design notes
 
 - Glass only on floating chrome (tab bar, top bar, composer, sheets); content stays flat.
-- Palette from the kestrel's plumage: warm graphite ground `#151311`, cream text `#EDE6DC` /
-  `#A39A8F`, rust accent `#D0643A` (light `#E58A5E`), slate blue for LoRa `#8FB3D1`, muted
-  earth tones for avatars. No glow gradients. Type: Inter (monospace for addresses and Micron
-  pages).
+  Appearance has a "less transparency" switch for slow phones.
+- No glow gradients. Type: Inter, monospace for addresses and Micron pages.
 - Sample names and addresses are made up.

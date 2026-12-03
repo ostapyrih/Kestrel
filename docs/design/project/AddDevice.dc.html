@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: додати пристрій</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 14px">
+    <p class="hint">Відскануйте цей код на новому пристрої: Мої пристрої → Приєднатись.</p>
+    <div class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 12px; align-items: stretch">
+      <div class="qr" role="img" aria-label="QR-код запрошення">
+        <sc-for list="{{qr}}" as="q" hint-placeholder-count="81"><sc-if value="{{q.on}}" hint-placeholder-val="{{ true }}"><span></span></sc-if><sc-if value="{{q.off}}" hint-placeholder-val="{{ false }}"><i></i></sc-if></sc-for>
+      </div>
+      <span class="muted" style="font-size: 12px; text-align: center">Дійсний ще 4:12</span>
+      <button class="btn">Копіювати код</button>
+    </div>
+
+    <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px; border-color: var(--accent)" aria-labelledby="pc">
+      <h2 id="pc" class="h2">Підтвердіть пристрій</h2>
+      <p class="hint" style="color: var(--text)">Новий пристрій «Ноутбук» (Linux) хоче приєднатись. Код на ньому:</p>
+      <span class="mono" style="font-size: 30px; font-weight: 600; letter-spacing: 6px; text-align: center">4821</span>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button class="btn">Ні</button>
+        <button class="btn btn-primary">Збігається</button>
+      </div>
+    </section>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Devices.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Додати пристрій</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const bits = '111001111101101001100111011010110101010001011011110010101101001110111010111100111'.split('');
+    return { theme: this.props.theme ?? 'kestrel', qr: bits.map((b) => ({ on: b === '1', off: b !== '1' })) };
+  }
+}
+</script>
+</body>
+</html>

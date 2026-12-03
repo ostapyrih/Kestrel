@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, налаштування</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.hov:hover{background:var(--line)}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 100%; height: 900px; display: flex">
+  <nav class="glass" aria-label="Розділи" style="flex: 0 0 84px; border-width: 0 1px 0 0; box-shadow: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0">
+    <div style="width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">K</div>
+    <sc-for list="{{rail}}" as="r" hint-placeholder-count="4">
+      <a href="{{r.href}}" title="{{r.hint}}" style="position: relative; width: 68px; padding: 8px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: {{r.bg}}; color: {{r.fg}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg>
+        <span style="font-size: 11px; font-weight: 600">{{r.label}}</span>
+        <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge" style="position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; font-size: 11px">{{r.badge}}</span></sc-if>
+      </a>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <span class="muted" style="font-size: 11px">Ctrl+1…4</span>
+  </nav>
+
+  <section aria-label="Розділи налаштувань" style="flex: 0 0 280px; border-right: 1px solid var(--line); background: var(--surface); padding: 18px 10px; display: flex; flex-direction: column; gap: 4px">
+    <h1 class="h2" style="font-size: 22px; padding: 0 8px 10px 8px">Налаштування</h1>
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="8">
+      <a class="hov" href="#" style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; text-decoration: none; color: {{s.fg}}; background: {{s.bg}}; font-size: 14px; font-weight: 500">{{s.label}}</a>
+    </sc-for>
+  </section>
+
+  <main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+    <h2 class="h1" style="font-size: 24px">Вигляд</h2>
+    <h3 class="section-title" style="margin: 4px 4px 0 4px">Тема</h3>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{themes}}" as="t" hint-placeholder-count="3">
+        <button class="t-{{t.id}}" style="padding: 12px; display: flex; flex-direction: column; gap: 10px; background: var(--bg); border: 2px solid {{t.ring}}; border-radius: 18px; color: var(--text); text-align: left">
+          <span style="height: 90px; border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 10px; box-sizing: border-box">
+            <span style="align-self: flex-start; width: 60%; height: 12px; border-radius: 6px; background: var(--bubble-in)"></span>
+            <span style="align-self: flex-end; width: 50%; height: 12px; border-radius: 6px; background: var(--accent)"></span>
+            <span style="align-self: flex-start; width: 30%; height: 12px; border-radius: 6px; background: var(--lora)"></span>
+          </span>
+          <span style="font-size: 14px; font-weight: 600">{{t.name}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div class="card list">
+      <div class="row"><span class="row-main"><span class="row-title">Як у системі</span><span class="row-sub">Світла вдень, темна ввечері</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Як у системі"><span></span></button></div>
+      <div class="row"><span class="row-main"><span class="row-title">Менше прозорості</span><span class="row-sub">Суцільні панелі замість скла</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Менше прозорості"><span></span></button></div>
+      <div class="row"><span class="row-main"><span class="row-title">Компактні списки</span><span class="row-sub">Більше чатів на екрані</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Компактні списки"><span></span></button></div>
+    </div>
+    <h3 class="section-title" style="margin: 4px 4px 0 4px">Вікно</h3>
+    <div class="card list">
+      <div class="row"><span class="row-main"><span class="row-title">Згортати в трей</span><span class="row-sub">Закриття вікна лишає вузол працювати</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Згортати в трей"><span></span></button></div>
+      <div class="row"><span class="row-main"><span class="row-title">Запускати з системою</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Автозапуск"><span></span></button></div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'kestrel';
+    const active = 'settings';
+    const rail = [
+      { id: 'chats', label: 'Чати', hint: 'Повідомлення (Ctrl+1)', href: 'Desktop.dc.html', icon: 'M4 5h16v11H9l-5 4z', badge: 3 },
+      { id: 'browser', label: 'Браузер', hint: 'Браузер (Ctrl+2)', href: 'DesktopBrowser.dc.html', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18' },
+      { id: 'lora', label: 'LoRa', hint: 'LoRa (Ctrl+3)', href: 'DesktopLora.dc.html', icon: 'M12 21v-9M8.5 8.5a5 5 0 0 1 7 0M5.5 5.5a9 9 0 0 1 13 0' },
+      { id: 'settings', label: 'Налашт.', hint: 'Налаштування (Ctrl+4)', href: 'DesktopSettings.dc.html', icon: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4' }
+    ];
+    const sections = ['Профіль', 'Мої пристрої', 'Мережа', 'Сповіщення', 'Вигляд', 'Міст MeshChatX', 'Про застосунок'];
+    const themes = [
+      { id: 'kestrel', name: 'Боривітер' },
+      { id: 'light', name: 'Світла' },
+      { id: 'dusk', name: 'Сутінки' }
+    ];
+    return {
+      theme,
+      rail: rail.map((r) => ({ ...r, bg: r.id === active ? 'var(--accent-soft)' : 'transparent', fg: r.id === active ? 'var(--accent-text)' : 'var(--muted)', hasBadge: !!r.badge, badge: r.badge || 0 })),
+      sections: sections.map((s) => ({ label: s, bg: s === 'Вигляд' ? 'var(--accent-soft)' : 'transparent', fg: s === 'Вигляд' ? 'var(--accent-text)' : 'var(--text)' })),
+      themes: themes.map((t) => ({ ...t, ring: t.id === theme ? 'var(--accent)' : 'var(--line)' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

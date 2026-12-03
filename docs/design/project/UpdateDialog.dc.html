@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: оновлення</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" aria-hidden="true">
+    <div class="card" style="height: 120px"></div>
+    <div class="card" style="height: 160px"></div>
+  </div>
+  <div class="scrim"></div>
+  <section class="dialog" role="dialog" aria-labelledby="ut">
+    <h2 id="ut" class="h2">Kestrel 0.18.0</h2>
+    <span class="muted" style="font-size: 13px">Зараз 0.17.0 · 38 МБ</span>
+    <ul style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.4">
+      <li>Нова навігація: вкладки знизу</li>
+      <li>Скляні панелі на телефонах</li>
+      <li>LoRa передає на максимумі, дозволеному законом</li>
+    </ul>
+    <div style="height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden"><div style="width: 64%; height: 100%; background: var(--accent)"></div></div>
+    <span class="muted" style="font-size: 12px">Завантажено 24 з 38 МБ</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <a class="btn" href="About.dc.html" style="text-decoration: none">Пізніше</a>
+      <button class="btn btn-primary">Встановити</button>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

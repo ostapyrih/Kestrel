@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: вибір чатів</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div style="position: absolute; inset: 0; padding: 112px 0 120px 0; display: flex; flex-direction: column">
+    <sc-for list="{{chats}}" as="c" hint-placeholder-count="7">
+      <button class="row" style="padding: 10px 20px; background: {{c.bg}}">
+        <span class="check {{c.cls}}">
+          <sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+        </span>
+        <span class="avatar">{{c.initial}}</span>
+        <span class="row-main"><span style="font-weight: 600; font-size: 16px">{{c.name}}</span><span class="muted" style="font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.last}}</span></span>
+      </button>
+    </sc-for>
+  </div>
+
+  <header class="glass topbar topbar-nav">
+    <button class="icon-btn" aria-label="Скасувати вибір">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+    </button>
+    <h1 class="h2" style="flex: 1">Вибрано: 2</h1>
+    <button class="btn btn-ghost" style="padding: 8px 10px">Усі</button>
+  </header>
+
+  <div class="glass" style="position: absolute; left: 16px; right: 16px; bottom: 30px; border-radius: 24px; padding: 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; z-index: 2">
+    <button class="btn">Позначити прочитаними</button>
+    <a class="btn btn-danger" href="DeleteChat.dc.html" style="text-decoration: none">Видалити</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const chats = [
+      { name: 'Оксана', last: 'Добре, до зустрічі біля мосту' },
+      { name: 'Андрій', last: 'Сигнал є, два стрибки', on: true },
+      { name: 'Тарас', last: 'Надіслав через вузол' },
+      { name: 'Нотатки', last: 'Антена, павербанк, кабель' },
+      { name: 'Марта', last: 'Фото завтра скину', on: true },
+      { name: 'Ярослав', last: 'Дякую, все дійшло' },
+      { name: 'Ірина', last: 'Ти бачив нову сторінку вузла?' }
+    ];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      chats: chats.map((c) => ({ ...c, on: !!c.on, cls: c.on ? 'on' : '', bg: c.on ? 'var(--accent-soft)' : 'transparent', initial: c.name.slice(0, 1) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

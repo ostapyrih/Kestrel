@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, LoRa</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 100%; height: 900px; display: flex">
+  <nav class="glass" aria-label="Розділи" style="flex: 0 0 84px; border-width: 0 1px 0 0; box-shadow: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0">
+    <div style="width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">K</div>
+    <sc-for list="{{rail}}" as="r" hint-placeholder-count="4">
+      <a href="{{r.href}}" title="{{r.hint}}" style="position: relative; width: 68px; padding: 8px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: {{r.bg}}; color: {{r.fg}}">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg>
+        <span style="font-size: 11px; font-weight: 600">{{r.label}}</span>
+        <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge" style="position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; font-size: 11px">{{r.badge}}</span></sc-if>
+      </a>
+    </sc-for>
+    <div style="flex: 1"></div>
+    <span class="muted" style="font-size: 11px">Ctrl+1…4</span>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 28px 36px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <h1 class="h1" style="font-size: 26px; flex: 1">LoRa</h1>
+      <span class="chip chip-lora"><span class="dot"></span>RNode 3A7F · USB COM4</span>
+      <button class="btn">Відʼєднати</button>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+        <div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+          <span class="muted" style="font-size: 12.5px">{{s.label}}</span>
+          <span class="mono" style="font-size: 22px; font-weight: 600; color: var(--lora)">{{s.value}}</span>
+          <span class="muted" style="font-size: 12px">{{s.sub}}</span>
+        </div>
+      </sc-for>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0">
+      <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px" aria-labelledby="peers">
+        <h2 id="peers" class="h2" style="font-size: 16px">Чути в ефірі</h2>
+        <div class="list">
+          <sc-for list="{{peers}}" as="p" hint-placeholder-count="5">
+            <div class="row" style="padding: 10px 4px">
+              <span class="avatar avatar-sm" style="background: var(--lora-soft); color: var(--lora)">{{p.init}}</span>
+              <span class="row-main"><span class="row-title">{{p.name}}</span><span class="row-sub mono">{{p.sig}}</span></span>
+              <span class="muted" style="font-size: 12px">{{p.when}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px" aria-labelledby="ch">
+        <h2 id="ch" class="h2" style="font-size: 16px">Канал</h2>
+        <div class="seg" style="grid-template-columns: repeat(2, minmax(0, 1fr))" role="group" aria-label="Готові налаштування">
+          <button aria-pressed="true">Європа, дальній</button><button aria-pressed="false">Європа, швидкий</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <div class="field" style="grid-column: span 3"><label for="f">Частота, МГц</label><input id="f" class="input mono" value="869.525"></div>
+          <div class="field"><label for="bw">Смуга, кГц</label><input id="bw" class="input mono" value="250"></div>
+          <div class="field"><label for="sf">SF</label><input id="sf" class="input mono" value="10"></div>
+          <div class="field"><label for="tx">dBm</label><input id="tx" class="input mono" value="27"></div>
+        </div>
+        <p class="hint">Плата передає на 22 dBm: це її максимум. Закон тут дозволяє до 27.</p>
+        <div style="flex: 1"></div>
+        <button class="btn btn-primary">Зберегти й перепідключити</button>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = 'lora';
+    const rail = [
+      { id: 'chats', label: 'Чати', hint: 'Повідомлення (Ctrl+1)', href: 'Desktop.dc.html', icon: 'M4 5h16v11H9l-5 4z', badge: 3 },
+      { id: 'browser', label: 'Браузер', hint: 'Браузер (Ctrl+2)', href: 'DesktopBrowser.dc.html', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18' },
+      { id: 'lora', label: 'LoRa', hint: 'LoRa (Ctrl+3)', href: 'DesktopLora.dc.html', icon: 'M12 21v-9M8.5 8.5a5 5 0 0 1 7 0M5.5 5.5a9 9 0 0 1 13 0' },
+      { id: 'settings', label: 'Налашт.', hint: 'Налаштування (Ctrl+4)', href: 'DesktopSettings.dc.html', icon: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4' }
+    ];
+    const peers = [
+      { name: 'Андрій', sig: '-97 dBm · SNR 6.5', when: '1 хв' },
+      { name: 'Погода на горі', sig: '-112 dBm · SNR -4', when: '6 хв' },
+      { name: 'Ретранслятор Схід', sig: '-104 dBm · SNR 1.5', when: '9 хв' },
+      { name: 'Оксана', sig: '-89 dBm · SNR 9', when: '14 хв' },
+      { name: 'Чайна', sig: '-118 dBm · SNR -9', when: '40 хв' }
+    ];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      rail: rail.map((r) => ({ ...r, bg: r.id === active ? 'var(--accent-soft)' : 'transparent', fg: r.id === active ? 'var(--accent-text)' : 'var(--muted)', hasBadge: !!r.badge, badge: r.badge || 0 })),
+      stats: [
+        { label: 'Потужність', value: '22 dBm', sub: 'максимум плати' },
+        { label: 'Ефір зайнятий', value: '3.2 %', sub: 'за 10 хв' },
+        { label: 'Пакетів', value: '184 / 97', sub: 'отримано / надіслано' },
+        { label: 'Батарея плати', value: '78 %', sub: '4.02 В' }
+      ],
+      peers: peers.map((p) => ({ ...p, init: p.name[0] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

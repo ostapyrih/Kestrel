@@ -4,86 +4,77 @@
 <meta charset="utf-8">
 <title>Kestrel: LoRa</title>
 <script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
 </head>
 <body>
 <x-dc>
 <helmet>
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<style>
-body{margin:0}
-a{color:#E58A5E}a:hover{color:#F0A985}
-.glass{background:rgba(33,29,26,0.6);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 10px 30px rgba(0,0,0,0.35)}
-button{font:inherit;cursor:pointer}
-</style>
+<style>body{margin:0}</style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #151311; color: #EDE6DC; font-family: Inter, system-ui, sans-serif">
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
 
-  <div style="position: absolute; inset: 0; padding: 112px 16px 124px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
-
-    <section style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+  <div class="body" style="gap: 12px">
+    <section class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; align-items: center; gap: 10px">
-        <span style="width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1; box-shadow: 0 0 0 4px rgba(143,179,209,0.18)"></span>
-        <div style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+        <span style="width: 10px; height: 10px; border-radius: 5px; background: var(--lora); box-shadow: 0 0 0 4px var(--lora-soft)"></span>
+        <a href="LoraDevice.dc.html" style="flex: 1; display: flex; flex-direction: column; gap: 1px; color: inherit; text-decoration: none">
           <span style="font-weight: 600; font-size: 16px">RNode підключено</span>
-          <span style="font-size: 13px; color: #A39A8F">Bluetooth · прошивка 1.82</span>
-        </div>
-        <button role="switch" aria-checked="true" aria-label="LoRa увімкнено" style="width: 52px; height: 32px; border-radius: 16px; border: 0; background: #8FB3D1; padding: 3px; display: flex; justify-content: flex-end">
-          <span style="width: 26px; height: 26px; border-radius: 13px; background: #0F1A22"></span>
-        </button>
+          <span class="muted" style="font-size: 13px">Bluetooth · прошивка 1.82 · змінити</span>
+        </a>
+        <button class="switch" role="switch" aria-checked="true" aria-label="LoRa увімкнено"><span></span></button>
       </div>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
         <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
-          <div style="background: rgba(0,0,0,0.22); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
-            <span style="font-size: 12px; color: #A39A8F">{{s.label}}</span>
+          <div style="background: var(--field); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+            <span class="muted" style="font-size: 12px">{{s.label}}</span>
             <span style="font-size: 18px; font-weight: 600">{{s.value}}</span>
-            <span style="font-size: 11px; color: #A39A8F">{{s.hint}}</span>
+            <span class="muted" style="font-size: 11px">{{s.hint}}</span>
           </div>
         </sc-for>
       </div>
     </section>
 
-    <section style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
-      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
-        <span style="font-size: 12px; color: #A39A8F">Канал</span>
+    <a href="LoraChannel.dc.html" class="card" style="padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none">
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+        <span class="muted" style="font-size: 12px">Канал</span>
         <span style="font-weight: 600; font-size: 15px">ЄС 869,525 МГц</span>
-        <span style="font-size: 13px; color: #A39A8F">125 кГц · SF8 · CR 4/5 · ефір 10 %</span>
-      </div>
-      <button style="border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #EDE6DC; border-radius: 12px; padding: 9px 14px; font-weight: 600; font-size: 14px">Змінити</button>
-    </section>
+        <span class="muted" style="font-size: 13px">125 кГц · SF8 · CR 4/5 · ефір 10 %</span>
+      </span>
+      <span class="btn">Змінити</span>
+    </a>
 
-    <section aria-label="Карта вузлів поруч" style="position: relative; height: 168px; border-radius: 20px; overflow: hidden; background-color: #1B1815; background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 28px 28px; border: 1px solid rgba(255,255,255,0.08)">
-      <span style="position: absolute; left: 176px; top: 74px; width: 14px; height: 14px; border-radius: 7px; background: #D0643A; box-shadow: 0 0 0 6px rgba(208,100,58,0.18)"></span>
-      <span style="position: absolute; left: 92px; top: 40px; width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1"></span>
-      <span style="position: absolute; left: 262px; top: 112px; width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1"></span>
-      <span style="position: absolute; left: 300px; top: 34px; width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1; opacity: 0.55"></span>
+    <section aria-label="Карта вузлів поруч" class="card" style="position: relative; height: 168px; overflow: hidden; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 28px 28px">
+      <span style="position: absolute; left: 176px; top: 74px; width: 14px; height: 14px; border-radius: 7px; background: var(--accent); box-shadow: 0 0 0 6px var(--accent-soft)"></span>
+      <span style="position: absolute; left: 92px; top: 40px; width: 10px; height: 10px; border-radius: 5px; background: var(--lora)"></span>
+      <span style="position: absolute; left: 262px; top: 112px; width: 10px; height: 10px; border-radius: 5px; background: var(--lora)"></span>
+      <span style="position: absolute; left: 300px; top: 34px; width: 10px; height: 10px; border-radius: 5px; background: var(--lora); opacity: 0.5"></span>
       <span class="glass" style="position: absolute; left: 10px; bottom: 10px; font-size: 12px; padding: 5px 10px; border-radius: 999px">3 вузли на цьому каналі</span>
     </section>
 
-    <section style="display: flex; flex-direction: column">
+    <section class="list">
       <sc-for list="{{nodes}}" as="n" hint-placeholder-count="3">
-        <div style="display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.06)">
+        <div class="row" style="padding: 9px 4px">
           <span style="font-weight: 500; flex: 1">{{n.name}}</span>
-          <span style="font-size: 13px; color: #A39A8F">{{n.signal}}</span>
-          <span style="font-size: 13px; color: #8FB3D1; width: 54px; text-align: right">{{n.ago}}</span>
+          <span class="muted" style="font-size: 13px">{{n.signal}}</span>
+          <span style="font-size: 13px; color: var(--lora); width: 54px; text-align: right">{{n.ago}}</span>
         </div>
       </sc-for>
     </section>
   </div>
 
-  <div class="glass" style="position: absolute; left: 0; right: 0; top: 0; padding: 54px 20px 12px 20px; border-width: 0 0 1px 0">
-    <h1 style="margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.5px">LoRa</h1>
-  </div>
+  <header class="glass topbar"><h1 class="h1">LoRa</h1></header>
 
-  <div style="position: absolute; left: 0; right: 0; bottom: 0">
-    <dc-import name="TabBar" active="lora" hint-size="390px,112px"></dc-import>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2">
+    <dc-import name="TabBar" active="lora" theme="{{theme}}" hint-size="390px,112px"></dc-import>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
     return {
+      theme: this.props.theme ?? 'kestrel',
       stats: [
         { label: 'Потужність', value: '22 дБм', hint: 'максимум плати · закон 27' },
         { label: 'Ефір за годину', value: '3,1 %', hint: 'ліміт 10 %' },

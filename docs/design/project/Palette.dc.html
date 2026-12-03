@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: палітра</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-kestrel" style="width: 1200px; height: 900px; box-sizing: border-box; padding: 28px; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 24px; {{vars}}">
+  <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h1 class="h1" style="font-size: 26px">Палітра «{{name}}»</h1>
+      <p class="hint">Крутіть кольори в Tweaks праворуч. Усе нижче перемальовується одразу. Коли сподобається, скопіюйте текст справа в theme.css замість потрібної теми.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{swatches}}" as="s" hint-placeholder-count="12">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="height: 44px; border-radius: 12px; background: {{s.value}}; border: 1px solid var(--line)"></span>
+          <span style="font-size: 12px; font-weight: 600">{{s.label}}</span>
+          <span class="muted mono" style="font-size: 11px">{{s.value}}</span>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; flex: 1; min-height: 0">
+      <section class="card" style="padding: 0; position: relative; overflow: hidden; display: flex; flex-direction: column" aria-label="Чати">
+        <div class="glass" style="border-width: 0 0 1px 0; box-shadow: inset 0 1px 0 var(--glass-hi); padding: 14px 16px; display: flex; align-items: center; gap: 8px">
+          <span class="h2" style="flex: 1">Повідомлення</span>
+          <span class="chip chip-accent"><span class="dot"></span>В мережі</span>
+        </div>
+        <div class="list">
+          <div class="row"><span class="avatar avatar-sm">О</span><span class="row-main"><span class="row-title">Оксана</span><span class="row-sub">Добре, до зустрічі біля мосту</span></span><span class="badge">2</span></div>
+          <div class="row"><span class="avatar avatar-sm">А</span><span class="row-main"><span class="row-title">Андрій <span class="tag-lora">LoRa</span></span><span class="row-sub">Сигнал є, два стрибки</span></span></div>
+          <div class="row"><span class="avatar avatar-sm">Н</span><span class="row-main"><span class="row-title">Нотатки</span><span class="row-sub">Антена, павербанк, кабель</span></span></div>
+        </div>
+        <div style="flex: 1; padding: 12px 16px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; background: var(--bg)">
+          <div class="bubble in" style="align-self: flex-start">Ти вже на місці?</div>
+          <div class="bubble out" style="align-self: flex-end">Ще 10 хвилин, пишу через LoRa</div>
+          <span class="meta" style="align-self: flex-end"><span class="tag-lora" style="font-size: 10px">LoRa</span>доставлено</span>
+        </div>
+        <div class="glass" style="margin: 0 12px 12px 12px; border-radius: 22px; padding: 5px 5px 5px 14px; display: flex; align-items: center; gap: 8px">
+          <input class="input" placeholder="Повідомлення" aria-label="Повідомлення" style="background: none; border: 0; padding: 7px 0; font-size: 14px">
+          <button class="fab" aria-label="Надіслати" style="width: 34px; height: 34px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg></button>
+        </div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 12px; min-width: 0" aria-label="Елементи">
+        <div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <button class="btn btn-primary">Надіслати</button>
+            <button class="btn">Скасувати</button>
+            <button class="btn btn-danger">Видалити</button>
+            <button class="btn btn-ghost">Детальніше</button>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap">
+            <span class="chip chip-accent"><span class="dot"></span>Підключено</span>
+            <span class="chip chip-lora"><span class="dot"></span>RNode 3A7F</span>
+            <span class="chip">2 стрибки</span>
+          </div>
+        </div>
+        <div class="card list">
+          <div class="row"><span class="row-main"><span class="row-title">Сповіщення</span><span class="row-sub">Коли застосунок у фоні</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Увімкнено"><span></span></button></div>
+          <div class="row"><span class="row-main"><span class="row-title">Менше прозорості</span></span><button class="switch" role="switch" aria-checked="false" aria-label="Вимкнено"><span></span></button></div>
+          <div class="row"><span class="check on"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span><span class="row-main"><span class="row-title">Європа, дальній</span></span></div>
+        </div>
+        <div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+          <div class="field"><label for="pf">Поле вводу</label><input id="pf" class="input" value="rns.example.org"></div>
+          <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="group" aria-label="Перемикач"><button aria-pressed="true">Чати</button><button aria-pressed="false">Вузли</button><button aria-pressed="false">LoRa</button></div>
+          <a href="#">Посилання в тексті</a>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <aside style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+    <section class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 4px" aria-labelledby="ct">
+      <h2 id="ct" class="h2" style="font-size: 15px; margin-bottom: 6px">Контраст</h2>
+      <sc-for list="{{checks}}" as="c" hint-placeholder-count="6">
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0">
+          <span style="flex: 1">{{c.label}}</span>
+          <span class="mono">{{c.ratio}}</span>
+          <span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: {{c.bg}}; color: {{c.fg}}">{{c.verdict}}</span>
+        </div>
+      </sc-for>
+      <p class="hint" style="font-size: 12px; margin-top: 4px">Звичайний текст потребує 4.5, великий і значки 3.</p>
+    </section>
+    <section class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0" aria-labelledby="cs">
+      <h2 id="cs" class="h2" style="font-size: 15px">Для theme.css</h2>
+      <pre class="mono" style="margin: 0; flex: 1; overflow: auto; font-size: 11.5px; line-height: 1.5; background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; white-space: pre; user-select: text">{{css}}</pre>
+    </section>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"name":{"editor":"enum","options":["kestrel","light","dusk","custom"],"default":"kestrel"},"bg":{"editor":"color","default":"#151311"},"surface":{"editor":"color","default":"#1F1B18"},"surface2":{"editor":"color","default":"#2A2520"},"text":{"editor":"color","default":"#EDE6DC"},"muted":{"editor":"color","default":"#A39A8F"},"accent":{"editor":"color","default":"#D0643A"},"accentText":{"editor":"color","default":"#E58A5E"},"onAccent":{"editor":"color","default":"#1A0E08"},"lora":{"editor":"color","default":"#8FB3D1"},"danger":{"editor":"color","default":"#E5735C"},"bubbleOut":{"editor":"color","default":"#3B2419"},"glassAlpha":{"editor":"int","min":30,"max":95,"default":60},"$preview":{"width":1200,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const c = {
+      bg: p.bg ?? '#151311', surface: p.surface ?? '#1F1B18', surface2: p.surface2 ?? '#2A2520',
+      text: p.text ?? '#EDE6DC', muted: p.muted ?? '#A39A8F', accent: p.accent ?? '#D0643A',
+      accentText: p.accentText ?? '#E58A5E', onAccent: p.onAccent ?? '#1A0E08', lora: p.lora ?? '#8FB3D1',
+      danger: p.danger ?? '#E5735C', bubbleOut: p.bubbleOut ?? '#3B2419'
+    };
+    const glassA = (p.glassAlpha ?? 60) / 100;
+    const name = p.name ?? 'kestrel';
+
+    const rgb = (hex) => {
+      let h = String(hex).replace('#', '');
+      if (h.length === 3) h = h.split('').map((x) => x + x).join('');
+      const n = parseInt(h.slice(0, 6), 16) || 0;
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    };
+    const rgba = (hex, a) => { const [r, g, b] = rgb(hex); return `rgba(${r}, ${g}, ${b}, ${a})`; };
+    const lum = (hex) => {
+      const ch = rgb(hex).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); });
+      return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+    };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const dark = lum(c.bg) < 0.2;
+
+    const v = {
+      '--bg': c.bg, '--surface': c.surface, '--surface-2': c.surface2,
+      '--line': dark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.09)',
+      '--text': c.text, '--muted': c.muted, '--accent': c.accent, '--accent-text': c.accentText,
+      '--accent-soft': rgba(c.accent, dark ? 0.16 : 0.12), '--on-accent': c.onAccent,
+      '--lora': c.lora, '--lora-soft': rgba(c.lora, dark ? 0.14 : 0.12), '--danger': c.danger,
+      '--bubble-in': dark ? 'rgba(255, 255, 255, 0.07)' : c.surface, '--bubble-out': c.bubbleOut,
+      '--field': dark ? 'rgba(0, 0, 0, 0.25)' : 'rgba(0, 0, 0, 0.05)',
+      '--glass': rgba(c.surface, glassA),
+      '--glass-line': dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)',
+      '--glass-hi': dark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(255, 255, 255, 0.75)',
+      '--shadow': dark ? 'rgba(0, 0, 0, 0.4)' : 'rgba(60, 40, 20, 0.15)',
+      '--scrim': dark ? 'rgba(0, 0, 0, 0.5)' : 'rgba(0, 0, 0, 0.35)'
+    };
+    const vars = Object.entries(v).map(([k, x]) => `${k}: ${x}`).join('; ');
+    const css = `.t-${name} {\n` + Object.entries(v).map(([k, x]) => `  ${k}: ${x};`).join('\n') + '\n}';
+
+    const pairs = [
+      ['Текст на фоні', c.text, c.bg, 4.5],
+      ['Текст на картці', c.text, c.surface, 4.5],
+      ['Сірий текст на картці', c.muted, c.surface, 4.5],
+      ['Кнопка: текст на акценті', c.onAccent, c.accent, 4.5],
+      ['Акцентний текст на картці', c.accentText, c.surface, 4.5],
+      ['LoRa на картці', c.lora, c.surface, 4.5],
+      ['Небезпека на картці', c.danger, c.surface, 4.5],
+      ['Текст у своїй бульбашці', c.text, c.bubbleOut, 4.5],
+      ['Акцент на фоні (значки)', c.accent, c.bg, 3]
+    ];
+    const checks = pairs.map(([label, f, b, need]) => {
+      const r = ratio(f, b);
+      const ok = r >= need;
+      return { label, ratio: r.toFixed(1), verdict: ok ? 'OK' : 'мало', bg: ok ? 'var(--accent-soft)' : 'var(--danger)', fg: ok ? 'var(--accent-text)' : c.bg };
+    });
+
+    const swatches = [
+      ['Фон', c.bg], ['Картка', c.surface], ['Картка 2', c.surface2], ['Текст', c.text], ['Сірий', c.muted], ['Акцент', c.accent],
+      ['Акц. текст', c.accentText], ['На акценті', c.onAccent], ['LoRa', c.lora], ['Небезпека', c.danger], ['Бульбашка', c.bubbleOut], ['Скло', v['--glass']]
+    ].map(([label, value]) => ({ label, value }));
+
+    return { name, vars, css, checks, swatches };
+  }
+}
+</script>
+</body>
+</html>

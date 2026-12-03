@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: новий чат</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub">
+    <div class="field">
+      <label for="addr">Адреса LXMF</label>
+      <input id="addr" class="input mono" placeholder="32 символи hex" value="a3f2b07c19de4f2a8c55e01b6d7a9c1e">
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button class="btn">Вставити</button>
+      <button class="btn">Сканувати QR</button>
+    </div>
+    <div class="field">
+      <label for="nm">Імʼя (необовʼязково)</label>
+      <input id="nm" class="input" placeholder="Як підписати чат">
+    </div>
+    <button class="btn btn-primary btn-block">Почати чат</button>
+
+    <h2 class="section-title">Почуті поруч</h2>
+    <div class="card list">
+      <sc-for list="{{heard}}" as="h" hint-placeholder-count="4">
+        <button class="row">
+          <span class="avatar avatar-sm">{{h.initial}}</span>
+          <span class="row-main"><span class="row-title">{{h.name}}</span><span class="row-sub mono">{{h.addr}}</span></span>
+          <span class="muted" style="font-size: 12px">{{h.via}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Main.dc.html" aria-label="Назад">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </a>
+    <h1 class="h2" style="flex: 1">Новий чат</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const heard = [
+      { name: 'Ірина', addr: '5b1e…07fa', via: '2 стрибки' },
+      { name: 'Майстерня', addr: 'c90d…41b2', via: 'LoRa' },
+      { name: 'Без імені', addr: '18aa…e3c7', via: '4 стрибки' },
+      { name: 'Ретранслятор Оболонь', addr: '77f0…2d19', via: 'LoRa' }
+    ];
+    return { theme: this.props.theme ?? 'kestrel', heard: heard.map((h) => ({ ...h, initial: h.name.slice(0, 1) })) };
+  }
+}
+</script>
+</body>
+</html>

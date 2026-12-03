@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: контакт</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 120px 14px 0 14px; display: flex; flex-direction: column; gap: 10px">
+    <div class="bubble in">Привіт! Ти вже на місці?</div>
+    <div class="bubble out" style="align-self: flex-end">Ще 10 хвилин</div>
+    <div class="bubble in">Ок, бачу тебе в мережі</div>
+  </div>
+  <header class="glass topbar topbar-nav" aria-hidden="true">
+    <span class="icon-btn"></span><span class="avatar avatar-sm">О</span><span style="font-weight: 600">Оксана</span>
+  </header>
+  <div class="scrim"></div>
+
+  <section class="glass sheet" role="dialog" aria-labelledby="ct">
+    <div class="grabber"></div>
+    <div style="display: flex; align-items: center; gap: 14px">
+      <span class="avatar" style="width: 56px; height: 56px; border-radius: 28px; font-size: 22px">О</span>
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+        <h2 id="ct" class="h2">Оксана</h2>
+        <span class="muted" style="font-size: 13px">в мережі · 2 стрибки · бачила 1 хв тому</span>
+      </div>
+      <a class="btn" href="Chat.dc.html" style="text-decoration: none">Готово</a>
+    </div>
+    <div class="field">
+      <span class="label">Адреса</span>
+      <div style="display: flex; align-items: center; gap: 8px; background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px 10px 12px">
+        <span class="mono" style="flex: 1; font-size: 13px; word-break: break-all; user-select: text">a3f2b07c19de4f2a8c55e01b6d7a9c1e</span>
+        <button class="icon-btn" aria-label="Копіювати адресу" style="width: 34px; height: 34px; background: var(--surface-2)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>
+        </button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="cn">Імʼя для цього чату</label>
+      <input id="cn" class="input" value="Оксана">
+    </div>
+    <div class="card list">
+      <button class="row"><span class="row-main"><span class="row-title">Показати адресу як QR</span></span></button>
+      <button class="row"><span class="row-main"><span class="row-title">Повідомлення на папері (QR)</span><span class="row-sub">Без мережі: передати кодом або фото</span></span></button>
+      <button class="row"><span class="row-main"><span class="row-title">Вимкнути сповіщення</span></span><span class="switch" aria-hidden="true"><span></span></span></button>
+      <a class="row" href="DeleteChat.dc.html"><span class="row-main"><span class="row-title" style="color: var(--danger)">Видалити чат</span></span></a>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

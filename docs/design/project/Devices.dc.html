@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: мої пристрої</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div class="body body-sub" style="gap: 12px">
+    <p class="hint">Усі пристрої з вашою адресою. Повідомлення синхронізуються між ними самі.</p>
+    <div class="field">
+      <label for="devname">Назва цього пристрою</label>
+      <input id="devname" class="input" value="Телефон">
+    </div>
+    <div class="card list">
+      <sc-for list="{{devices}}" as="d" hint-placeholder-count="3">
+        <div class="row">
+          <span style="width: 10px; height: 10px; border-radius: 5px; background: {{d.dot}}; flex: none"></span>
+          <span class="row-main"><span class="row-title">{{d.name}}</span><span class="row-sub">{{d.sub}}</span></span>
+          <sc-if value="{{d.isAnnouncer}}" hint-placeholder-val="{{ false }}"><span class="chip chip-accent" style="font-size: 11px">голос групи</span></sc-if>
+        </div>
+      </sc-for>
+    </div>
+    <button class="btn btn-primary btn-block">Синхронізувати зараз</button>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <a class="btn" href="AddDevice.dc.html" style="text-decoration: none">Додати пристрій</a>
+      <a class="btn" href="JoinGroup.dc.html" style="text-decoration: none">Приєднатись</a>
+    </div>
+    <h2 class="section-title">Історія старих пристроїв</h2>
+    <div class="card list">
+      <div class="row"><span class="row-main"><span class="row-title">Старий ноутбук</span><span class="row-sub">12 чатів · лише читання</span></span></div>
+    </div>
+  </div>
+  <header class="glass topbar topbar-nav">
+    <a class="icon-btn" href="Settings.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+    <h1 class="h2" style="flex: 1">Мої пристрої</h1>
+  </header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const devices = [
+      { name: 'Телефон (цей)', sub: 'Android · в мережі', on: true, announcer: true },
+      { name: 'Компʼютер', sub: 'Windows · в мережі · синхр. 12 с тому', on: true },
+      { name: 'iPhone', sub: 'iOS · не в мережі 3 дні', on: false }
+    ];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      devices: devices.map((d) => ({ ...d, isAnnouncer: !!d.announcer, dot: d.on ? 'var(--accent)' : 'var(--muted)' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
