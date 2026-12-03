@@ -119,7 +119,7 @@ class _BridgeSetupScreenState extends ConsumerState<BridgeSetupScreen> {
             controller: _text,
             minLines: 3,
             maxLines: 6,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12),
             decoration: InputDecoration(
               labelText: s.t('bridge_key_hint'),
               errorText: _error,

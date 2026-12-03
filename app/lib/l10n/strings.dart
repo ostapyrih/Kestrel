@@ -86,8 +86,7 @@ class Strings {
     'export_identity': 'Експортувати ключ (RNS / MeshChatX / rettui)',
     'export_identity_done': 'Ключ збережено',
     'export_identity_warn_title': 'Експортувати приватний ключ?',
-    'export_identity_warn_body':
-        'Файл містить приватний ключ вашої адреси без шифрування. Хто має цей файл, може читати ваші повідомлення і писати від вашого імені. Зберігайте його лише в надійному місці й нікому не надсилайте.',
+    'export_identity_warn_body': 'Файл містить приватний ключ вашої адреси без шифрування. Хто має цей файл, може читати ваші повідомлення і писати від вашого імені. Зберігайте його лише в надійному місці й нікому не надсилайте.',
     'export_identity_warn_ok': 'Зрозуміло, експортувати',
     'import_identity': 'Імпортувати ключ',
     'import_identity_title': 'Імпортувати основний ключ',
@@ -100,7 +99,8 @@ class Strings {
     'copy_address': 'Копіювати адресу',
     'contact_address': 'Адреса',
     'profile_key': 'Ключ адреси',
-    'display_name_hint': 'Це імʼя бачать інші в анонсах; однакове на всіх ваших пристроях.',
+    'display_name_hint':
+        'Це імʼя бачать інші в анонсах; однакове на всіх ваших пристроях.',
     'st_profile_hint': 'Імʼя, адреса, ключ',
     'st_network': 'Мережа',
     'st_notifications': 'Сповіщення',
@@ -110,7 +110,8 @@ class Strings {
     'st_bridge_on': 'Увімкнено',
     'st_bridge_hint': 'Необовʼязково: чати вашого сервера MeshChatX',
     'my_address': 'Моя адреса',
-    'my_address_hint': 'Одна адреса для всіх ваших пристроїв. Це імʼя бачать інші в анонсах.',
+    'my_address_hint':
+        'Одна адреса для всіх ваших пристроїв. Це імʼя бачать інші в анонсах.',
     'group_name': 'Імʼя',
     'pair_host_hint': 'Відскануйте цей код на новому пристрої: Мої пристрої → Приєднатись до групи.',
     'pair_code_title': 'Підтвердіть пристрій',
@@ -410,13 +411,13 @@ class Strings {
     'export_identity': 'Export key (RNS / MeshChatX / rettui)',
     'export_identity_done': 'Key exported',
     'export_identity_warn_title': 'Export the private key?',
-    'export_identity_warn_body':
-        'The file holds the private key of your address, unencrypted. Anyone with this file can read your messages and send as you. Keep it somewhere safe and never send it to anyone.',
+    'export_identity_warn_body': 'The file holds the private key of your address, unencrypted. Anyone with this file can read your messages and send as you. Keep it somewhere safe and never send it to anyone.',
     'export_identity_warn_ok': 'I understand, export',
     'import_identity': 'Import key',
     'import_identity_title': 'Import main identity key',
     'import_identity_body': 'New address:\n{address}\n\nThis key will replace the main address on this and all paired devices in the group. Old chats are kept.',
-    'import_identity_invalid': 'Invalid key format (expected a 64-byte RNS key file or 128 hex chars)',
+    'import_identity_invalid':
+        'Invalid key format (expected a 64-byte RNS key file or 128 hex chars)',
     'import_identity_done': 'Key imported ({address}) and sent to group',
     'profile': 'Profile',
     'copy_text': 'Copy text',
@@ -424,7 +425,8 @@ class Strings {
     'copy_address': 'Copy address',
     'contact_address': 'Address',
     'profile_key': 'Address key',
-    'display_name_hint': 'Others see this name in announces; the same on all your devices.',
+    'display_name_hint':
+        'Others see this name in announces; the same on all your devices.',
     'st_profile_hint': 'Name, address, key',
     'st_network': 'Network',
     'st_notifications': 'Notifications',
@@ -436,7 +438,8 @@ class Strings {
     'my_address': 'My address',
     'my_address_hint': 'One address for all your devices. This name is what others see in announces.',
     'group_name': 'Name',
-    'pair_host_hint': 'Scan this code on the new device: My devices -> Join a group.',
+    'pair_host_hint':
+        'Scan this code on the new device: My devices -> Join a group.',
     'pair_code_title': 'Confirm the device',
     'pair_code_body': 'New device "{name}" ({platform}) wants to join. The code on it is {code}. Does it match?',
     'pair_match': 'It matches',

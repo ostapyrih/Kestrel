@@ -52,10 +52,8 @@ class ConnectionIndicator extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final (text, color) = switch (state) {
       NodeConnection.online => (s.t('tcp_online'), Colors.green),
-      NodeConnection.connecting || NodeConnection.offline when loraConnected => (
-        s.t('lora_online'),
-        Colors.green,
-      ),
+      NodeConnection.connecting || NodeConnection.offline when loraConnected =>
+        (s.t('lora_online'), Colors.green),
       NodeConnection.connecting => (s.t('tcp_connecting'), Colors.orange),
       NodeConnection.offline => (s.t('tcp_offline'), cs.error),
     };

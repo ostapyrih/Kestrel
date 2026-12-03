@@ -115,7 +115,8 @@ class AppBackfillSource implements BackfillSource {
         return BackfillBatch(
           phase: p,
           items: [
-            for (final r in rows) {'peer': r['peer_hash'], 'unread': r['unread']},
+            for (final r in rows)
+              {'peer': r['peer_hash'], 'unread': r['unread']},
           ],
           nextPhase: BackfillPhase.browser,
         );

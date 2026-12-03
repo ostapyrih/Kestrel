@@ -2,7 +2,8 @@
 
 Implementation of the mockups in [design/](design/) (Claude Design canvas). Plan row: **UI** in
 [PLAN.md](PLAN.md). Each step is its own PR and leaves the app working; old screens are replaced,
-not kept side by side.
+not kept side by side. Settings come right after the navigation shell (owner decision
+2026-12-03): they hold Appearance and are the simplest screens to settle the new look on.
 
 Rules for every step:
 
@@ -24,21 +25,28 @@ Rules for every step:
       the chosen dark theme at night), less transparency, compact lists
 - [x] Appearance page in Settings with theme previews
 - [x] Contrast test: text and muted on bg/surface, on-accent on accent at least 4.5:1
-- [ ] Inter font bundled in the app (offline: no font download at runtime), monospace for
-      addresses and Micron
-- [x] Shared widgets, first set: glass surface (blur, solid with less transparency), section
-      title, "Скоро" chip, stub outline, LoRa tag
-- [ ] Shared widgets, rest (with the screens that need them): row, badge, avatar
+- [x] Inter font bundled in the app (offline: no font download at runtime), JetBrains Mono
+      for addresses and Micron
+- [x] Shared widgets: glass surface (blur, solid with less transparency), section title,
+      "Скоро" chip, stub outline, LoRa tag, row, count badge, avatar
 
 ## R1. Navigation shell
 
 - [ ] Phone: bottom glass tab bar Чати / Вузли / Браузер / LoRa / Налаштування, unread badge
-      on Чати, LoRa dot when a radio is connected; each tab keeps its own navigation stack
+      on Чати, LoRa dot when a radio is connected; each tab keeps its state, pages opened from
+      a tab cover the tab bar (as in the mockups)
 - [ ] Desktop: section rail (Ctrl+1…5) + list pane + content pane, replacing the current
       two-pane layout
 - [ ] Notification taps and deep links open the right tab and chat
 
-## R2. Chats
+## R2. Settings
+
+- [ ] Hub in the new style; desktop settings nav pane
+- [ ] Profile, Devices, Add device, Join group, Network, Mail via node, Notifications,
+      Appearance, About, update dialog
+- [ ] Bridge settings and setup
+
+## R3. Chats
 
 - [ ] Chat list: Усі / Люди / Кімнати filter, rows with avatar, last message, time, unread,
       LoRa tag, MeshChatX tag; multi-select and delete dialog
@@ -50,13 +58,13 @@ Rules for every step:
 - [ ] New chat: address field, QR scan, recent announces
 - [ ] Desktop: chat list pane + chat pane + contact aside
 
-## R3. Nodes (new tab)
+## R4. Nodes (new tab)
 
 - [ ] Announce list with Люди / Сторінки / Вузли пошти filter, last heard, hops, LoRa tag
 - [ ] Row actions: write, open page, use as mail node
 - [ ] Map view as a stub (planned with 6b)
 
-## R4. Browser
+## R5. Browser
 
 - [ ] Вузли / Закладки / Історія tabs, search
 - [ ] Address bar, back, reload, bookmark, identify button ("Представлено") with the
@@ -64,18 +72,11 @@ Rules for every step:
 - [ ] Micron page in the theme colours (page colours still win where the page sets them)
 - [ ] Desktop: node list pane + page
 
-## R5. LoRa
+## R6. LoRa
 
 - [ ] Status card (signal, channel load, battery), connect / disconnect
 - [ ] Device scan (BLE / USB), channel presets and parameters, legal-limit dialog
 - [ ] Desktop: LoRa section + connect page
-
-## R6. Settings
-
-- [ ] Hub in the new style; desktop settings nav pane
-- [ ] Profile, Devices, Add device, Join group, Network, Mail via node, Notifications,
-      Appearance, About, update dialog
-- [ ] Bridge settings and setup
 
 ## R7. Rooms
 

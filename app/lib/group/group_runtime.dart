@@ -113,8 +113,7 @@ class GroupRuntime {
           name: d.name,
           isOnline:
               d.id == group.ownId || (anyOnline && alive.containsKey(d.id)),
-          heardAgoSec:
-              seen[d.id] == null ? null : now - seen[d.id]!.heardAt,
+          heardAgoSec: seen[d.id] == null ? null : now - seen[d.id]!.heardAt,
           viaAnnounce: seen[d.id]?.viaAnnounce ?? false,
           announcing: anyOnline && (alive[d.id]?.announcing ?? false),
           pathKnown: d.id == group.ownId
@@ -269,7 +268,9 @@ class GroupRuntime {
     if (!_ready) return;
     sync.resetGapAttempts(id);
     final dev = group.state.devices[id];
-    if (dev != null && !dev.removed && !rns.transport.hasPath(dev.lxmfAddress)) {
+    if (dev != null &&
+        !dev.removed &&
+        !rns.transport.hasPath(dev.lxmfAddress)) {
       unawaited(rns.requestPath(dev.lxmfAddress).catchError((Object _) {}));
     }
     unawaited(announceDevice(force: false, immediate: true));

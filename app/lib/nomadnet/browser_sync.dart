@@ -327,9 +327,7 @@ class BrowserSyncStore {
   }
 
   /// Decodes the `op` column of [rows] (history backfill).
-  static List<Map<String, Object?>> decodeOps(
-    List<Map<String, Object?>> rows,
-  ) {
+  static List<Map<String, Object?>> decodeOps(List<Map<String, Object?>> rows) {
     final out = <Map<String, Object?>>[];
     for (final r in rows) {
       final op = json.decode(r['op']! as String);

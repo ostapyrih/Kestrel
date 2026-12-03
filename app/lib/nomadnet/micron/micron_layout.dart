@@ -13,11 +13,15 @@ const micronCharEm = 0.6;
 /// Smallest page font fit-to-width may shrink to (logical px).
 const micronMinFontSize = 8.0;
 
-/// Registers the bundled font's licence for `showLicensePage`.
+/// Registers the bundled fonts' licences (JetBrains Mono, Inter) for `showLicensePage`.
 void registerMicronFontLicense() {
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['JetBrains Mono'], text);
+  });
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/fonts/inter/LICENSE.txt');
+    yield LicenseEntryWithLineBreaks(['Inter'], text);
   });
 }
 

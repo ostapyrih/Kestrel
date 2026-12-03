@@ -6,6 +6,7 @@ import 'package:kestrel/screens/appearance_screen.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
 import 'package:kestrel/theme/kestrel_theme.dart';
+import 'package:kestrel/theme/kestrel_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -138,6 +139,50 @@ void main() {
       expect(stored.all.theme, KestrelThemeId.moss);
       expect(stored.all.lessGlass, isTrue);
       expect(stored.all.followSystem, isTrue);
+    });
+  });
+
+  group('shared widgets', () {
+    Future<void> show(WidgetTester tester, Widget child) => tester.pumpWidget(
+      MaterialApp(
+        theme: buildKestrelTheme(KestrelColors.kestrel),
+        localizationsDelegates: Strings.delegates,
+        supportedLocales: Strings.supportedLocales,
+        locale: const Locale('uk'),
+        home: Scaffold(body: Center(child: child)),
+      ),
+    );
+
+    testWidgets('badge caps at 99+', (tester) async {
+      await show(tester, const CountBadge(250));
+      expect(find.text('99+'), findsOneWidget);
+    });
+
+    testWidgets('avatar shows the first letter', (tester) async {
+      await show(tester, const KestrelAvatar(name: ' оксана'));
+      expect(find.text('О'), findsOneWidget);
+      await show(tester, const KestrelAvatar(name: ''));
+      expect(find.text('?'), findsOneWidget);
+    });
+
+    testWidgets('row: chevron only when tappable', (tester) async {
+      await show(tester, const KestrelRow(title: 'Мережа'));
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+      var taps = 0;
+      await show(tester, KestrelRow(title: 'Мережа', onTap: () => taps++));
+      await tester.tap(find.text('Мережа'));
+      expect(taps, 1);
+      expect(find.byIcon(Icons.chevron_right), findsOneWidget);
+    });
+
+    testWidgets('Soon chip and stub outline', (tester) async {
+      await show(tester, const StubOutline(child: SoonChip()));
+      expect(find.text('Скоро'), findsOneWidget);
+    });
+
+    test('theme uses the bundled Inter font', () {
+      final t = buildKestrelTheme(KestrelColors.paper);
+      expect(t.textTheme.bodyMedium?.fontFamily, kestrelFontFamily);
     });
   });
 }

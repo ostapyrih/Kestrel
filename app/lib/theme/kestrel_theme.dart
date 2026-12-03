@@ -111,6 +111,20 @@ class KestrelLook extends ThemeExtension<KestrelLook> {
       other is KestrelLook && t >= 0.5 ? other : this;
 }
 
+/// The interface font (bundled: works offline).
+const kestrelFontFamily = 'Inter';
+
+/// The font for addresses, hashes and Micron pages (bundled).
+const kestrelMonoFamily = 'JetBrainsMono';
+
+/// Text style for addresses and hashes.
+TextStyle monoStyle(BuildContext context, {double? fontSize, Color? color}) =>
+    TextStyle(
+      fontFamily: kestrelMonoFamily,
+      fontSize: fontSize,
+      color: color ?? KestrelColors.of(context).muted,
+    );
+
 /// Material theme built from the tokens of [c].
 ThemeData buildKestrelTheme(
   KestrelColors c, {
@@ -154,6 +168,7 @@ ThemeData buildKestrelTheme(
   );
   return ThemeData(
     useMaterial3: true,
+    fontFamily: kestrelFontFamily,
     brightness: c.brightness,
     colorScheme: scheme,
     scaffoldBackgroundColor: c.bg,

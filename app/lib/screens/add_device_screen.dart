@@ -196,7 +196,7 @@ class _InvitePaneState extends ConsumerState<InvitePane> {
           SelectableText(
             inv.text,
             key: const ValueKey('invite-text'),
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+            style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
           ),
           TextButton.icon(
             icon: const Icon(Icons.copy, size: 16),
@@ -332,7 +332,7 @@ class _NewDevicePaneState extends ConsumerState<NewDevicePane> {
           SelectableText(
             _code!,
             key: const ValueKey('pair-text'),
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+            style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
           ),
           TextButton.icon(
             icon: const Icon(Icons.copy, size: 16),
@@ -440,7 +440,7 @@ class _ApproveDevicePaneState extends ConsumerState<ApproveDevicePane> {
           controller: _text,
           minLines: 3,
           maxLines: 6,
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+          style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
           decoration: InputDecoration(
             labelText: s.t('pair_paste_hint'),
             errorText: _error,

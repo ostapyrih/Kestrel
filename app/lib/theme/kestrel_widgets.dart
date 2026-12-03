@@ -164,3 +164,159 @@ class LoraTag extends StatelessWidget {
     );
   }
 }
+
+/// Round count badge (unread messages).
+class CountBadge extends StatelessWidget {
+  const CountBadge(this.count, {super.key});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return Container(
+      constraints: const BoxConstraints(minWidth: 18),
+      height: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.accent,
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: TextStyle(
+          color: c.onAccent,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          height: 1,
+        ),
+      ),
+    );
+  }
+}
+
+/// Initial-letter avatar: round for people, rounded square for nodes and
+/// rooms ([square]).
+class KestrelAvatar extends StatelessWidget {
+  const KestrelAvatar({
+    super.key,
+    required this.name,
+    this.size = 44,
+    this.square = false,
+    this.lora = false,
+  });
+
+  final String name;
+  final double size;
+  final bool square;
+
+  /// Tinted with the LoRa colour (a radio-only peer or node).
+  final bool lora;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final t = name.trim();
+    final letter = t.isEmpty ? '?' : t.characters.first.toUpperCase();
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: lora ? c.loraSoft : c.accentSoft,
+        borderRadius: BorderRadius.circular(square ? size * 0.28 : size / 2),
+      ),
+      child: Text(
+        letter,
+        style: TextStyle(
+          color: lora ? c.lora : c.accentText,
+          fontSize: size * 0.4,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+
+/// A row in a settings-style card: optional leading icon, title, subtitle,
+/// trailing widget (chevron when [onTap] is set and nothing else is given).
+class KestrelRow extends StatelessWidget {
+  const KestrelRow({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.leading,
+    this.trailing,
+    this.onTap,
+    this.danger = false,
+    this.monoSubtitle = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool danger;
+  final bool monoSubtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final compact = KestrelLook.of(context).compact;
+    final lead =
+        leading ??
+        (icon == null
+            ? null
+            : Icon(icon, size: 22, color: danger ? c.danger : c.muted));
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: compact ? 8 : 12,
+        ),
+        child: Row(
+          children: [
+            if (lead != null) ...[lead, const SizedBox(width: 14)],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: danger ? c.danger : c.text,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: c.muted,
+                        fontSize: 13,
+                        fontFamily: monoSubtitle ? kestrelMonoFamily : null,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (trailing != null)
+              trailing!
+            else if (onTap != null)
+              Icon(Icons.chevron_right, color: c.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
