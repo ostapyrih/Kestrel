@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: нижня панель</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 112px; box-sizing: border-box; padding: 0 16px 30px 16px; display: flex; align-items: flex-end; font-family: Inter, system-ui, sans-serif; color: #E8F1F0">
+  <nav aria-label="Розділи" style="flex: 1; height: 68px; border-radius: 34px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px; box-sizing: border-box; gap: 4px; background: rgba(24,38,41,0.55); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 14px 36px rgba(0,0,0,0.45)">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+      <a href="{{t.href}}" aria-label="{{t.label}}" style="position: relative; border-radius: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; background: {{t.bg}}; color: {{t.fg}}">
+        <sc-if value="{{t.isChats}}" hint-placeholder-val="{{ false }}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>
+        </sc-if>
+        <sc-if value="{{t.isBrowser}}" hint-placeholder-val="{{ false }}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"></path></svg>
+        </sc-if>
+        <sc-if value="{{t.isLora}}" hint-placeholder-val="{{ false }}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 13v8M9 21h6"></path><circle cx="12" cy="11" r="2"></circle><path d="M8.5 7.5a5 5 0 0 0 0 7M15.5 7.5a5 5 0 0 1 0 7M5.6 4.6a9 9 0 0 0 0 12.8M18.4 4.6a9 9 0 0 1 0 12.8"></path></svg>
+        </sc-if>
+        <sc-if value="{{t.isSettings}}" hint-placeholder-val="{{ false }}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+        </sc-if>
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.1px">{{t.label}}</span>
+        <sc-if value="{{t.hasBadge}}" hint-placeholder-val="{{ false }}">
+          <span style="position: absolute; top: 4px; right: 18px; min-width: 18px; height: 18px; border-radius: 9px; background: #2DD4BF; color: #04201C; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box">{{t.badge}}</span>
+        </sc-if>
+        <sc-if value="{{t.hasDot}}" hint-placeholder-val="{{ false }}">
+          <span style="position: absolute; top: 9px; right: 26px; width: 8px; height: 8px; border-radius: 4px; background: #F5B84B; box-shadow: 0 0 0 2px rgba(24,38,41,0.9)"></span>
+        </sc-if>
+      </a>
+    </sc-for>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["chats","browser","lora","settings"],"default":"chats"},"unread":{"editor":"int","default":3},"loraOn":{"editor":"boolean","default":true},"$preview":{"width":390,"height":112}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'chats';
+    const unread = this.props.unread ?? 3;
+    const loraOn = this.props.loraOn ?? true;
+    const tabs = [
+      { id: 'chats', label: 'Повідомлення', href: 'Main.dc.html' },
+      { id: 'browser', label: 'Браузер', href: 'Browser.dc.html' },
+      { id: 'lora', label: 'LoRa', href: 'Lora.dc.html' },
+      { id: 'settings', label: 'Налаштування', href: 'Settings.dc.html' }
+    ];
+    return {
+      tabs: tabs.map((t) => {
+        const on = t.id === active;
+        return {
+          ...t,
+          bg: on ? 'rgba(45,212,191,0.16)' : 'transparent',
+          fg: on ? '#5EEAD4' : '#B4C7C5',
+          isChats: t.id === 'chats',
+          isBrowser: t.id === 'browser',
+          isLora: t.id === 'lora',
+          isSettings: t.id === 'settings',
+          hasBadge: t.id === 'chats' && unread > 0,
+          badge: unread,
+          hasDot: t.id === 'lora' && loraOn
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
