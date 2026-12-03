@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.20.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.19.0...app-v0.20.0) (2026-12-03)
+
+
+Settings and the chat list now match the mockups on phone and desktop. On Windows and
+Linux the app draws its own window buttons instead of the system title bar. Chats can be
+muted for an hour or until morning, and the tray icon shows the unread count.
+
+### Features
+
+* **app:** own window title bar on Windows and Linux: minimise / maximise / close in the top right corner, drag the window by the top edge; close still follows "Close to tray" ([8e24eb5](https://github.com/ostapyrih/Kestrel/commit/8e24eb592c09a04f2094a82c4059d936916eecd5))
+* **app:** mute a chat for an hour, until morning or until you unmute it; Settings -> Notifications lists the muted chats and when each mute ends ([8e24eb5](https://github.com/ostapyrih/Kestrel/commit/8e24eb592c09a04f2094a82c4059d936916eecd5))
+* **app:** desktop: the unread count on the tray icon (dock badge on macOS), with a switch in Settings -> Notifications ([8e24eb5](https://github.com/ostapyrih/Kestrel/commit/8e24eb592c09a04f2094a82c4059d936916eecd5))
+* **app:** adding a device: the code is confirmed on the page, with a "valid for" countdown; on desktop the pairing card opens right under the device list ([e81d03c](https://github.com/ostapyrih/Kestrel/commit/e81d03c1faab46a7d2875856647a0cdc484a0420))
+
+### Bug Fixes
+
+* **app:** chat list: hairline separators between chats, the LoRa chip is always shown and opens LoRa; the tab bar and the desktop rail highlight the current section ([4f44f48](https://github.com/ostapyrih/Kestrel/commit/4f44f4875a7574de6f10c722e4f056523ae1e92d), [d7347b7](https://github.com/ostapyrih/Kestrel/commit/d7347b7c3f22da372c9b6032e17dca4c0cef21ca))
+* **app:** desktop chat list shows the server / LoRa / devices chips; switches have a visible track when off ([d7347b7](https://github.com/ostapyrih/Kestrel/commit/d7347b7c3f22da372c9b6032e17dca4c0cef21ca))
+* **app:** Profile, My devices, Network and Notifications redone after the mockups; the QR in Profile now encodes your address, so scanning it opens a chat ([4f44f48](https://github.com/ostapyrih/Kestrel/commit/4f44f4875a7574de6f10c722e4f056523ae1e92d), [e81d03c](https://github.com/ostapyrih/Kestrel/commit/e81d03c1faab46a7d2875856647a0cdc484a0420), [f3bc86a](https://github.com/ostapyrih/Kestrel/commit/f3bc86a105a4c91d24522002a2bca43b67c8be36))
+* **app:** desktop settings pages use a page heading instead of a top bar ([e81d03c](https://github.com/ostapyrih/Kestrel/commit/e81d03c1faab46a7d2875856647a0cdc484a0420))
+* **app:** a message for someone offline always waits on the propagation node; the switch for it is gone ([8e24eb5](https://github.com/ostapyrih/Kestrel/commit/8e24eb592c09a04f2094a82c4059d936916eecd5))
+
+### Compatibility
+
+* Bridge: unchanged; `protocol_version` unchanged. Devices of a group on 0.19.x and 0.20.0 sync with each other.
+
 ## [0.19.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.18.0...app-v0.19.0) (2026-12-03)
 
 
