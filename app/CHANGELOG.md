@@ -3,6 +3,14 @@
 ## [0.20.2](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.1...app-v0.20.2) (2026-12-03)
 
 
+On phones the message menu opens by pressing and holding a message, as in other
+messengers: the bubble sinks under the finger, then lifts from its own place over a
+blurred chat with the reactions above and the menu below. A plain tap no longer opens it.
+
+### Compatibility
+
+No protocol changes: works with bridge 0.x as before (`protocol_version` unchanged).
+
 ### Bug Fixes
 
 * **app:** press and hold lifts the message in place on phones ([5fdba0c](https://github.com/ostapyrih/Kestrel/commit/5fdba0c80337f33118d34f688eab469d1a7be30d))
