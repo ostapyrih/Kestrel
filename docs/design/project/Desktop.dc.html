@@ -10,100 +10,18 @@
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<style>body{margin:0}.hov:hover{background:var(--line)}</style>
+<style>body{margin:0}</style>
 </helmet>
 <div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-  <nav class="glass" aria-label="Розділи" style="flex: 0 0 84px; border-width: 0 1px 0 0; box-shadow: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0">
-    <div style="width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">K</div>
-    <sc-for list="{{rail}}" as="r" hint-placeholder-count="5">
-      <a href="{{r.href}}" title="{{r.hint}}" style="position: relative; width: 68px; padding: 8px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: {{r.bg}}; color: {{r.fg}}">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg>
-        <span style="font-size: 11px; font-weight: 600">{{r.label}}</span>
-        <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge" style="position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; font-size: 11px">{{r.badge}}</span></sc-if>
-      </a>
-    </sc-for>
-    <div style="flex: 1"></div>
-    <span class="muted" style="font-size: 11px">Ctrl+1…5</span>
-  </nav>
-
-  <section aria-label="Чати" style="flex: 0 0 340px; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--surface)">
-    <div style="padding: 18px 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
-      <div style="display: flex; align-items: center; gap: 8px">
-        <h1 class="h2" style="font-size: 22px; flex: 1">Повідомлення</h1>
-        <button class="fab" aria-label="Новий чат" style="width: 34px; height: 34px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
-      </div>
-      <input class="input" placeholder="Пошук (Ctrl+K)" aria-label="Пошук" style="font-size: 14px; padding: 8px 12px">
-    </div>
-    <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
-      <sc-for list="{{chats}}" as="c" hint-placeholder-count="7">
-        <a class="hov" href="#" style="display: flex; align-items: center; gap: 10px; padding: 9px 16px; text-decoration: none; color: inherit; background: {{c.sel}}">
-          <span class="avatar" style="width: 40px; height: 40px; font-size: 15px">{{c.initial}}</span>
-          <span class="row-main">
-            <span style="display: flex; gap: 6px"><b style="font-weight: 600; font-size: 14px; flex: 1">{{c.name}}</b><span class="muted" style="font-size: 12px">{{c.time}}</span></span>
-            <span class="muted" style="font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.last}}</span>
-          </span>
-          <sc-if value="{{c.hasNew}}" hint-placeholder-val="{{ false }}"><span class="badge">{{c.unread}}</span></sc-if>
-        </a>
-      </sc-for>
-    </div>
-  </section>
-
-  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
-    <header class="glass" style="border-width: 0 0 1px 0; box-shadow: none; padding: 14px 20px; display: flex; align-items: center; gap: 12px">
-      <span class="avatar avatar-sm" style="background: var(--accent-soft); color: var(--accent-text)">О</span>
-      <span class="row-main"><b style="font-weight: 600">Оксана</b><span class="muted mono" style="font-size: 12px">a3f2…9c1e · в мережі · сервер + LoRa</span></span>
-      <button class="btn" style="padding: 7px 12px; font-size: 13px">Копіювати адресу</button>
-    </header>
-    <div style="flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px">
-      <sc-for list="{{msgs}}" as="m" hint-placeholder-count="5">
-        <div style="display: flex; flex-direction: column; align-items: {{m.align}}; gap: 3px">
-          <div class="bubble {{m.side}}" style="max-width: 62%; font-size: 14.5px; user-select: text">{{m.text}}</div>
-          <span class="meta"><sc-if value="{{m.lora}}" hint-placeholder-val="{{ false }}"><span class="tag-lora" style="font-size: 10px">LoRa</span></sc-if>{{m.meta}}</span>
-        </div>
-      </sc-for>
-    </div>
-    <div style="padding: 0 20px 18px 20px">
-      <div class="glass" style="display: flex; align-items: center; gap: 8px; border-radius: 16px; padding: 6px 6px 6px 16px; box-shadow: none">
-        <input class="input" placeholder="Повідомлення · Enter надіслати, Shift+Enter новий рядок" aria-label="Повідомлення" style="background: none; border: 0; padding: 8px 0; font-size: 14.5px">
-        <button class="btn btn-primary">Надіслати</button>
-      </div>
-    </div>
-  </main>
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 1016 }}" theme="{{theme}}" hint-size="1016px,900px"></dc-import></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
-    const active = 'chats';
-    const rail = [
-      { id: 'chats', label: 'Чати', hint: 'Повідомлення (Ctrl+1)', href: 'Desktop.dc.html', icon: 'M4 5h16v11H9l-5 4z', badge: 3 },
-      { id: 'nodes', label: 'Вузли', hint: 'Вузли (Ctrl+2)', href: 'DesktopNodes.dc.html', icon: 'M5 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M19 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4M6.7 7l3.6 2M17.3 7l-3.6 2M12 12v4' },
-      { id: 'browser', label: 'Браузер', hint: 'Браузер (Ctrl+3)', href: 'DesktopBrowser.dc.html', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18' },
-      { id: 'lora', label: 'LoRa', hint: 'LoRa (Ctrl+4)', href: 'DesktopLora.dc.html', icon: 'M12 21v-9M8.5 8.5a5 5 0 0 1 7 0M5.5 5.5a9 9 0 0 1 13 0' },
-      { id: 'settings', label: 'Налашт.', hint: 'Налаштування (Ctrl+5)', href: 'DesktopSettings.dc.html', icon: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4' }
-    ];
-    const chats = [
-      { name: 'Оксана', last: 'Добре, до зустрічі біля мосту', time: '14:32', on: true },
-      { name: 'Андрій', last: 'Сигнал є, два стрибки', time: '13:05', unread: 2 },
-      { name: 'Тарас', last: 'Надіслав через вузол', time: '11:40', unread: 1 },
-      { name: 'Нотатки', last: 'Антена, павербанк, кабель', time: '10:12' },
-      { name: 'Марта', last: 'Фото завтра скину', time: 'Вчора' },
-      { name: 'Ярослав', last: 'Дякую, все дійшло', time: 'Пн' },
-      { name: 'Ірина', last: 'Ти бачив нову сторінку?', time: 'Нд' }
-    ];
-    const msgs = [
-      { out: false, text: 'Привіт! Ти вже на місці?', meta: '14:20' },
-      { out: true, text: 'Ще 10 хвилин. Сервер тут ловить погано, якщо що пишу через LoRa', meta: '14:22 · доставлено' },
-      { out: false, text: 'Ок, бачу тебе в мережі', meta: '14:24', lora: true },
-      { out: true, text: 'Взяв антену і павербанк', meta: '14:28 · доставлено', lora: true },
-      { out: false, text: 'Добре, до зустрічі біля мосту', meta: '14:32' }
-    ];
-    return {
-      theme: this.props.theme ?? 'kestrel',
-      rail: rail.map((r) => ({ ...r, bg: r.id === active ? 'var(--accent-soft)' : 'transparent', fg: r.id === active ? 'var(--accent-text)' : 'var(--muted)', hasBadge: !!r.badge, badge: r.badge || 0 })),
-      chats: chats.map((c) => ({ ...c, initial: c.name.slice(0, 1), sel: c.on ? 'var(--accent-soft)' : 'transparent', hasNew: !!c.unread, unread: c.unread || 0 })),
-      msgs: msgs.map((m) => ({ ...m, lora: !!m.lora, side: m.out ? 'out' : 'in', align: m.out ? 'flex-end' : 'flex-start' }))
-    };
+    return { theme: this.props.theme ?? 'kestrel' };
   }
 }
 </script>
