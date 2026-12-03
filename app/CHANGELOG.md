@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.1...app-v0.18.0) (2026-12-03)
+
+
+### Features
+
+* **app:** chats in the new style ([#94](https://github.com/ostapyrih/Kestrel/issues/94)) ([4cfee20](https://github.com/ostapyrih/Kestrel/commit/4cfee20a2d11574ab01a3e2b76cbba4cf62ae515))
+* **app:** redesign foundation: seven themes and the Appearance page ([#89](https://github.com/ostapyrih/Kestrel/issues/89)) ([d96392d](https://github.com/ostapyrih/Kestrel/commit/d96392dfba5bbf98fa6341f8fd9c3fbb26bb3004))
+* **app:** settings in the new style ([#92](https://github.com/ostapyrih/Kestrel/issues/92)) ([34ea0de](https://github.com/ostapyrih/Kestrel/commit/34ea0def1f9d0724b7db84e741cd54861ed5538f))
+
+
+### Bug Fixes
+
+* **core:** pull device history both ways ([#93](https://github.com/ostapyrih/Kestrel/issues/93)) ([3fcc711](https://github.com/ostapyrih/Kestrel/commit/3fcc7111c66c59e6bca379e2cf95a1de7ec24bb9))
+
 ## [0.17.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.0...app-v0.17.1) (2026-12-03)
 
 
