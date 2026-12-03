@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,12 +116,20 @@ class KestrelLook extends ThemeExtension<KestrelLook> {
 const kestrelFontFamily = 'Inter';
 
 /// The font for addresses, hashes and Micron pages (bundled).
-const kestrelMonoFamily = 'JetBrainsMono';
+/// `.mono` in the mockups (theme.css): the system monospace
+/// (`ui-monospace, Menlo, Consolas`). The bundled JetBrains Mono stays the
+/// fallback and the font of NomadNet pages (the Browser mockup uses it).
+String get kestrelMonoFamily => switch (defaultTargetPlatform) {
+  TargetPlatform.windows => 'Consolas',
+  TargetPlatform.macOS || TargetPlatform.iOS => 'Menlo',
+  _ => 'monospace',
+};
 
 /// Text style for addresses and hashes.
 TextStyle monoStyle(BuildContext context, {double? fontSize, Color? color}) =>
     TextStyle(
       fontFamily: kestrelMonoFamily,
+      fontFamilyFallback: const ['JetBrainsMono'],
       fontSize: fontSize,
       color: color ?? KestrelColors.of(context).muted,
     );

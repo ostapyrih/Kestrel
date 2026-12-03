@@ -869,7 +869,12 @@ Future<void> showMessageMenu(
       final c = KestrelColors.of(ctx);
       final size = MediaQuery.sizeOf(ctx);
       final left = at.dx.clamp(8.0, size.width - 260);
-      final top = at.dy.clamp(8.0, size.height - 330);
+      // the reactions row and the card are about 300 px tall: open
+      // upwards when the click is too low for them
+      const menuHeight = 300.0;
+      final top =
+          (at.dy + menuHeight > size.height - 8 ? at.dy - menuHeight : at.dy)
+              .clamp(8.0, size.height - menuHeight - 8);
       Widget row(
         String label, {
         String? value,
@@ -945,12 +950,9 @@ Future<void> showMessageMenu(
                               width: 38,
                               height: 38,
                               child: Center(
-                                child: Opacity(
-                                  opacity: 0.45,
-                                  child: Text(
-                                    e,
-                                    style: const TextStyle(fontSize: 20),
-                                  ),
+                                child: Text(
+                                  e,
+                                  style: const TextStyle(fontSize: 20),
                                 ),
                               ),
                             ),
@@ -970,8 +972,8 @@ Future<void> showMessageMenu(
                       boxShadow: [
                         BoxShadow(
                           color: c.shadow,
-                          blurRadius: 60,
-                          offset: const Offset(0, 20),
+                          blurRadius: 40,
+                          offset: const Offset(0, 14),
                         ),
                       ],
                     ),
