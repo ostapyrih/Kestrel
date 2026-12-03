@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.20.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.0...app-v0.20.1) (2026-12-03)
+
+
+Desktop menus open where you click: the message menu at the pointer on a right click (a
+left click now selects text), and the mute, device and mail interval choices next to their
+control. New chat and joining a device group open as dialogs over the window, and settings
+pages are centred on wide windows.
+
+### Compatibility
+
+No protocol changes: works with bridge 0.x as before (`protocol_version` unchanged).
+
+### Bug Fixes
+
+* **app:** anchored menus and dialogs on desktop ([e1a6468](https://github.com/ostapyrih/Kestrel/commit/e1a6468a51f40f3ca906111577a968e147ea9314))
+
 ## [0.20.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.19.0...app-v0.20.0) (2026-12-03)
 
 
