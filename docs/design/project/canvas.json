@@ -648,6 +648,15 @@
    "page": "bridge",
    "is_interactive": true,
    "radius": 44
+  },
+  "BrowserIdentify.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Браузер: представитись вузлу",
+   "page": "browse",
+   "radius": 44
   }
  },
  "order": [
@@ -675,6 +684,7 @@
   "UpdateDialog.dc.html",
   "BrowserNodes.dc.html",
   "Bookmarks.dc.html",
+  "BrowserIdentify.dc.html",
   "LoraDevice.dc.html",
   "LoraChannel.dc.html",
   "LoraRegs.dc.html",
@@ -757,7 +767,7 @@
    "y": -300,
    "text": "Браузер і LoRa",
    "kind": "title1",
-   "maxW": 2270,
+   "maxW": 2740,
    "page": "browse"
   },
   "bridgeT": {
