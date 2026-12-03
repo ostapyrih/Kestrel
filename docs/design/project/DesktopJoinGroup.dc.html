@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компʼютер, приєднатись до групи</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopSettingsNav" active="devices" theme="{{theme}}" hint-size="280px,900px"></dc-import></div>
+<main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
+<h2 class="h1" style="font-size: 24px">Мої пристрої</h2>
+<p class="hint">Усі пристрої з вашою адресою. Повідомлення синхронізуються між ними самі.</p>
+<div class="field" style="max-width: 420px"><label for="dv">Назва цього пристрою</label><input id="dv" class="input" value="Компʼютер"></div>
+<div class="card list">
+  <div class="row"><span style="width: 10px; height: 10px; border-radius: 5px; background: var(--accent)"></span><span class="row-main"><span class="row-title">Компʼютер (цей)</span><span class="row-sub">Windows · в мережі</span></span></div>
+  <div class="row"><span style="width: 10px; height: 10px; border-radius: 5px; background: var(--accent)"></span><span class="row-main"><span class="row-title">Телефон</span><span class="row-sub">Android · в мережі · синхр. 12 с тому</span></span><span class="chip chip-accent" style="font-size: 11px">голос групи</span></div>
+  <div class="row"><span style="width: 10px; height: 10px; border-radius: 5px; background: var(--muted)"></span><span class="row-main"><span class="row-title">iPhone</span><span class="row-sub">iOS · не в мережі 3 дні</span></span></div>
+</div>
+<div style="display: flex; gap: 8px"><button class="btn btn-primary">Синхронізувати зараз</button><button class="btn">Додати пристрій</button><button class="btn">Приєднатись до групи</button></div>
+</main>
+<a class="scrim" href="DesktopDevices.dc.html" aria-label="Закрити"></a>
+<section class="dialog" role="dialog" aria-labelledby="jg" style="left: 50%; right: auto; width: 520px; transform: translate(-50%, -50%)">
+  <h2 id="jg" class="h2">Приєднатись до групи</h2>
+  <p class="hint">Вставте текст коду з пристрою, до якого приєднуєтесь. Старі чати цього пристрою стануть історією лише для читання.</p>
+  <div class="field"><label for="code">Код запрошення</label><textarea id="code" class="input mono" rows="3" style="resize: none; font-size: 13px">kestrel-pair:v1:9f1c04ab…</textarea></div>
+  <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px; background: var(--surface-2)" aria-labelledby="jc">
+    <h3 id="jc" class="h2">Код: <span class="mono" style="letter-spacing: 4px">4821</span></h3>
+    <p class="hint">Збігається з кодом на першому пристрої?</p>
+    <div style="display: flex; gap: 8px"><a class="btn" href="DesktopDevices.dc.html" style="text-decoration: none">Ні</a><a class="btn btn-primary" href="DesktopDevices.dc.html" style="text-decoration: none">Збігається</a></div>
+  </section>
+  <div style="display: flex; gap: 8px; justify-content: flex-end"><a class="btn" href="DesktopDevices.dc.html" style="text-decoration: none">Скасувати</a><button class="btn btn-primary" disabled>Приєднатись</button></div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel', qr: '111101111100100001101101101101001101110111101011000101100111100101010100110110111'.split('').map((b) => ({ on: b === '1', off: b !== '1' })) };
+  }
+}
+</script>
+</body>
+</html>

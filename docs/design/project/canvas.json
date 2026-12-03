@@ -733,6 +733,42 @@
    "h": 32,
    "page": "parts",
    "title": "StatusChips"
+  },
+  "DesktopMuteMenu.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: вимкнути сповіщення",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopJoinGroup.dc.html": {
+   "x": 6080,
+   "y": 4080,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: приєднатись до групи",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopDeviceMenu.dc.html": {
+   "x": 4560,
+   "y": 5100,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: дії з пристроєм",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopIntervalMenu.dc.html": {
+   "x": 6080,
+   "y": 5100,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: інтервал пошти",
+   "page": "desktop",
+   "is_interactive": true
   }
  },
  "order": [
@@ -792,6 +828,10 @@
   "DesktopSettings.dc.html",
   "DesktopBridge.dc.html",
   "DesktopAbout.dc.html",
+  "DesktopMuteMenu.dc.html",
+  "DesktopJoinGroup.dc.html",
+  "DesktopDeviceMenu.dc.html",
+  "DesktopIntervalMenu.dc.html",
   "DesktopAttach.dc.html",
   "DesktopVoice.dc.html",
   "DesktopJoinRoom.dc.html",

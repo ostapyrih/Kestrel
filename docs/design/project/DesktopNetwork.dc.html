@@ -28,7 +28,7 @@
 <div class="card list">
   <div class="row"><span class="row-main"><span class="row-title">Вибирати вузол автоматично</span><span class="row-sub">Найближчий, що відповідає</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Автоматичний вибір"><span></span></button></div>
   <sc-for list="{{nodes}}" as="n" hint-placeholder-count="4"><button class="row"><span class="check {{n.cls}}"></span><span class="row-main"><span class="row-title">{{n.name}}</span><span class="row-sub mono">{{n.hash}}</span></span><span class="muted" style="font-size: 12.5px">{{n.hops}}</span></button></sc-for>
-  <div class="row"><span class="row-main"><span class="row-title">Перевіряти пошту</span></span><span class="muted" style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px">кожні 15 хв<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span></div>
+  <div class="row"><span class="row-main"><span class="row-title">Перевіряти пошту</span></span><a class="muted" href="DesktopIntervalMenu.dc.html" style="font-size: 14px; display: inline-flex; align-items: center; gap: 4px; text-decoration: none">кожні 15 хв<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></a></div>
 </div>
 <div style="display: flex; gap: 8px; align-items: center"><button class="btn">Перевірити пошту</button><span class="muted" style="font-size: 13px">3 хв тому · нових 2</span></div>
 </main>
