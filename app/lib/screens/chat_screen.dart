@@ -716,7 +716,7 @@ Future<void> showContactSheet(
                 SelectableText(
                   address,
                   key: const ValueKey('contact-address'),
-                  style: const TextStyle(fontFamily: 'monospace'),
+                  style: const TextStyle(fontFamily: 'JetBrainsMono'),
                 ),
                 const SizedBox(height: 8),
                 FilledButton.tonalIcon(

@@ -36,7 +36,8 @@ import 'nomadnet/nomad_service.dart';
 import 'nomadnet/nomad_store.dart';
 import 'platform.dart';
 import 'providers.dart';
-import 'screens/chats_screen.dart';
+import 'screens/home_shell.dart';
+import 'theme/kestrel_theme.dart';
 import 'storage/database.dart';
 import 'storage/repo.dart';
 import 'update/update_bootstrap.dart';
@@ -214,9 +215,11 @@ Future<void> main() async {
       }),
     );
   }
+  final appearance = await Appearance.load(repo);
   final container = ProviderContainer(
     overrides: [
       repoProvider.overrideWithValue(repo),
+      initialAppearanceProvider.overrideWithValue(appearance),
       nodeProvider.overrideWithValue(node),
       bridgeProvider.overrideWithValue(bridge),
       nomadServiceProvider.overrideWithValue(nomad),
@@ -230,6 +233,7 @@ Future<void> main() async {
   );
   openChat = (id) {
     if (isDesktop) unawaited(shell.showWindow());
+    container.read(homeSectionProvider.notifier).select(HomeSection.chats);
     container.read(selectedChatProvider.notifier).select(id);
     final nav = appNavigatorKey.currentState;
     final ctx = appNavigatorKey.currentContext;
@@ -251,14 +255,15 @@ Future<void> main() async {
 /// The root navigator (notification taps navigate through it).
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
-class KestrelApp extends StatelessWidget {
+class KestrelApp extends ConsumerWidget {
   const KestrelApp({super.key, this.home});
 
   /// Overridable for tests and screenshots.
   final Widget? home;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themes = themesFor(ref.watch(appearanceProvider));
     return MaterialApp(
       title: 'Kestrel',
       debugShowCheckedModeBanner: false,
@@ -270,18 +275,10 @@ class KestrelApp extends StatelessWidget {
       localizationsDelegates: Strings.delegates,
       supportedLocales: Strings.supportedLocales,
       localeResolutionCallback: Strings.resolve,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-        useMaterial3: true,
-      ),
-      darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.teal,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
-      home: home ?? const ChatsScreen(),
+      theme: themes.light,
+      darkTheme: themes.dark,
+      themeMode: themes.mode,
+      home: home ?? const HomeShell(),
     );
   }
 }

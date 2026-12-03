@@ -741,7 +741,7 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
               key: const ValueKey('nn-address'),
               controller: _address,
               focusNode: _focus,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+              style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 13),
               decoration: InputDecoration(
                 isDense: true,
                 border: const OutlineInputBorder(),

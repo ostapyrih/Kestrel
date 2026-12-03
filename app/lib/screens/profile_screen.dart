@@ -273,7 +273,7 @@ class _ValueRow extends StatelessWidget {
               child: SelectableText(
                 value,
                 key: valueKey,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 12),
               ),
             ),
             IconButton(

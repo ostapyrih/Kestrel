@@ -434,6 +434,19 @@ abstract final class SettingKeys {
   static const browserBackfilled = 'browser_sync_backfilled';
   static const browserSent = 'browser_sync_sent';
   static const browserReceived = 'browser_sync_received';
+
+  // Appearance, per device (not synced): theme id, follow the system
+  // light/dark mode (default on), solid panels, dense lists.
+  static const appearanceTheme = 'appearance_theme';
+  static const appearanceFollowSystem = 'appearance_follow_system';
+  static const appearanceLessGlass = 'appearance_less_glass';
+  static const appearanceCompact = 'appearance_compact';
+  static const appearance = [
+    appearanceTheme,
+    appearanceFollowSystem,
+    appearanceLessGlass,
+    appearanceCompact,
+  ];
 }
 
 const defaultServerHost = 'rns.ostapyrih.com';

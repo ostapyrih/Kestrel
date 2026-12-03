@@ -407,7 +407,7 @@ class _AddGroupState extends ConsumerState<AddGroupDeviceScreen> {
             SelectableText(
               text,
               key: const ValueKey('group-invite-text'),
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 11),
+              style: const TextStyle(fontFamily: 'JetBrainsMono', fontSize: 11),
             ),
           if (text != null && !_done)
             TextButton(
