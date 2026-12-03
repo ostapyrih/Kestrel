@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.18.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.1...app-v0.18.0) (2026-12-03)
+
+
+The first big step of the redesign: seven colour themes, a new navigation, and settings
+and chats rebuilt to match the design mockups. Sync between your devices now pulls
+history in both directions.
+
+### Features
+
+* **app:** seven themes (Kestrel, light, dusk, moss, graphite, ocean, paper) with an Appearance page: follow the system, less glass, compact rows ([#89](https://github.com/ostapyrih/Kestrel/issues/89))
+* **app:** new navigation: bottom tabs on phones (Chats, Nodes, Browser, LoRa, Settings) and a section rail on desktop with Ctrl+1…5 ([#89](https://github.com/ostapyrih/Kestrel/issues/89))
+* **app:** settings and all inner settings pages in the new style: cards, rows, switches and labelled fields ([#92](https://github.com/ostapyrih/Kestrel/issues/92))
+* **app:** chats in the new style ([#94](https://github.com/ostapyrih/Kestrel/issues/94)):
+  * chat list with search, Усі / Люди / Кімнати filter and server / LoRa / devices chips; desktop list pane with Ctrl+N and Ctrl+K
+  * messages show the time and delivery state as text, and the route only when it is LoRa, a propagation node or the bridge
+  * message sheet with copy text / hash, delivery facts and the delivery log; right-click menu on desktop
+  * contact sheet (phone) and contact pane (desktop): address, copy, QR, rename, mute, delete. Mute and delete moved here from the old chat menu
+  * new chat screen with paste, QR scan and peers heard nearby
+  * planned features are shown as "Скоро" stubs: calls, voice, photos, files, location, paper messages, reactions, reply, forward
+
+
+### Bug Fixes
+
+* **sync:** history is pulled from every sibling device, not only from the one that pushed first, so chats started on a phone also appear on the desktop ([#93](https://github.com/ostapyrih/Kestrel/issues/93))
+
+
+### Compatibility
+
+* Bridge: unchanged; `protocol_version` unchanged. Works with the current bridge release.
+
 ## [0.17.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.17.0...app-v0.17.1) (2026-12-03)
 
 
