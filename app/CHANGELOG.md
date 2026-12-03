@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.17.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.6...app-v0.17.0) (2026-12-03)
+
+
+Sync between your devices is now live and needs no manual pulls, settings are regrouped
+into clear sections, message text and contact addresses can be copied, and the NomadNet
+browser no longer freezes Android. Under the hood the Dart Reticulum core is now the
+`reticulum` package on pub.dev and speaks RNS 1.6.2 / LXMF 1.3.2.
+
+### Features
+
+* **app:** settings split into Profile, Devices, Network, Notifications, App and Bridge pages; your address, public key, QR and key export/import live under Profile
+* **app:** message text is selectable and copyable (long press, or select on desktop); the chat title opens the contact's address with a copy button
+* **app:** "Sync now" catches up with every device and the propagation node at once (replaces "Sync history"); the app also catches up when it comes back to the foreground ([#78](https://github.com/ostapyrih/Kestrel/issues/78))
+* **rns:** Dart core published as the [`reticulum`](https://pub.dev/packages/reticulum) package, versioned with the RNS release it implements; compatible with RNS 1.6.2 / LXMF 1.3.2 (stamped link and path requests, non-expanded LXMF stamps, new propagation costs) ([#78](https://github.com/ostapyrih/Kestrel/issues/78))
+* **rns:** link-request and announce stamps are generated about 10x faster ([#78](https://github.com/ostapyrih/Kestrel/issues/78))
+
+
+### Bug Fixes
+
+* **app:** the browser's top back button leaves the browser; page history stays on the arrows and the system back gesture
+* **app:** large NomadNet pages and files are decrypted, unpacked and parsed off the UI thread, so Android no longer reports the app as not responding
+* **app:** a chat deleted while another device was closed no longer comes back
+* **sync:** messages reach your other devices within seconds instead of up to ~30 minutes after a lost record ([#79](https://github.com/ostapyrih/Kestrel/issues/79))
+* **lora:** RNode over Bluetooth works with firmwares that only allow writes with response (Android/iOS `WRITE_NO_RESPONSE` error) ([#78](https://github.com/ostapyrih/Kestrel/issues/78))
+* **perf:** database watchers re-run only for the tables they show; dependencies updated ([#78](https://github.com/ostapyrih/Kestrel/issues/78))
+
+
+### Documentation
+
+* edge cases E38-E41, PLAN rows P (published), S2, R2. ([4a73c38](https://github.com/ostapyrih/Kestrel/commit/4a73c38600349ac5ec663e0d45508d530153238c))
+
+### Compatibility
+
+* Bridge: no change, `protocol_version` unchanged; works with bridge 0.7.x.
+* Network: interoperates with RNS 1.6.1 and 1.6.2 / LXMF 1.3.1 and 1.3.2 nodes.
+
 ## [0.16.6](https://github.com/ostapyrih/Kestrel/compare/app-v0.16.5...app-v0.16.6) (2026-12-02)
 
 
