@@ -24,7 +24,7 @@
       </sc-for>
     </div>
     <a class="btn btn-primary btn-block" href="RoomJoin.dc.html" style="text-decoration: none">Приєднатись до кімнати</a>
-    <p class="hint">RRC (Reticulum Relay Chat): кімнати живуть на хабі. Зараз Kestrel ходить у них через міст MeshChatX; кімнати також видно в списку чатів.</p>
+    <p class="hint">RRC (Reticulum Relay Chat): групові кімнати на хабах. Kestrel заходить у них напряму вашою адресою; якщо підключено міст, кімнати з MeshChatX теж тут. Усі кімнати видно і в списку чатів.</p>
   </div>
   <header class="glass topbar topbar-nav">
     <a class="icon-btn" href="Main.dc.html" aria-label="Назад"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
@@ -38,7 +38,7 @@ class Component extends DCLogic {
     const rooms = [
       { name: 'загальна', sub: '12 учасників · 2 хв тому', unread: 3 },
       { name: 'антени', sub: '5 учасників · 1 год тому', unread: 1 },
-      { name: 'погода', sub: '8 учасників · вчора' },
+      { name: 'погода', sub: '8 учасників · через міст · вчора' },
       { name: 'обмін', sub: '4 учасники · тиждень тому' }
     ];
     return { theme: this.props.theme ?? 'kestrel', rooms: rooms.map((r) => ({ ...r, hasNew: !!r.unread })) };

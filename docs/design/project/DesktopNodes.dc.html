@@ -29,8 +29,8 @@
   <section aria-label="Вузли" style="flex: 0 0 360px; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--surface)">
     <div style="padding: 18px 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; align-items: center; gap: 8px"><h1 class="h2" style="font-size: 22px; flex: 1">Вузли</h1><span class="muted" style="font-size: 13px">42 чути</span></div>
-      <div class="seg" style="grid-template-columns: repeat(4, minmax(0, 1fr))" role="tablist" aria-label="Тип вузлів">
-        <button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Сторінки</button><button role="tab" aria-selected="false">Пошта</button>
+      <div class="seg" style="grid-template-columns: repeat(5, minmax(0, 1fr))" role="tablist" aria-label="Тип вузлів">
+        <button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Сторінки</button><button role="tab" aria-selected="false">Кімнати</button><button role="tab" aria-selected="false">Пошта</button>
       </div>
       <input class="input" placeholder="Пошук за назвою або адресою" aria-label="Пошук вузлів" style="font-size: 14px; padding: 8px 12px">
     </div>
@@ -95,6 +95,7 @@ class Component extends DCLogic {
       { name: 'Оксана', kind: 'людина', sub: '2 стрибки · 1 хв', type: 'person', lora: true, on: true },
       { name: 'Міська дошка', kind: 'сторінка', sub: '3 стрибки · 4 хв', type: 'page' },
       { name: 'Київ-пошта', kind: 'вузол пошти', sub: '2 стрибки · 6 хв', type: 'prop' },
+      { name: 'Київ RRC', kind: 'хаб кімнат', sub: '2 стрибки · 4 кімнати', type: 'hub' },
       { name: 'Андрій', kind: 'людина', sub: '1 стрибок · 9 хв', type: 'person', lora: true },
       { name: 'Погода на горі', kind: 'сторінка', sub: '4 стрибки · 1 год', type: 'page', lora: true },
       { name: 'Марта', kind: 'людина', sub: '5 стрибків · 2 год', type: 'person' },
@@ -104,7 +105,8 @@ class Component extends DCLogic {
     const look = {
       person: { radius: '18px', bg: 'var(--surface-2)', fg: 'var(--text)' },
       page: { radius: '10px', bg: 'var(--accent-soft)', fg: 'var(--accent-text)' },
-      prop: { radius: '10px', bg: 'var(--lora-soft)', fg: 'var(--lora)' }
+      prop: { radius: '10px', bg: 'var(--lora-soft)', fg: 'var(--lora)' },
+      hub: { radius: '10px', bg: 'var(--surface-2)', fg: 'var(--accent-text)' }
     };
     const pins = [
       { name: 'Оксана', x: 56, y: 40, c: 'person' },

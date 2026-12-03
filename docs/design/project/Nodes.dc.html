@@ -33,8 +33,8 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>
       </a>
     </div>
-    <div class="seg" style="grid-template-columns: repeat(4, minmax(0, 1fr))" role="tablist" aria-label="Тип вузлів">
-      <button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Сторінки</button><button role="tab" aria-selected="false">Пошта</button>
+    <div class="seg" style="grid-template-columns: repeat(5, minmax(0, 1fr))" role="tablist" aria-label="Тип вузлів">
+      <button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Сторінки</button><button role="tab" aria-selected="false">Кімнати</button><button role="tab" aria-selected="false">Пошта</button>
     </div>
     <span class="muted" style="font-size: 12.5px">42 вузли чути · оновлено щойно</span>
   </header>
@@ -51,6 +51,7 @@ class Component extends DCLogic {
       { name: 'Оксана', kind: 'людина', sub: '2 стрибки · 1 хв тому', type: 'person', lora: true },
       { name: 'Міська дошка', kind: 'сторінка', sub: '3 стрибки · 4 хв тому', type: 'page' },
       { name: 'Київ-пошта', kind: 'вузол пошти', sub: '2 стрибки · 6 хв тому', type: 'prop' },
+      { name: 'Київ RRC', kind: 'хаб кімнат', sub: '2 стрибки · 4 кімнати', type: 'hub' },
       { name: 'Андрій', kind: 'людина', sub: '1 стрибок · 9 хв тому', type: 'person', lora: true },
       { name: 'Погода на горі', kind: 'сторінка', sub: '4 стрибки · 1 год тому', type: 'page', lora: true },
       { name: 'Марта', kind: 'людина', sub: '5 стрибків · 2 год тому', type: 'person' },
@@ -60,7 +61,8 @@ class Component extends DCLogic {
     const look = {
       person: { radius: '19px', bg: 'var(--surface-2)', fg: 'var(--text)', href: 'Chat.dc.html' },
       page: { radius: '10px', bg: 'var(--accent-soft)', fg: 'var(--accent-text)', href: 'Browser.dc.html' },
-      prop: { radius: '10px', bg: 'var(--lora-soft)', fg: 'var(--lora)', href: 'PropNodes.dc.html' }
+      prop: { radius: '10px', bg: 'var(--lora-soft)', fg: 'var(--lora)', href: 'PropNodes.dc.html' },
+      hub: { radius: '10px', bg: 'var(--surface-2)', fg: 'var(--accent-text)', href: 'RoomJoin.dc.html' }
     };
     return {
       theme: this.props.theme ?? 'kestrel',

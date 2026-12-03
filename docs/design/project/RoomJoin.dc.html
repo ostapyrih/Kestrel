@@ -14,7 +14,7 @@
 </helmet>
 <div class="screen t-{{theme}}" style="width: 390px; height: 844px">
   <div class="body body-sub" style="gap: 12px">
-    <p class="hint">RRC — групові кімнати в Reticulum, як IRC. Кімната живе на хабі; хаб можна знайти у Вузлах або за посиланням на сторінці NomadNet.</p>
+    <p class="hint">RRC (Reticulum Relay Chat) — групові кімнати в Reticulum, як IRC. Кімната живе на хабі; хаб можна знайти у Вузлах або за посиланням на сторінці NomadNet.</p>
     <h2 class="section-title">Хаб</h2>
     <div class="card list">
       <sc-for list="{{hubs}}" as="h" hint-placeholder-count="3">
@@ -30,12 +30,11 @@
     <div style="display: flex; gap: 8px; flex-wrap: wrap">
       <span class="chip">#загальна · 12</span><span class="chip chip-accent">#антени · 5</span><span class="chip">#погода · 8</span><span class="chip">#обмін · 4</span>
     </div>
-    <div class="card list">
-      <div class="row">
-        <span class="row-main"><span class="row-title">Напряму, без мосту</span><span class="row-sub">Зараз кімнати працюють лише через міст MeshChatX</span></span>
-        <span class="chip chip-soon">Скоро</span>
-      </div>
+    <h2 class="section-title">Як заходити</h2>
+    <div class="seg" style="grid-template-columns: repeat(2, minmax(0, 1fr))" role="group" aria-label="Як заходити">
+      <button aria-pressed="true">Напряму</button><button aria-pressed="false">Через міст</button>
     </div>
+    <p class="hint" style="font-size: 12px">Напряму: Kestrel сам говорить з хабом від вашої адреси. Через міст: від імені облікового запису MeshChatX, лише коли міст підключено.</p>
     <a class="btn btn-primary btn-block" href="Room.dc.html" style="text-decoration: none">Приєднатись</a>
   </div>
   <header class="glass topbar topbar-nav">

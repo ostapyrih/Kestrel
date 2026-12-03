@@ -13,7 +13,7 @@ one `project/*.dc.html` file.
 | Chats | `NewChat`, `ChatSelect` (multi-select), `DeleteChat` (dialog), `ContactSheet`, `MessageSheet` |
 | Settings | `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `About`, `UpdateDialog` |
 | Browser and LoRa | `BrowserNodes`, `Bookmarks`, `LoraDevice` (BLE/USB scan), `LoraChannel` (presets, parameters, legal max), `LoraRegs` (dialog) |
-| RRC rooms and bridge | `Rooms`, `Room`, `RoomJoin`, `BridgeSettings`, `BridgeSetup`. Rooms also show in the chat list (Усі / Люди / Кімнати filter); today they work through the MeshChatX bridge, direct RRC is a stub |
+| RRC rooms and bridge | `Rooms`, `Room`, `RoomJoin`, `BridgeSettings`, `BridgeSetup`. Rooms are first-class chats (Усі / Люди / Кімнати filter) and are joined directly from your address; bridge rooms from MeshChatX are a second source in the same list (plan: phase RRC) |
 | Desktop | Chats: `Desktop`, `DesktopNewChat`, `DesktopContact`, `DesktopMessageMenu`, `DesktopLocation`, `DesktopAttach` (the + menu), `DesktopVoice` (stub), `DesktopCall`. Rooms: `DesktopRoom`, `DesktopJoinRoom`. Sections: `DesktopNodes`, `DesktopBrowser`, `DesktopBrowserHistory`, `DesktopLora`, `DesktopLoraConnect`. Settings: `DesktopProfile`, `DesktopDevices`, `DesktopNetwork`, `DesktopNotifications`, `DesktopSettings` (appearance), `DesktopBridge`, `DesktopAbout` |
 | Desktop parts | `DesktopRail`, `DesktopChatList`, `DesktopChatPane`, `DesktopSettingsNav`: imported by the desktop screens, edit once |
 | Palette | `ThemeCompare` (all themes side by side), `Palette` (tune colours live) |
