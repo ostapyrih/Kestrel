@@ -95,10 +95,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           .push(MaterialPageRoute<void>(builder: (_) => const NewChatScreen()));
       return;
     }
-    final target = await Navigator.of(context).push<ChatTarget>(
-      MaterialPageRoute<ChatTarget>(
-        builder: (_) => const NewChatScreen(returnTarget: true),
-      ),
+    // desktop: a dialog over the chat list (DesktopNewChat.dc.html)
+    final target = await showKDialog<ChatTarget>(
+      context,
+      (_) => const NewChatScreen(returnTarget: true, dialog: true),
     );
     if (!mounted || target == null) return;
     if (target.chatId != null) {

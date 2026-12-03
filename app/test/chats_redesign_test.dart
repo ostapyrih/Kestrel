@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/l10n/strings.dart';
@@ -203,5 +204,38 @@ void main() {
     );
     expect(field.controller!.text, 'aa' * 16);
     expect(find.byKey(const ValueKey('open-chat')), findsOneWidget);
+  });
+
+  testWidgets('desktop: a left click selects, the right click opens the menu', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      const ChatScreen(chatId: 1),
+      size: const Size(1400, 900),
+    );
+    await tester.tap(find.text('Вітаю, як справи?'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('message-menu')), findsNothing);
+    await tester.tap(
+      find.text('Вітаю, як справи?'),
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
+  });
+
+  testWidgets('desktop: new chat opens as a dialog over the list', (
+    tester,
+  ) async {
+    await show(tester, const HomeShell(), size: const Size(1400, 900));
+    await tester.tap(find.byKey(const ValueKey('new-chat')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('new-chat-dialog')), findsOneWidget);
+    expect(find.text('Нещодавно чути'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('new-chat-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('new-chat-dialog')), findsNothing);
   });
 }

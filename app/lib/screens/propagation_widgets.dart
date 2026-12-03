@@ -247,26 +247,48 @@ class PropagationSettingsSection extends ConsumerWidget {
             : pt(context, desktop ? 'mail_check_now' : 'mail_check'),
       ),
     );
-    final interval = DropdownButton<int>(
-      key: const ValueKey('mail-interval'),
-      underline: const SizedBox.shrink(),
-      value: _intervals.contains(v.intervalMinutes)
-          ? v.intervalMinutes
-          : defaultPropagationIntervalMinutes,
-      items: [
-        for (final m in _intervals)
-          DropdownMenuItem(
-            value: m,
-            child: Text(switch (m) {
-              0 => pt(context, 'mail_interval_off'),
-              60 => pt(context, 'mail_interval_hour'),
-              _ => pt(context, 'mail_interval_min', {'n': '$m'}),
-            }),
+    String intervalLabel(int m) => switch (m) {
+      0 => pt(context, 'mail_interval_off'),
+      60 => pt(context, 'mail_interval_hour'),
+      _ => pt(context, 'mail_interval_min', {'n': '$m'}),
+    };
+    final current = _intervals.contains(v.intervalMinutes)
+        ? v.intervalMinutes
+        : defaultPropagationIntervalMinutes;
+    // the value with a chevron; a tap opens the choices in a MenuCard
+    final interval = Builder(
+      builder: (anchor) => InkWell(
+        key: const ValueKey('mail-interval'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => showMenuCard(
+          anchor,
+          key: const ValueKey('mail-interval-menu'),
+          width: 200,
+          items: [
+            for (final m in _intervals)
+              MenuCardItem(
+                intervalLabel(m),
+                key: ValueKey('mail-interval-$m'),
+                selected: m == current,
+                onTap: () => node.setPropagationInterval(m),
+              ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                intervalLabel(current),
+                style: TextStyle(color: c.muted, fontSize: 14),
+              ),
+              const SizedBox(width: 4),
+              Icon(Icons.expand_more, size: 18, color: c.muted),
+            ],
           ),
-      ],
-      onChanged: (m) {
-        if (m != null) node.setPropagationInterval(m);
-      },
+        ),
+      ),
     );
     final nodes = [...v.nodes]..sort((a, b) => a.hops.compareTo(b.hops));
     final active = v.active == null ? null : toHex(v.active!);

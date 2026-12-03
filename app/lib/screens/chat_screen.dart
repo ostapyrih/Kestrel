@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -623,20 +624,27 @@ class MessageBubble extends StatelessWidget {
               constraints: BoxConstraints(
                 maxWidth: box.maxWidth * (desktop ? 0.62 : 0.78),
               ),
-              child: GestureDetector(
-                onTapUp: (d) => showMessageMenu(
-                  context,
-                  m,
-                  desktop ? d.globalPosition : null,
-                ),
-                onLongPress: () => copyWithSnack(context, m.text),
-                onSecondaryTapUp: (d) => showMessageMenu(
-                  context,
-                  m,
-                  desktop ? d.globalPosition : null,
-                ),
-                child: bubble,
-              ),
+              child: desktop
+                  // desktop: a left click selects text, the right click opens
+                  // the menu at the pointer (a raw pointer event, so the
+                  // selection gestures do not compete with it)
+                  ? Listener(
+                      onPointerDown: (e) {
+                        if (e.kind == PointerDeviceKind.mouse &&
+                            e.buttons & kSecondaryMouseButton != 0) {
+                          showMessageMenu(context, m, e.position);
+                        }
+                      },
+                      child: SelectionArea(
+                        contextMenuBuilder: (_, _) => const SizedBox.shrink(),
+                        child: bubble,
+                      ),
+                    )
+                  : GestureDetector(
+                      onTapUp: (_) => showMessageMenu(context, m, null),
+                      onLongPress: () => copyWithSnack(context, m.text),
+                      child: bubble,
+                    ),
             ),
             const SizedBox(height: 3),
             Padding(
@@ -731,28 +739,18 @@ Future<void> showMessageMenu(
       );
       const bar = ReactionBar();
       if (desktop) {
-        final left = at.dx.clamp(8.0, size.width - 360);
-        // the bar and the card are about 300 px tall: open upwards when
-        // the click is too low for them
-        const menuHeight = 300.0;
-        final top =
-            (at.dy + menuHeight > size.height - 8 ? at.dy - menuHeight : at.dy)
-                .clamp(8.0, size.height - menuHeight - 8);
-        return Stack(
-          children: [
-            Positioned(
-              left: left,
-              top: top,
-              child: Material(
-                type: MaterialType.transparency,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [bar, card],
-                ),
-              ),
+        // at the pointer, measured: opens up or left when there is no room
+        return CustomSingleChildLayout(
+          delegate: _AtPointer(at),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [bar, card],
             ),
-          ],
+          ),
         );
       }
       final out = m.outgoing;
@@ -1103,24 +1101,27 @@ mixin _ContactActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             .value
             ?.isMuted(chat.accountIdentity, address) ??
         false;
-    return Switch(
-      key: const ValueKey('contact-mute'),
-      value: muted,
-      onChanged: (v) async {
-        final store = ref.read(notificationPrefsStoreProvider);
-        if (!v) {
-          await store.setMuted(chat.accountIdentity, address, false);
-          return;
-        }
-        final choice = await pickMuteDuration(context);
-        if (choice == null) return;
-        await store.setMuted(
-          chat.accountIdentity,
-          address,
-          true,
-          until: choice.until,
-        );
-      },
+    return Builder(
+      // the duration menu opens next to the switch
+      builder: (anchor) => Switch(
+        key: const ValueKey('contact-mute'),
+        value: muted,
+        onChanged: (v) async {
+          final store = ref.read(notificationPrefsStoreProvider);
+          if (!v) {
+            await store.setMuted(chat.accountIdentity, address, false);
+            return;
+          }
+          final choice = await pickMuteDuration(anchor);
+          if (choice == null) return;
+          await store.setMuted(
+            chat.accountIdentity,
+            address,
+            true,
+            until: choice.until,
+          );
+        },
+      ),
     );
   }
 }
@@ -1431,4 +1432,30 @@ class _ContactPaneState extends ConsumerState<ContactPane>
       ),
     );
   }
+}
+
+/// Places a popup with its corner at the pointer, flipped up / left when it
+/// does not fit, and kept inside the window.
+class _AtPointer extends SingleChildLayoutDelegate {
+  _AtPointer(this.at);
+  final Offset at;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints c) => c.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    const m = 8.0;
+    var x = at.dx;
+    if (x + child.width > size.width - m) x = at.dx - child.width;
+    var y = at.dy;
+    if (y + child.height > size.height - m) y = at.dy - child.height;
+    return Offset(
+      x.clamp(m, size.width - child.width - m),
+      y.clamp(m, size.height - child.height - m),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_AtPointer old) => old.at != at;
 }

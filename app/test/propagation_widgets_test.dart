@@ -318,9 +318,11 @@ void main() {
       await reveal(tester, 'mail-interval');
       await tester.tap(find.byKey(const ValueKey('mail-interval')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('кожні 30 хв').last);
+      expect(find.byKey(const ValueKey('mail-interval-menu')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('mail-interval-30')));
       await tester.pumpAndSettle();
       expect(node.intervalCalls, [30]);
+      expect(find.byKey(const ValueKey('mail-interval-menu')), findsNothing);
     });
 
     testWidgets('Check mail now syncs; disabled and shows progress meanwhile', (
