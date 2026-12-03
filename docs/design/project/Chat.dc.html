@@ -12,25 +12,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#5EEAD4}a:hover{color:#99F6E4}
-.glass{background:rgba(20,33,36,0.58);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 10px 30px rgba(0,0,0,0.35)}
+a{color:#E58A5E}a:hover{color:#F0A985}
+.glass{background:rgba(33,29,26,0.6);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 10px 30px rgba(0,0,0,0.35)}
 button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: radial-gradient(120% 55% at 10% 100%, #10302F 0%, #0A1214 60%); color: #E8F1F0; font-family: Inter, system-ui, sans-serif">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #151311; color: #EDE6DC; font-family: Inter, system-ui, sans-serif">
 
   <div style="position: absolute; inset: 0; padding: 120px 14px 104px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px">
-    <div style="align-self: center; font-size: 12px; color: #9DB2B0; background: rgba(255,255,255,0.06); border-radius: 999px; padding: 3px 10px; margin-bottom: 4px">Сьогодні</div>
+    <div style="align-self: center; font-size: 12px; color: #A39A8F; background: rgba(255,255,255,0.06); border-radius: 999px; padding: 3px 10px; margin-bottom: 4px">Сьогодні</div>
     <sc-for list="{{msgs}}" as="m" hint-placeholder-count="6">
       <div style="display: flex; flex-direction: column; align-items: {{m.align}}; gap: 3px">
         <div style="max-width: 78%; padding: 9px 13px; border-radius: 18px; font-size: 15px; line-height: 1.38; background: {{m.bg}}; color: {{m.fg}}; border-bottom-right-radius: {{m.rr}}; border-bottom-left-radius: {{m.rl}}">{{m.text}}</div>
-        <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9DB2B0; padding: 0 6px">
+        <div style="display: flex; align-items: center; gap: 6px; font-size: 11px; color: #A39A8F; padding: 0 6px">
           <sc-if value="{{m.hasRoute}}" hint-placeholder-val="{{ false }}">
             <span style="color: {{m.routeColor}}; font-weight: 600">{{m.route}}</span>
           </sc-if>
           <span>{{m.time}}</span>
           <sc-if value="{{m.out}}" hint-placeholder-val="{{ false }}">
-            <span style="color: #5EEAD4">{{m.state}}</span>
+            <span style="color: #E58A5E">{{m.state}}</span>
           </sc-if>
         </div>
       </div>
@@ -38,27 +38,27 @@ button{font:inherit;cursor:pointer}
   </div>
 
   <div class="glass" style="position: absolute; left: 0; right: 0; top: 0; padding: 52px 12px 10px 8px; border-width: 0 0 1px 0; display: flex; align-items: center; gap: 8px">
-    <a href="Main.dc.html" aria-label="Назад до повідомлень" style="width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #E8F1F0">
+    <a href="Main.dc.html" aria-label="Назад до повідомлень" style="width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; color: #EDE6DC">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
     </a>
-    <div style="width: 38px; height: 38px; border-radius: 19px; background: #5EEAD4; color: #04201C; display: flex; align-items: center; justify-content: center; font-weight: 600">О</div>
+    <div style="width: 38px; height: 38px; border-radius: 19px; background: #E58A5E; color: #1A0E08; display: flex; align-items: center; justify-content: center; font-weight: 600">О</div>
     <button style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; background: none; border: 0; padding: 0; color: inherit; text-align: left">
       <span style="font-weight: 600; font-size: 16px">Оксана</span>
-      <span style="font-size: 12px; color: #9DB2B0; font-family: ui-monospace, Menlo, monospace">a3f2…9c1e · в мережі</span>
+      <span style="font-size: 12px; color: #A39A8F; font-family: ui-monospace, Menlo, monospace">a3f2…9c1e · в мережі</span>
     </button>
-    <button class="glass" aria-label="Копіювати адресу" style="width: 38px; height: 38px; border-radius: 19px; color: #E8F1F0; display: flex; align-items: center; justify-content: center; padding: 0">
+    <button class="glass" aria-label="Копіювати адресу" style="width: 38px; height: 38px; border-radius: 19px; color: #EDE6DC; display: flex; align-items: center; justify-content: center; padding: 0">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V5a1 1 0 0 1 1-1h10"></path></svg>
     </button>
   </div>
 
   <div style="position: absolute; left: 10px; right: 10px; bottom: 28px; display: flex; align-items: flex-end; gap: 8px">
-    <button class="glass" aria-label="Додати" style="width: 46px; height: 46px; border-radius: 23px; color: #E8F1F0; display: flex; align-items: center; justify-content: center; padding: 0; flex: none">
+    <button class="glass" aria-label="Додати" style="width: 46px; height: 46px; border-radius: 23px; color: #EDE6DC; display: flex; align-items: center; justify-content: center; padding: 0; flex: none">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
     </button>
     <div class="glass" style="flex: 1; min-height: 46px; border-radius: 23px; display: flex; align-items: center; padding: 0 6px 0 16px; box-sizing: border-box">
       <label for="composer" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Повідомлення</label>
-      <input id="composer" placeholder="Повідомлення" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8F1F0; font: inherit; font-size: 15px">
-      <button aria-label="Надіслати" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: #2DD4BF; color: #04201C; display: flex; align-items: center; justify-content: center; padding: 0">
+      <input id="composer" placeholder="Повідомлення" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #EDE6DC; font: inherit; font-size: 15px">
+      <button aria-label="Надіслати" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: #D0643A; color: #1A0E08; display: flex; align-items: center; justify-content: center; padding: 0">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg>
       </button>
     </div>
@@ -79,13 +79,13 @@ class Component extends DCLogic {
       msgs: msgs.map((m) => ({
         ...m,
         align: m.out ? 'flex-end' : 'flex-start',
-        bg: m.out ? '#14B8A6' : 'rgba(255,255,255,0.08)',
-        fg: m.out ? '#04201C' : '#E8F1F0',
+        bg: m.out ? '#3B2419' : 'rgba(255,255,255,0.08)',
+        fg: m.out ? '#F3E9DD' : '#EDE6DC',
         rr: m.out ? '6px' : '18px',
         rl: m.out ? '18px' : '6px',
         hasRoute: !!m.route,
         route: m.route || '',
-        routeColor: '#F5B84B',
+        routeColor: '#8FA7B8',
         state: m.state || ''
       }))
     };

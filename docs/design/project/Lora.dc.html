@@ -12,32 +12,32 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#5EEAD4}a:hover{color:#99F6E4}
-.glass{background:rgba(20,33,36,0.58);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 10px 30px rgba(0,0,0,0.35)}
+a{color:#E58A5E}a:hover{color:#F0A985}
+.glass{background:rgba(33,29,26,0.6);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 10px 30px rgba(0,0,0,0.35)}
 button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: radial-gradient(110% 50% at 90% 10%, #3A2A10 0%, #0A1214 55%); color: #E8F1F0; font-family: Inter, system-ui, sans-serif">
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #151311; color: #EDE6DC; font-family: Inter, system-ui, sans-serif">
 
   <div style="position: absolute; inset: 0; padding: 112px 16px 124px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
 
     <section style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; align-items: center; gap: 10px">
-        <span style="width: 10px; height: 10px; border-radius: 5px; background: #F5B84B; box-shadow: 0 0 0 4px rgba(245,184,75,0.18)"></span>
+        <span style="width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1; box-shadow: 0 0 0 4px rgba(143,179,209,0.18)"></span>
         <div style="flex: 1; display: flex; flex-direction: column; gap: 1px">
           <span style="font-weight: 600; font-size: 16px">RNode підключено</span>
-          <span style="font-size: 13px; color: #9DB2B0">Bluetooth · прошивка 1.82</span>
+          <span style="font-size: 13px; color: #A39A8F">Bluetooth · прошивка 1.82</span>
         </div>
-        <button role="switch" aria-checked="true" aria-label="LoRa увімкнено" style="width: 52px; height: 32px; border-radius: 16px; border: 0; background: #F5B84B; padding: 3px; display: flex; justify-content: flex-end">
-          <span style="width: 26px; height: 26px; border-radius: 13px; background: #1A1205"></span>
+        <button role="switch" aria-checked="true" aria-label="LoRa увімкнено" style="width: 52px; height: 32px; border-radius: 16px; border: 0; background: #8FB3D1; padding: 3px; display: flex; justify-content: flex-end">
+          <span style="width: 26px; height: 26px; border-radius: 13px; background: #0F1A22"></span>
         </button>
       </div>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
         <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
           <div style="background: rgba(0,0,0,0.22); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
-            <span style="font-size: 12px; color: #9DB2B0">{{s.label}}</span>
+            <span style="font-size: 12px; color: #A39A8F">{{s.label}}</span>
             <span style="font-size: 18px; font-weight: 600">{{s.value}}</span>
-            <span style="font-size: 11px; color: #9DB2B0">{{s.hint}}</span>
+            <span style="font-size: 11px; color: #A39A8F">{{s.hint}}</span>
           </div>
         </sc-for>
       </div>
@@ -45,18 +45,18 @@ button{font:inherit;cursor:pointer}
 
     <section style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
       <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
-        <span style="font-size: 12px; color: #9DB2B0">Канал</span>
+        <span style="font-size: 12px; color: #A39A8F">Канал</span>
         <span style="font-weight: 600; font-size: 15px">ЄС 869,525 МГц</span>
-        <span style="font-size: 13px; color: #9DB2B0">125 кГц · SF8 · CR 4/5 · ефір 10 %</span>
+        <span style="font-size: 13px; color: #A39A8F">125 кГц · SF8 · CR 4/5 · ефір 10 %</span>
       </div>
-      <button style="border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #E8F1F0; border-radius: 12px; padding: 9px 14px; font-weight: 600; font-size: 14px">Змінити</button>
+      <button style="border: 1px solid rgba(255,255,255,0.18); background: rgba(255,255,255,0.06); color: #EDE6DC; border-radius: 12px; padding: 9px 14px; font-weight: 600; font-size: 14px">Змінити</button>
     </section>
 
-    <section aria-label="Карта вузлів поруч" style="position: relative; height: 168px; border-radius: 20px; overflow: hidden; background-color: #0D1B1D; background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 28px 28px; border: 1px solid rgba(255,255,255,0.08)">
-      <span style="position: absolute; left: 176px; top: 74px; width: 14px; height: 14px; border-radius: 7px; background: #2DD4BF; box-shadow: 0 0 0 6px rgba(45,212,191,0.18)"></span>
-      <span style="position: absolute; left: 92px; top: 40px; width: 10px; height: 10px; border-radius: 5px; background: #F5B84B"></span>
-      <span style="position: absolute; left: 262px; top: 112px; width: 10px; height: 10px; border-radius: 5px; background: #F5B84B"></span>
-      <span style="position: absolute; left: 300px; top: 34px; width: 10px; height: 10px; border-radius: 5px; background: #F5B84B; opacity: 0.55"></span>
+    <section aria-label="Карта вузлів поруч" style="position: relative; height: 168px; border-radius: 20px; overflow: hidden; background-color: #1B1815; background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 28px 28px; border: 1px solid rgba(255,255,255,0.08)">
+      <span style="position: absolute; left: 176px; top: 74px; width: 14px; height: 14px; border-radius: 7px; background: #D0643A; box-shadow: 0 0 0 6px rgba(208,100,58,0.18)"></span>
+      <span style="position: absolute; left: 92px; top: 40px; width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1"></span>
+      <span style="position: absolute; left: 262px; top: 112px; width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1"></span>
+      <span style="position: absolute; left: 300px; top: 34px; width: 10px; height: 10px; border-radius: 5px; background: #8FB3D1; opacity: 0.55"></span>
       <span class="glass" style="position: absolute; left: 10px; bottom: 10px; font-size: 12px; padding: 5px 10px; border-radius: 999px">3 вузли на цьому каналі</span>
     </section>
 
@@ -64,8 +64,8 @@ button{font:inherit;cursor:pointer}
       <sc-for list="{{nodes}}" as="n" hint-placeholder-count="3">
         <div style="display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.06)">
           <span style="font-weight: 500; flex: 1">{{n.name}}</span>
-          <span style="font-size: 13px; color: #9DB2B0">{{n.signal}}</span>
-          <span style="font-size: 13px; color: #F5B84B; width: 54px; text-align: right">{{n.ago}}</span>
+          <span style="font-size: 13px; color: #A39A8F">{{n.signal}}</span>
+          <span style="font-size: 13px; color: #8FB3D1; width: 54px; text-align: right">{{n.ago}}</span>
         </div>
       </sc-for>
     </section>

@@ -12,49 +12,49 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#5EEAD4}a:hover{color:#99F6E4}
-.glass{background:rgba(20,33,36,0.58);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16)}
+a{color:#E58A5E}a:hover{color:#F0A985}
+.glass{background:rgba(33,29,26,0.6);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);border:1px solid rgba(255,255,255,0.12);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16)}
 .row:hover{background:rgba(255,255,255,0.04)}
 button{font:inherit;cursor:pointer}
 </style>
 </helmet>
-<div style="width: 100%; min-height: 900px; height: 900px; box-sizing: border-box; display: flex; flex-wrap: wrap; background: radial-gradient(90% 70% at 0% 0%, #12343A 0%, #0A1214 50%); color: #E8F1F0; font-family: Inter, system-ui, sans-serif">
+<div style="width: 100%; min-height: 900px; height: 900px; box-sizing: border-box; display: flex; flex-wrap: wrap; background: #151311; color: #EDE6DC; font-family: Inter, system-ui, sans-serif">
 
   <nav class="glass" aria-label="Розділи" style="flex: 0 0 84px; border-width: 0 1px 0 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0">
-    <div style="width: 40px; height: 40px; border-radius: 12px; background: #2DD4BF; color: #04201C; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">K</div>
+    <div style="width: 40px; height: 40px; border-radius: 12px; background: #D0643A; color: #1A0E08; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">K</div>
     <sc-for list="{{rail}}" as="r" hint-placeholder-count="4">
       <a href="#" title="{{r.hint}}" style="position: relative; width: 68px; padding: 8px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: {{r.bg}}; color: {{r.fg}}">
         <span style="width: 22px; height: 22px; border-radius: 7px; border: 2px solid currentColor; box-sizing: border-box"></span>
         <span style="font-size: 11px; font-weight: 600">{{r.label}}</span>
         <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}">
-          <span style="position: absolute; top: 4px; right: 10px; min-width: 18px; height: 18px; border-radius: 9px; background: #2DD4BF; color: #04201C; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box">{{r.badge}}</span>
+          <span style="position: absolute; top: 4px; right: 10px; min-width: 18px; height: 18px; border-radius: 9px; background: #D0643A; color: #1A0E08; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 5px; box-sizing: border-box">{{r.badge}}</span>
         </sc-if>
       </a>
     </sc-for>
     <div style="flex: 1"></div>
-    <span style="font-size: 11px; color: #9DB2B0">Ctrl+1…4</span>
+    <span style="font-size: 11px; color: #A39A8F">Ctrl+1…4</span>
   </nav>
 
   <section aria-label="Чати" style="flex: 0 1 340px; min-width: 260px; border-right: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column">
     <div style="padding: 18px 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
       <div style="display: flex; align-items: center; gap: 8px">
         <h1 style="margin: 0; font-size: 22px; font-weight: 700; flex: 1">Повідомлення</h1>
-        <button aria-label="Новий чат" style="width: 34px; height: 34px; border-radius: 17px; border: 0; background: #2DD4BF; color: #04201C; display: flex; align-items: center; justify-content: center; padding: 0">
+        <button aria-label="Новий чат" style="width: 34px; height: 34px; border-radius: 17px; border: 0; background: #D0643A; color: #1A0E08; display: flex; align-items: center; justify-content: center; padding: 0">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
         </button>
       </div>
-      <label for="search" style="display: flex; align-items: center; gap: 8px; height: 36px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); padding: 0 10px; color: #9DB2B0">
+      <label for="search" style="display: flex; align-items: center; gap: 8px; height: 36px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.1); padding: 0 10px; color: #A39A8F">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-        <input id="search" placeholder="Пошук (Ctrl+K)" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8F1F0; font: inherit; font-size: 14px">
+        <input id="search" placeholder="Пошук (Ctrl+K)" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #EDE6DC; font: inherit; font-size: 14px">
       </label>
     </div>
     <div style="flex: 1; overflow: auto; display: flex; flex-direction: column">
       <sc-for list="{{chats}}" as="c" hint-placeholder-count="7">
         <a class="row" href="#" style="display: flex; align-items: center; gap: 10px; padding: 9px 16px; text-decoration: none; color: inherit; background: {{c.sel}}">
-          <span style="width: 40px; height: 40px; border-radius: 20px; background: {{c.bg}}; color: #04201C; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none">{{c.initial}}</span>
+          <span style="width: 40px; height: 40px; border-radius: 20px; background: {{c.bg}}; color: #1A0E08; font-weight: 600; display: flex; align-items: center; justify-content: center; flex: none">{{c.initial}}</span>
           <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-            <span style="display: flex; gap: 6px"><b style="font-weight: 600; font-size: 14px; flex: 1">{{c.name}}</b><span style="font-size: 12px; color: #9DB2B0">{{c.time}}</span></span>
-            <span style="font-size: 13px; color: #9DB2B0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.last}}</span>
+            <span style="display: flex; gap: 6px"><b style="font-weight: 600; font-size: 14px; flex: 1">{{c.name}}</b><span style="font-size: 12px; color: #A39A8F">{{c.time}}</span></span>
+            <span style="font-size: 13px; color: #A39A8F; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.last}}</span>
           </span>
         </a>
       </sc-for>
@@ -63,26 +63,26 @@ button{font:inherit;cursor:pointer}
 
   <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; position: relative">
     <header class="glass" style="border-width: 0 0 1px 0; padding: 14px 20px; display: flex; align-items: center; gap: 12px">
-      <span style="width: 38px; height: 38px; border-radius: 19px; background: #5EEAD4; color: #04201C; font-weight: 600; display: flex; align-items: center; justify-content: center">О</span>
+      <span style="width: 38px; height: 38px; border-radius: 19px; background: #E58A5E; color: #1A0E08; font-weight: 600; display: flex; align-items: center; justify-content: center">О</span>
       <span style="flex: 1; display: flex; flex-direction: column; gap: 1px">
         <b style="font-weight: 600">Оксана</b>
-        <span style="font-size: 12px; color: #9DB2B0; font-family: ui-monospace, Menlo, monospace">a3f2…9c1e · в мережі · сервер + LoRa</span>
+        <span style="font-size: 12px; color: #A39A8F; font-family: ui-monospace, Menlo, monospace">a3f2…9c1e · в мережі · сервер + LoRa</span>
       </span>
-      <button style="border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #E8F1F0; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 600">Копіювати адресу</button>
+      <button style="border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #EDE6DC; border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 600">Копіювати адресу</button>
     </header>
     <div style="flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px">
       <sc-for list="{{msgs}}" as="m" hint-placeholder-count="5">
         <div style="display: flex; flex-direction: column; align-items: {{m.align}}; gap: 3px">
           <div style="max-width: 62%; padding: 9px 14px; border-radius: 16px; font-size: 14.5px; line-height: 1.4; background: {{m.bg}}; color: {{m.fg}}; user-select: text">{{m.text}}</div>
-          <span style="font-size: 11px; color: #9DB2B0; padding: 0 6px">{{m.meta}}</span>
+          <span style="font-size: 11px; color: #A39A8F; padding: 0 6px">{{m.meta}}</span>
         </div>
       </sc-for>
     </div>
     <div style="padding: 0 20px 18px 20px">
       <div class="glass" style="display: flex; align-items: center; gap: 8px; border-radius: 16px; padding: 6px 6px 6px 16px">
         <label for="msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Повідомлення</label>
-        <input id="msg" placeholder="Повідомлення · Enter надіслати, Shift+Enter новий рядок" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #E8F1F0; font: inherit; font-size: 14.5px">
-        <button style="border: 0; background: #2DD4BF; color: #04201C; border-radius: 12px; padding: 9px 16px; font-weight: 600">Надіслати</button>
+        <input id="msg" placeholder="Повідомлення · Enter надіслати, Shift+Enter новий рядок" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #EDE6DC; font: inherit; font-size: 14.5px">
+        <button style="border: 0; background: #D0643A; color: #1A0E08; border-radius: 12px; padding: 9px 16px; font-weight: 600">Надіслати</button>
       </div>
     </div>
   </main>
@@ -98,13 +98,13 @@ class Component extends DCLogic {
       { label: 'Налашт.', hint: 'Налаштування (Ctrl+4)' }
     ];
     const chats = [
-      { name: 'Оксана', last: 'Добре, до зустрічі біля мосту', time: '14:32', bg: '#5EEAD4', on: true },
-      { name: 'Андрій', last: 'Сигнал є, два стрибки', time: '13:05', bg: '#F5B84B' },
-      { name: 'Тарас', last: 'Надіслав через вузол', time: '11:40', bg: '#93C5FD' },
-      { name: 'Нотатки', last: 'Антена, павербанк, кабель', time: '10:12', bg: '#C4B5FD' },
-      { name: 'Марта', last: 'Фото завтра скину', time: 'Вчора', bg: '#FCA5A5' },
-      { name: 'Ярослав', last: 'Дякую, все дійшло', time: 'Пн', bg: '#86EFAC' },
-      { name: 'Ірина', last: 'Ти бачив нову сторінку?', time: 'Нд', bg: '#FDE68A' }
+      { name: 'Оксана', last: 'Добре, до зустрічі біля мосту', time: '14:32', bg: '#C9A27E', on: true },
+      { name: 'Андрій', last: 'Сигнал є, два стрибки', time: '13:05', bg: '#8FA7B8' },
+      { name: 'Тарас', last: 'Надіслав через вузол', time: '11:40', bg: '#B9A48C' },
+      { name: 'Нотатки', last: 'Антена, павербанк, кабель', time: '10:12', bg: '#A78B7A' },
+      { name: 'Марта', last: 'Фото завтра скину', time: 'Вчора', bg: '#B58E7C' },
+      { name: 'Ярослав', last: 'Дякую, все дійшло', time: 'Пн', bg: '#9DAF9A' },
+      { name: 'Ірина', last: 'Ти бачив нову сторінку?', time: 'Нд', bg: '#C3B39A' }
     ];
     const msgs = [
       { out: false, text: 'Привіт! Ти вже на місці?', meta: '14:20' },
@@ -116,17 +116,17 @@ class Component extends DCLogic {
     return {
       rail: rail.map((r) => ({
         ...r,
-        bg: r.on ? 'rgba(45,212,191,0.16)' : 'transparent',
-        fg: r.on ? '#5EEAD4' : '#B4C7C5',
+        bg: r.on ? 'rgba(208,100,58,0.16)' : 'transparent',
+        fg: r.on ? '#C9A27E' : '#B3AA9E',
         hasBadge: !!r.badge,
         badge: r.badge || 0
       })),
-      chats: chats.map((c) => ({ ...c, initial: c.name.slice(0, 1), sel: c.on ? 'rgba(45,212,191,0.10)' : 'transparent' })),
+      chats: chats.map((c) => ({ ...c, initial: c.name.slice(0, 1), sel: c.on ? 'rgba(208,100,58,0.10)' : 'transparent' })),
       msgs: msgs.map((m) => ({
         ...m,
         align: m.out ? 'flex-end' : 'flex-start',
-        bg: m.out ? '#14B8A6' : 'rgba(255,255,255,0.08)',
-        fg: m.out ? '#04201C' : '#E8F1F0'
+        bg: m.out ? '#3B2419' : 'rgba(255,255,255,0.08)',
+        fg: m.out ? '#F3E9DD' : '#EDE6DC'
       }))
     };
   }

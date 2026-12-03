@@ -22,6 +22,8 @@ of a file holds the sample data (chats, messages, settings rows). Keep the
 Design notes:
 
 - Glass only on floating chrome (tab bar, top bar, composer, sheets); content stays flat.
-- Palette: ground `#0A1214`, text `#E8F1F0` / `#9DB2B0`, accent teal `#2DD4BF`, LoRa amber
-  `#F5B84B`. Type: Inter (monospace for addresses and Micron pages).
+- Palette from the kestrel's plumage: warm graphite ground `#151311`, cream text `#EDE6DC` /
+  `#A39A8F`, rust accent `#D0643A` (light `#E58A5E`), slate blue for LoRa `#8FB3D1`, muted
+  earth tones for avatars. No glow gradients. Type: Inter (monospace for addresses and Micron
+  pages).
 - Sample names and addresses are made up.
