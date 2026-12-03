@@ -8,8 +8,11 @@ import '../node/node_service.dart';
 import '../providers.dart';
 import '../storage/database.dart';
 import '../storage/repo.dart';
+import '../theme/kestrel_theme.dart';
+import '../theme/kestrel_widgets.dart';
+import 'bridge_setup_screen.dart' show canScanQr, scanQr;
 import 'chat_screen.dart';
-import 'widgets.dart';
+import 'chats_screen.dart' show formatChatTime, shortAddress;
 
 /// Start a chat by pasting an LXMF address (or picking an announced peer).
 class NewChatScreen extends ConsumerStatefulWidget {
@@ -99,9 +102,21 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     );
   }
 
+  Future<void> _scan() async {
+    final v = await scanQr(context);
+    if (v == null || !mounted) return;
+    // lxmf://<hash>, a bare hash or any text that carries one
+    final m = RegExp(r'[0-9a-fA-F]{32}').firstMatch(v);
+    setState(() {
+      _address.text = (m?.group(0) ?? v.trim()).toLowerCase();
+      _error = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = Strings.of(context);
+    final c = KestrelColors.of(context);
     final peers = ref.watch(peersProvider).value ?? const <PeerRow>[];
     final bridgeMode = ref.watch(bridgeModeProvider);
     final identity = _identity ?? 'B';
@@ -112,111 +127,169 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                 BridgeState.connected ||
             ref.watch(bridgeStatusProvider).value?.detail ==
                 'upstream_unavailable');
-    return Scaffold(
-      appBar: AppBar(title: Text(s.t('new_chat'))),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+    String peerName(PeerRow p) => p.displayName?.isNotEmpty == true
+        ? p.displayName!
+        : shortAddress(p.hash);
+    final children = <Widget>[
+      KField(
+        label: s.t('address'),
+        child: TextField(
+          key: const ValueKey('address-field'),
+          controller: _address,
+          style: monoStyle(context).copyWith(fontSize: 15),
+          decoration: InputDecoration(
+            hintText: s.t('address_hint'),
+            errorText: _error,
+          ),
+          onChanged: (_) => setState(() => _error = null),
+        ),
+      ),
+      Row(
         children: [
-          TextField(
-            key: const ValueKey('address-field'),
-            controller: _address,
-            decoration: InputDecoration(
-              labelText: s.t('address'),
-              hintText: s.t('address_hint'),
-              errorText: _error,
-              suffixIcon: IconButton(
-                tooltip: 'Paste',
-                icon: const Icon(Icons.content_paste),
-                onPressed: _paste,
+          Expanded(
+            child: OutlinedButton(
+              key: const ValueKey('address-paste'),
+              onPressed: _paste,
+              child: Text(s.t('paste')),
+            ),
+          ),
+          if (canScanQr) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton(
+                key: const ValueKey('address-scan'),
+                onPressed: _scan,
+                child: Text(s.t('scan_qr')),
               ),
             ),
-            onChanged: (_) => setState(() => _error = null),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('name-field'),
-            controller: _name,
-            decoration: InputDecoration(
-              labelText: s.t('name_optional'),
-            ),
-          ),
-          if (bridgeMode) ...[
-            const SizedBox(height: 12),
-            Text(
-              s.t('new_chat_as'),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              key: const ValueKey('new-chat-identity'),
-              segments: [
-                ButtonSegment(
-                  value: 'A',
-                  label: Text(s.account('A')),
-                  icon: const Icon(Icons.hub_outlined),
-                ),
-                ButtonSegment(
-                  value: 'B',
-                  label: Text(
-                    s.account('B', device: ref.watch(ownDeviceNameProvider)),
+          ],
+        ],
+      ),
+      KField(
+        label: s.t('name_optional'),
+        child: TextField(
+          key: const ValueKey('name-field'),
+          controller: _name,
+          style: const TextStyle(fontSize: 15),
+          decoration: InputDecoration(hintText: s.t('name_hint')),
+        ),
+      ),
+      if (bridgeMode)
+        KField(
+          label: s.t('new_chat_as'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              KestrelSegmented<String>(
+                key: const ValueKey('new-chat-identity'),
+                keyPrefix: 'new-chat-identity',
+                values: const ['A', 'B'],
+                labels: [
+                  s.account('A'),
+                  s.account('B', device: ref.watch(ownDeviceNameProvider)),
+                ],
+                selected: identity,
+                onChanged: (v) => setState(() => _identity = v),
+              ),
+              if (upstreamDown)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    s.t('new_chat_a_queued'),
+                    key: const ValueKey('new-chat-a-queued'),
+                    style: TextStyle(color: c.muted, fontSize: 13),
                   ),
-                  icon: const Icon(Icons.phone_android),
                 ),
-              ],
-              selected: {identity},
-              onSelectionChanged: (v) => setState(() => _identity = v.first),
-            ),
-            if (upstreamDown)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  s.t('new_chat_a_queued'),
-                  key: const ValueKey('new-chat-a-queued'),
-                  style: Theme.of(context).textTheme.bodySmall,
+            ],
+          ),
+        ),
+      FilledButton(
+        key: const ValueKey('open-chat'),
+        onPressed: _open,
+        child: Text(s.t('open_chat')),
+      ),
+      SectionTitle(s.t('heard_nearby')),
+      if (peers.isEmpty)
+        Text(
+          s.t('known_peers_empty'),
+          style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
+        )
+      else
+        KCardList(
+          children: [
+            for (final p in peers)
+              InkWell(
+                key: ValueKey('peer-${p.hash}'),
+                onTap: () => setState(() {
+                  _address.text = p.hash;
+                  _name.text = p.displayName ?? '';
+                  _error = null;
+                }),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      KestrelAvatar(name: peerName(p), size: 38),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              peerName(p),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              shortAddress(p.hash),
+                              style: monoStyle(context)
+                                  .copyWith(fontSize: 12, color: c.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        p.hops == null
+                            ? formatChatTime(s, p.lastSeen)
+                            : s.t('hops_n', {'n': '${p.hops}'}),
+                        style: TextStyle(color: c.muted, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const ValueKey('open-chat'),
-            onPressed: _open,
-            child: Text(s.t('open_chat')),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            s.t('known_peers'),
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          if (peers.isEmpty)
-            Text(
-              s.t('known_peers_empty'),
-              style: Theme.of(context).textTheme.bodySmall,
+        ),
+    ];
+    return Scaffold(
+      body: Column(
+        children: [
+          KTopBar(title: s.t('new_chat')),
+          Expanded(
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  children: [
+                    for (final (i, w) in children.indexed) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      w,
+                    ],
+                  ],
+                ),
+              ),
             ),
-          for (final p in peers)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-              title: Text(
-                p.displayName?.isNotEmpty == true
-                    ? p.displayName!
-                    : shortHash(p.hash),
-              ),
-              subtitle: Text(
-                p.hash,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: Text(
-                formatTime(p.lastSeen),
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-              onTap: () => setState(() {
-                _address.text = p.hash;
-                _name.text = p.displayName ?? '';
-                _error = null;
-              }),
-            ),
+          ),
         ],
       ),
     );

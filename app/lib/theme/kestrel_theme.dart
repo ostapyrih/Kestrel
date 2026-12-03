@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -115,12 +116,20 @@ class KestrelLook extends ThemeExtension<KestrelLook> {
 const kestrelFontFamily = 'Inter';
 
 /// The font for addresses, hashes and Micron pages (bundled).
-const kestrelMonoFamily = 'JetBrainsMono';
+/// `.mono` in the mockups (theme.css): the system monospace
+/// (`ui-monospace, Menlo, Consolas`). The bundled JetBrains Mono stays the
+/// fallback and the font of NomadNet pages (the Browser mockup uses it).
+String get kestrelMonoFamily => switch (defaultTargetPlatform) {
+  TargetPlatform.windows => 'Consolas',
+  TargetPlatform.macOS || TargetPlatform.iOS => 'Menlo',
+  _ => 'monospace',
+};
 
 /// Text style for addresses and hashes.
 TextStyle monoStyle(BuildContext context, {double? fontSize, Color? color}) =>
     TextStyle(
       fontFamily: kestrelMonoFamily,
+      fontFamilyFallback: const ['JetBrainsMono'],
       fontSize: fontSize,
       color: color ?? KestrelColors.of(context).muted,
     );
@@ -214,6 +223,8 @@ ThemeData buildKestrelTheme(
       filled: true,
       fillColor: c.field,
       hintStyle: TextStyle(color: c.muted),
+      labelStyle: TextStyle(color: c.muted, fontSize: 13),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
         borderSide: BorderSide(color: c.line),
@@ -232,6 +243,12 @@ ThemeData buildKestrelTheme(
         backgroundColor: c.accent,
         foregroundColor: c.onAccent,
         shape: rounded12,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        textStyle: const TextStyle(
+          fontFamily: kestrelFontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
@@ -243,10 +260,18 @@ ThemeData buildKestrelTheme(
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
+      // `.btn` of the mockups: surface-2 with a hairline
       style: OutlinedButton.styleFrom(
         foregroundColor: c.text,
+        backgroundColor: c.surface2,
         side: BorderSide(color: c.line),
         shape: rounded12,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        textStyle: const TextStyle(
+          fontFamily: kestrelFontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -258,13 +283,13 @@ ThemeData buildKestrelTheme(
       elevation: 0,
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.onAccent : c.muted,
-      ),
+      // `.switch`: a white knob on surface-2 / accent, no outline
+      thumbColor: WidgetStateProperty.all(Colors.white),
       trackColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected) ? c.accent : c.surface2,
       ),
-      trackOutlineColor: WidgetStateProperty.all(c.line),
+      trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      thumbIcon: WidgetStateProperty.all(null),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: c.surface2,
@@ -282,8 +307,10 @@ ThemeData buildKestrelTheme(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
       modalBarrierColor: c.scrim,
+      dragHandleColor: c.muted.withValues(alpha: 0.5),
+      dragHandleSize: const Size(40, 5),
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
     ),
     snackBarTheme: SnackBarThemeData(

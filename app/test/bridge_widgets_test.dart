@@ -56,8 +56,7 @@ void main() {
     await tester.pump();
   }
 
-  Text meta(WidgetTester t, int id) =>
-      t.widget<Text>(find.byKey(ValueKey('meta-$id')));
+  String meta(WidgetTester t, int id) => metaText(t, id);
 
   setUp(() => bridge = FakeBridge());
 
@@ -69,13 +68,15 @@ void main() {
       expect(find.byKey(const ValueKey('badge-A')), findsOneWidget);
       expect(find.text('Від: MeshChatX (через міст)'), findsOneWidget);
       // from this account via a known device: "A · from iPhone · direct"
-      expect(meta(tester, 12).data, 'MeshChatX · від iPhone · direct · TCP');
+      expect(meta(tester, 12), startsWith('MeshChatX · від iPhone '));
+      expect(meta(tester, 12), isNot(contains('TCP')));
       // typed in the MeshChatX web UI (origin_device null)
-      expect(meta(tester, 13).data, 'MeshChatX · з MeshChatX · direct · TCP');
+      expect(meta(tester, 13), startsWith('MeshChatX · з MeshChatX '));
       // incoming messages carry no origin
-      expect(meta(tester, 11).data, 'MeshChatX · direct · TCP');
+      expect(meta(tester, 11), startsWith('MeshChatX '));
+      expect(meta(tester, 11), isNot(contains('від')));
       // not accepted by the bridge yet: via bridge
-      expect(meta(tester, 14).data, contains('через міст'));
+      expect(meta(tester, 14), contains('через міст'));
     });
 
     testWidgets('details show the sending device', (tester) async {
@@ -111,7 +112,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('From: MeshChatX (via bridge)'), findsOneWidget);
-      expect(meta(tester, 12).data, 'MeshChatX · from iPhone · direct · TCP');
+      expect(meta(tester, 12), startsWith('MeshChatX · from iPhone '));
     });
 
     testWidgets(
@@ -148,7 +149,7 @@ void main() {
 
     testWidgets('B chats show no origin label', (tester) async {
       await show(tester, const ChatScreen(chatId: 1));
-      expect(meta(tester, 2).data, 'direct · TCP');
+      expect(meta(tester, 2), isNot(contains('MeshChatX')));
     });
   });
 
@@ -281,12 +282,13 @@ void main() {
       await show(tester, const ChatScreen(chatId: 1), enabled: false);
       expect(find.byKey(const ValueKey('badge-B')), findsNothing);
       expect(find.byKey(const ValueKey('composer-from')), findsNothing);
-      expect(meta(tester, 1).data, 'opportunistic · TCP');
-      expect(meta(tester, 2).data, 'direct · TCP');
+      // plain internet delivery: just the time (and the state)
+      expect(meta(tester, 1), matches(RegExp(r'^\d\d:\d\d$')));
+      expect(meta(tester, 2), matches(RegExp(r'^\d\d:\d\d доставлено$')));
       // the details sheet has no sender-account row either
       await tester.tap(find.text('Вітаю, як справи?'));
       await tester.pumpAndSettle();
-      expect(find.text('Деталі повідомлення'), findsOneWidget);
+      expect(find.byKey(const ValueKey('msg-sheet')), findsOneWidget);
       expect(find.text('Відправник'), findsNothing);
     });
 
@@ -333,7 +335,7 @@ void main() {
     testWidgets('bridge on keeps the labels', (tester) async {
       await show(tester, const ChatScreen(chatId: 1), enabled: true);
       expect(find.byKey(const ValueKey('composer-from')), findsOneWidget);
-      expect(meta(tester, 1).data, 'opportunistic · TCP');
+      expect(meta(tester, 1), matches(RegExp(r'^\d\d:\d\d$')));
     });
   });
 

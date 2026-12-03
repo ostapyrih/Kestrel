@@ -142,7 +142,8 @@ void main() {
       await show(tester, const ChatsScreen(), bridgeEnabled: true);
       expect(find.text('Alice'), findsOneWidget);
       expect(find.text('Marichka'), findsOneWidget);
-      expect(find.text('TCP Online'), findsOneWidget);
+      expect(find.byKey(const ValueKey('chip-server')), findsOneWidget);
+      expect(find.text('Сервер'), findsOneWidget);
       // own chats carry no badge; MeshChatX chats do
       expect(find.byKey(const ValueKey('badge-B')), findsNothing);
       expect(find.byKey(const ValueKey('badge-A')), findsOneWidget);
@@ -151,8 +152,8 @@ void main() {
 
     testWidgets('offline indicator', (tester) async {
       await show(tester, const ChatsScreen(), conn: NodeConnection.offline);
-      expect(find.text('Offline'), findsOneWidget);
-      expect(find.text('TCP Online'), findsNothing);
+      expect(find.text('Немає мережі'), findsOneWidget);
+      expect(find.text('Сервер'), findsNothing);
     });
 
     testWidgets('account switcher: B, A (disabled, hint) and All', (
@@ -161,7 +162,8 @@ void main() {
       await show(tester, const ChatsScreen(), bridgeEnabled: true);
       expect(find.text('Моя адреса'), findsOneWidget);
       expect(find.text('MeshChatX'), findsWidgets);
-      expect(find.text('Усі'), findsOneWidget);
+      // the account chip and the Усі / Люди / Кімнати filter
+      expect(find.text('Усі'), findsNWidgets(2));
       final a = tester.widget<ChoiceChip>(find.byKey(const ValueKey('chip-A')));
       expect(a.onSelected, isNull); // disabled until the bridge exists
       expect(find.byTooltip('увімкніть міст'), findsOneWidget);
@@ -185,10 +187,10 @@ void main() {
         locale: const Locale('en'),
         bridgeEnabled: true,
       );
-      expect(find.text('New chat'), findsOneWidget);
+      expect(find.byTooltip('New chat'), findsOneWidget);
       expect(find.text('My address'), findsOneWidget);
       await show(tester, const ChatsScreen(), locale: const Locale('de'));
-      expect(find.text('Новий чат'), findsOneWidget); // Ukrainian default
+      expect(find.byTooltip('Новий чат'), findsOneWidget); // Ukrainian default
     });
   });
 
@@ -201,18 +203,18 @@ void main() {
       expect(find.text('Вітаю, як справи?'), findsOneWidget);
       expect(find.text('Невдала спроба'), findsOneWidget);
 
-      Text meta(int id) =>
-          tester.widget<Text>(find.byKey(ValueKey('meta-$id')));
-      expect(meta(1).data, 'opportunistic · TCP');
-      expect(meta(2).data, 'direct · TCP');
-      expect(meta(3).data, 'opportunistic · в черзі (офлайн)');
-
-      Icon icon(int id) =>
-          tester.widget<Icon>(find.byKey(ValueKey('status-$id')));
-      expect(icon(1).icon, Icons.south_west); // received
-      expect(icon(2).icon, Icons.done_all); // delivered
-      expect(icon(3).icon, Icons.error_outline); // failed
-      expect(icon(4).icon, Icons.schedule); // queued
+      // the mockup's meta line: time, and the state of outgoing messages;
+      // no route or transport for plain internet delivery
+      for (final id in [1, 2, 3, 4]) {
+        expect(metaText(tester, id), isNot(contains('TCP')));
+        expect(metaText(tester, id), isNot(contains('opportunistic')));
+      }
+      String state(int id) =>
+          tester.widget<Text>(find.byKey(ValueKey('status-$id'))).data!;
+      expect(find.byKey(const ValueKey('status-1')), findsNothing); // in
+      expect(state(2), 'доставлено');
+      expect(state(3), 'помилка');
+      expect(state(4), 'в черзі');
       expect(find.byKey(const ValueKey('badge-B')), findsNothing);
     });
 
@@ -244,11 +246,14 @@ void main() {
       await show(tester, const ChatScreen(chatId: 1));
       await tester.tap(find.text('Вітаю, як справи?'));
       await tester.pumpAndSettle();
-      expect(find.text('Деталі повідомлення'), findsOneWidget);
-      expect(find.text('ab12cd34' * 8), findsOneWidget);
-      expect(find.textContaining('поставлено в чергу'), findsOneWidget);
-      expect(find.text('відправлено'), findsWidgets);
-      expect(find.text('доставлено'), findsWidgets);
+      expect(find.byKey(const ValueKey('msg-sheet')), findsOneWidget);
+      // the short hash, as in the mockup; the full one is copied
+      expect(find.text('ab12…cd34'), findsOneWidget);
+      expect(find.byKey(const ValueKey('detail-copy-hash')), findsOneWidget);
+      expect(find.text('Журнал доставки'), findsOneWidget);
+      expect(find.textContaining('оставлено в чергу'), findsOneWidget);
+      expect(find.text('Відправлено'), findsWidgets);
+      expect(find.text('Доставлено'), findsWidgets);
     });
   });
 
