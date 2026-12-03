@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -562,8 +564,13 @@ class _DeviceNameState extends ConsumerState<DeviceNameField> {
     super.dispose();
   }
 
+  /// The value last loaded or saved (focus loss after Enter saves once).
+  String? _saved;
+
   Future<void> _save() async {
     final v = _c.text.trim();
+    if (v == _saved) return;
+    _saved = v;
     await ref.read(bridgeProvider).setDeviceName(v);
     if (v.isEmpty) return;
     try {
@@ -581,28 +588,23 @@ class _DeviceNameState extends ConsumerState<DeviceNameField> {
     if (!_loaded && !d.isLoading) {
       _loaded = true;
       _c.text = d.value ?? defaultDeviceName();
+      _saved = _c.text.trim();
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
+    return KField(
+      label: s.t('this_device_name'),
+      child: Focus(
+        // saved when the field loses focus or on Enter (no save button)
+        onFocusChange: (has) {
+          if (!has) unawaited(_save());
+        },
+        child: TextField(
           key: const ValueKey('device-name'),
           controller: _c,
-          decoration: InputDecoration(
-            labelText: s.t('device_name'),
-            helperText: s.t('device_name_hint'),
-          ),
+          style: const TextStyle(fontSize: 15),
+          textInputAction: TextInputAction.done,
           onSubmitted: (_) => _save(),
         ),
-        Align(
-          alignment: Alignment.centerRight,
-          child: TextButton(
-            key: const ValueKey('save-device'),
-            onPressed: _save,
-            child: Text(s.t('save')),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }

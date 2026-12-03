@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../platform.dart' show wideLayoutBreakpoint;
 import 'kestrel_icons.dart';
 import 'kestrel_theme.dart';
 
@@ -370,8 +371,10 @@ class SettingsCard extends StatelessWidget {
   );
 }
 
-/// A settings page: app bar and a list of cards, at most 760 px wide so it
-/// reads well in the desktop content pane.
+/// A settings page. Phone, or a page pushed on desktop: the top bar and a
+/// list of cards. The settings pane on desktop (`DesktopProfile.dc.html`
+/// and the like): a 24 px heading, no bar, the [actions] at the end.
+/// At most 760 px wide.
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
     super.key,
@@ -384,25 +387,51 @@ class SettingsPage extends StatelessWidget {
   final List<Widget> children;
   final List<Widget>? actions;
 
+  /// The page fills the desktop settings pane (wide window, first route).
+  static bool isDesktopPane(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint &&
+      (ModalRoute.of(context)?.isFirst ?? true);
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: TopBarNav(title: title, actions: actions ?? const []),
-    body: Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-          children: [
-            for (final (i, c) in children.indexed) ...[
-              if (i > 0) const SizedBox(height: 12),
-              c,
+  Widget build(BuildContext context) {
+    final desktop = isDesktopPane(context);
+    final items = [
+      if (desktop)
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+          ),
+        ),
+      ...children,
+      if (desktop && (actions?.isNotEmpty ?? false))
+        Wrap(spacing: 8, runSpacing: 8, children: actions!),
+    ];
+    return Scaffold(
+      appBar: desktop
+          ? null
+          : TopBarNav(title: title, actions: actions ?? const []),
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: ListView(
+            padding: desktop
+                ? const EdgeInsets.fromLTRB(40, 28, 40, 28)
+                : const EdgeInsets.fromLTRB(16, 14, 16, 24),
+            children: [
+              for (final (i, c) in items.indexed) ...[
+                if (i > 0) SizedBox(height: desktop ? 14 : 12),
+                c,
+              ],
             ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// Rounded square with an icon (settings hub rows).
@@ -511,10 +540,14 @@ class StatusChip extends StatelessWidget {
     this.tone = ChipTone.plain,
     this.dot = false,
     this.onTap,
+    this.fontSize = 13,
   });
 
   final String label;
   final ChipTone tone;
+
+  /// 11 for the small chips inside rows (`голос групи`).
+  final double fontSize;
   final bool dot;
   final VoidCallback? onTap;
 
@@ -549,7 +582,10 @@ class StatusChip extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          Text(label, style: TextStyle(color: fg, fontSize: 13)),
+          Text(
+            label,
+            style: TextStyle(color: fg, fontSize: fontSize),
+          ),
         ],
       ),
     );
@@ -789,9 +825,8 @@ class TopBarNav extends StatelessWidget implements PreferredSizeWidget {
                     kicon: KIcons.back,
                     iconSize: 22,
                     outlined: false,
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 8),
@@ -865,9 +900,8 @@ class ChatTopBar extends StatelessWidget {
                     kicon: KIcons.back,
                     iconSize: 22,
                     outlined: false,
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
+                    tooltip: MaterialLocalizations.of(context)
+                        .backButtonTooltip,
                     onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 8),
@@ -908,9 +942,8 @@ class ChatTopBar extends StatelessWidget {
                             Text(
                               subtitle!,
                               maxLines: 1,
-                              style: monoStyle(
-                                context,
-                              ).copyWith(fontSize: 12, color: c.muted),
+                              style: monoStyle(context)
+                                  .copyWith(fontSize: 12, color: c.muted),
                             ),
                         ],
                       ),
@@ -1191,7 +1224,8 @@ class MenuCard extends StatelessWidget {
             else if (i.keys != null)
               Text(
                 i.keys!,
-                style: monoStyle(context).copyWith(fontSize: 11, color: c.muted),
+                style: monoStyle(context)
+                    .copyWith(fontSize: 11, color: c.muted),
               ),
           ],
         ),
@@ -1297,7 +1331,10 @@ class AttachTile extends StatelessWidget {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               if (soon) ...[const SizedBox(height: 6), const SoonChip()],
             ],
@@ -1336,9 +1373,8 @@ class AddressField extends StatelessWidget {
     final text = SelectableText(
       address,
       key: const ValueKey('contact-address'),
-      style: monoStyle(
-        context,
-      ).copyWith(fontSize: desktop ? 12.5 : 13, color: c.text),
+      style: monoStyle(context)
+          .copyWith(fontSize: desktop ? 12.5 : 13, color: c.text),
     );
     final Widget body;
     if (desktop) {
