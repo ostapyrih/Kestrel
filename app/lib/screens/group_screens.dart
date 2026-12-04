@@ -568,7 +568,9 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
           : () => Clipboard.setData(ClipboardData(text: text)),
       child: Text(s.t('pair_copy_code')),
     );
-    final scanNew = canScanQr && !_done
+    // a desktop shows codes and phones scan them; a Mac's camera is no
+    // way to aim at a phone screen, so the desktop card has no scan button
+    final scanNew = canScanQr && !widget.wide && !_done
         ? OutlinedButton(
             key: const ValueKey('pair-scan-new'),
             onPressed: _inviting ? null : _scanNew,
@@ -732,14 +734,15 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
   bool _done = false;
   Completer<bool>? _answer;
 
-  /// Reverse pairing on a device without a camera: the join request QR a
-  /// phone of the group scans.
+  /// Reverse pairing on a desktop (or any device without a camera): the
+  /// join request QR a phone of the group scans. A Mac has a camera, but a
+  /// phone scanning the screen is the easy way there too.
   JoinRequestHost? _request;
 
   @override
   void initState() {
     super.initState();
-    if (!canScanQr) unawaited(_openRequest());
+    if (widget.dialog || !canScanQr) unawaited(_openRequest());
   }
 
   @override
@@ -867,7 +870,9 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
     final c = KestrelColors.of(context);
     final hint = TextStyle(color: c.muted, fontSize: 13, height: 1.45);
     final field = KField(
-      label: s.t(canScanQr ? 'join_paste_label' : 'join_code_label'),
+      label: s.t(
+        canScanQr && !widget.dialog ? 'join_paste_label' : 'join_code_label',
+      ),
       child: TextField(
         key: const ValueKey('join-text'),
         controller: _text,

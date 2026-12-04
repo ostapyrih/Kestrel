@@ -219,4 +219,56 @@ void main() {
       expect(body['iv'], 3);
     });
   });
+
+  test('a sibling without a path does not keep the radio busy', () async {
+    // internet up and an RNode attached; the sibling is off (no path)
+    final (net, _) = MemoryInterface.pair();
+    final radio = _Radio();
+    final rns = await Reticulum.start(
+        ReticulumConfig(interfaces: [net, radio], transport: _fast));
+    addTearDown(rns.stop);
+    final key = await Identity.generate();
+    final other = await Identity.generate();
+    final state = GroupState.create(
+        GroupDevice.of(key, name: 'A', platform: 'android'))
+      ..devices.merge([GroupDevice.of(other, name: 'B', platform: 'macos')]);
+    final ann = GroupAnnouncer(
+      rns: rns,
+      deviceKey: key,
+      state: state,
+      internet: () => true,
+      lora: () => true,
+      interval: const Duration(milliseconds: 100),
+      pathRequestGap: const Duration(milliseconds: 200), // radio: 2 s
+      presenceAnnounceRetry: const Duration(seconds: 30),
+      loraInterval: const Duration(seconds: 30),
+      onRole: (_) {},
+    );
+    addTearDown(ann.stop);
+    await ann.start();
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+
+    int data(MemoryInterface i) => i.sent.where(_notAnnounce).length;
+    // the internet side keeps trying: presence and path requests
+    expect(data(net), greaterThan(8));
+    // the radio: no presence while the internet is up, and one path request
+    // once the internet had its chance
+    final onRadio = radio.sent
+        .where(_notAnnounce)
+        .map((r) => Packet.tryUnpack(r)!)
+        .toList();
+    expect(
+      onRadio.where((p) => p.destinationType != DestinationType.plain),
+      isEmpty,
+    );
+    expect(onRadio, hasLength(1));
+  });
+}
+
+/// An RNode-like link: a few kbit/s.
+class _Radio extends MemoryInterface {
+  _Radio() : super('radio');
+
+  @override
+  int get bitrate => 3125;
 }
