@@ -181,7 +181,18 @@ extension _InboxSync on LxmRouter {
               confirm.add(tid); // never deliverable: do not loop on it
             case _Inbound.undecryptable:
               undecryptable++;
-              skip.add(toHex(tid));
+              final k = toHex(tid);
+              final now = DateTime.now();
+              final (n, first) = _undecryptable[k] ?? (0, now);
+              _undecryptable[k] = (n + 1, first);
+              if (n + 1 >= LxmRouter.undecryptableGiveUpAfter &&
+                  now.difference(first) >= LxmRouter.undecryptableGiveUpAge) {
+                // given up: delete it on the node
+                _undecryptable.remove(k);
+                confirm.add(tid);
+              } else {
+                skip.add(k);
+              }
             case _Inbound.persistFailed:
               persistFailed++;
               skip.add(toHex(tid));

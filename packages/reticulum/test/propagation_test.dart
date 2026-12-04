@@ -7,8 +7,8 @@ import 'package:test/test.dart';
 import 'support/it_support.dart' show until;
 import 'support/memory_interface.dart';
 
-const _noStamps =
-    TransportConfig(stampAnnounces: false, stampPathRequests: false, stampLinkRequests: false);
+const _noStamps = TransportConfig(
+    stampAnnounces: false, stampPathRequests: false, stampLinkRequests: false);
 
 // App data produced by LXMF 1.3.1 `get_propagation_node_app_data` (name
 // "Golden PN", cost 14, flexibility 2, 128 kB / 2048 kB limits).
@@ -332,6 +332,31 @@ void main() {
       expect(r.undecryptable, 1);
       expect(r.delivered, 1);
       expect(fake.messages, hasLength(1), reason: 'broken one kept');
+    });
+
+    test(
+        'an undecryptable message is deleted on the node after repeated '
+        'failures', () async {
+      final after = LxmRouter.undecryptableGiveUpAfter;
+      final age = LxmRouter.undecryptableGiveUpAge;
+      addTearDown(() {
+        LxmRouter.undecryptableGiveUpAfter = after;
+        LxmRouter.undecryptableGiveUpAge = age;
+      });
+      LxmRouter.undecryptableGiveUpAfter = 3;
+      LxmRouter.undecryptableGiveUpAge = Duration.zero;
+      await setUp0();
+      await stored('broken', tamper: 1);
+      for (var i = 0; i < 2; i++) {
+        final r = await router.syncInbox();
+        expect(r.undecryptable, 1);
+        expect(r.remaining, 1);
+        expect(fake.messages, hasLength(1), reason: 'kept after ${i + 1}');
+      }
+      final r = await router.syncInbox();
+      expect(r.undecryptable, 1);
+      expect(r.remaining, 0);
+      expect(fake.messages, isEmpty, reason: 'given up: deleted on the node');
     });
 
     test('duplicates (already received directly) are purged, not redelivered',
