@@ -3,6 +3,20 @@
 ## [1.0.1](https://github.com/ostapyrih/Kestrel/compare/app-v1.0.0...app-v1.0.1) (2026-12-04)
 
 
+Kestrel 1.0.1 fixes what showed up on the Mac right after 1.0.0: joining a group by QR, closing to the menu bar, and lag in long lists. An idle phone with an RNode no longer fills the LoRa channel.
+
+- **Join a group on a desktop:** the desktop shows its QR for a phone of the group to scan (a Mac hid it because it has a camera). Desktops show codes, phones scan them.
+- **macOS:** closing the window hides Kestrel to the menu bar instead of quitting.
+- **LoRa airtime:** with the internet up, a device of your group that is off (no path) is looked for over the internet; the radio gets a path request at most every 5 minutes and no presence packets. An idle phone used to reach 8 % airtime.
+- **Smoother desktop:** signature checks of network announces run off the UI thread, so long lists scroll without stutter on busy networks.
+- **Bluetooth RNode on macOS:** connect an RNode over Bluetooth on a Mac, as on phones. Windows still uses USB.
+
+### Compatibility
+
+- No change to sync, pairing, database or vault; works with 1.0.0 on other devices.
+- Bridge: no protocol change (`protocol_version` 2).
+
+
 ### Bug Fixes
 
 * **app:** Mac joins by QR and closes to the menu bar; LoRa stays quiet while the internet is up ([#134](https://github.com/ostapyrih/Kestrel/issues/134)) ([455d92d](https://github.com/ostapyrih/Kestrel/commit/455d92dbc12d83057db025d8d490e7d863cbeece))
