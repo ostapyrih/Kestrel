@@ -182,27 +182,18 @@ class _NomadScreenState extends ConsumerState<NomadScreen> {
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
     final c = ref.watch(nomadServiceProvider).browser;
-    final kc = KestrelColors.of(context);
     if (wide) {
       return Scaffold(
         body: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Container(
-              // one width for every tab: history needs 360, the pane must not jump
-              width: 360,
-              decoration: BoxDecoration(
-                color: kc.surface,
-                border: Border(right: BorderSide(color: kc.line)),
-              ),
-              child: ListenableBuilder(
-                listenable: c,
-                builder: (context, _) => NodeListPane(
-                  tab: _tab,
-                  onTab: (t) => setState(() => _tab = t),
-                  onOpen: c.go,
-                  current: c.current ?? c.target,
-                ),
+            ListenableBuilder(
+              listenable: c,
+              builder: (context, _) => NodeListPane(
+                tab: _tab,
+                onTab: (t) => setState(() => _tab = t),
+                onOpen: c.go,
+                current: c.current ?? c.target,
               ),
             ),
             Expanded(child: BrowserPane(controller: c, desktop: true)),
@@ -251,82 +242,33 @@ class _NodeRow extends ConsumerWidget {
         ),
       ],
     );
-    return Builder(
-      builder: (anchor) => Material(
-        color: selected ? c.accentSoft : Colors.transparent,
-        child: InkWell(
-          key: ValueKey('nn-node-${node.hash}'),
-          onTap: onOpen,
-          onLongPress: () => menu(anchor),
-          onSecondaryTap: () => menu(anchor),
-          child: Padding(
-            padding: desktop
-                ? const EdgeInsets.fromLTRB(16, 9, 8, 9)
-                : const EdgeInsets.fromLTRB(16, 10, 8, 10),
-            child: Row(
-              children: [
-                KestrelAvatar(
-                  name: name,
-                  size: desktop ? 34 : 38,
-                  square: true,
-                  accent: true,
-                ),
-                SizedBox(width: desktop ? 10 : 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: desktop ? 14 : 15,
-                                fontWeight: FontWeight.w500,
-                                color: c.text,
-                              ),
-                            ),
-                          ),
-                          if (node.viaLora) ...[
-                            const SizedBox(width: 6),
-                            LoraTag(key: ValueKey('nn-lora-${node.hash}')),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _nodeSub(context, node),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: desktop ? 12 : 13,
-                          color: c.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  key: ValueKey('nn-star-${node.hash}'),
-                  tooltip: node.favourite
-                      ? nt(context, 'nn_unfavourite')
-                      : nt(context, 'nn_favourite'),
-                  visualDensity: VisualDensity.compact,
-                  icon: Icon(
-                    node.favourite ? Icons.star : Icons.star_border,
-                    size: 20,
-                    color: node.favourite ? c.accent : c.muted,
-                  ),
-                  onPressed: () =>
-                      store.setFavourite(node.hash, !node.favourite),
-                ),
-              ],
-            ),
-          ),
+    return ListRow(
+      key: ValueKey('nn-node-${node.hash}'),
+      leading: KestrelAvatar(
+        name: name,
+        size: desktop ? 36 : 38,
+        square: true,
+        accent: true,
+      ),
+      title: name,
+      subtitle: _nodeSub(context, node),
+      tag: node.viaLora ? LoraTag(key: ValueKey('nn-lora-${node.hash}')) : null,
+      selected: selected,
+      dense: desktop,
+      onTap: onOpen,
+      onMenu: menu,
+      trailing: IconButton(
+        key: ValueKey('nn-star-${node.hash}'),
+        tooltip: node.favourite
+            ? nt(context, 'nn_unfavourite')
+            : nt(context, 'nn_favourite'),
+        visualDensity: VisualDensity.compact,
+        icon: Icon(
+          node.favourite ? Icons.star : Icons.star_border,
+          size: 20,
+          color: node.favourite ? c.accent : c.muted,
         ),
+        onPressed: () => store.setFavourite(node.hash, !node.favourite),
       ),
     );
   }
@@ -358,54 +300,17 @@ class _BookmarkRow extends ConsumerWidget {
         ),
       ],
     );
-    // own Material: the desktop list pane paints a coloured box that would
-    // hide the ink (hover, splash) of an InkWell without one
-    return Builder(
-      builder: (anchor) => Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          key: ValueKey('nn-bookmark-${bookmark.url}'),
-          onTap: u == null ? null : () => onOpen(u),
-          onLongPress: () => menu(anchor),
-          onSecondaryTap: () => menu(anchor),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-            child: Row(
-              children: [
-                KIcon(KIcons.bookmark, size: 20, color: c.accentText),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: c.muted,
-                          fontFamily: kestrelMonoFamily,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    return ListRow(
+      key: ValueKey('nn-bookmark-${bookmark.url}'),
+      leading: SizedBox(
+        width: 36,
+        child: KIcon(KIcons.bookmark, size: 20, color: c.accentText),
       ),
+      title: title,
+      subtitle: sub,
+      monoSubtitle: true,
+      onTap: u == null ? null : () => onOpen(u),
+      onMenu: menu,
     );
   }
 }
@@ -471,8 +376,8 @@ class _BrowserNodesState extends ConsumerState<BrowserNodesList> {
     final list = _filterNodes(all, _search.text, _sort);
     return HeaderListLayout(
       header: [
-        _SearchField(
-          fieldKey: const ValueKey('nn-search'),
+        SearchField(
+          key: const ValueKey('nn-search'),
           controller: _search,
           hint: nt(context, 'nn_search_nodes'),
           onChanged: (_) => setState(() {}),
@@ -485,7 +390,7 @@ class _BrowserNodesState extends ConsumerState<BrowserNodesList> {
           onChanged: (v) => setState(() => _sort = v),
         ),
       ],
-      empty: _Empty(nt(context, 'nn_nodes_empty')),
+      empty: EmptyState(nt(context, 'nn_nodes_empty')),
       items: [
         for (final n in list)
           _NodeRow(
@@ -517,7 +422,7 @@ class BrowserBookmarksList extends ConsumerWidget {
         SectionTitle(nt(context, 'nn_tab_bookmarks')),
         const SizedBox(height: 8),
         if (marks.isEmpty)
-          _Empty(nt(context, 'nn_bookmarks_empty'))
+          EmptyState(nt(context, 'nn_bookmarks_empty'))
         else
           KCardList(
             children: [
@@ -528,7 +433,7 @@ class BrowserBookmarksList extends ConsumerWidget {
         SectionTitle(nt(context, 'nn_tab_history')),
         const SizedBox(height: 8),
         if (history.isEmpty)
-          _Empty(nt(context, 'nn_history_empty'))
+          EmptyState(nt(context, 'nn_history_empty'))
         else ...[
           KCardList(
             children: [
@@ -553,63 +458,6 @@ class BrowserBookmarksList extends ConsumerWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 20),
-    child: Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyle(color: KestrelColors.of(context).muted),
-    ),
-  );
-}
-
-class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.fieldKey,
-    required this.controller,
-    required this.hint,
-    required this.onChanged,
-    this.dense = false,
-  });
-
-  final Key fieldKey;
-  final TextEditingController controller;
-  final String hint;
-  final ValueChanged<String> onChanged;
-  final bool dense;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    return TextField(
-      key: fieldKey,
-      controller: controller,
-      style: const TextStyle(fontSize: 14),
-      decoration: InputDecoration(
-        hintText: hint,
-        isDense: true,
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: dense ? 8 : 11,
-        ),
-        prefixIcon: dense
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(left: 12, right: 8),
-                child: KIcon(KIcons.search, size: 18, color: c.muted),
-              ),
-        prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-      ),
-      onChanged: onChanged,
     );
   }
 }
@@ -657,63 +505,44 @@ class _NodeListPaneState extends ConsumerState<NodeListPane> {
       BrowserListTab.bookmarks => nt(context, 'nn_search_bookmarks'),
       BrowserListTab.history => nt(context, 'nn_search_history'),
     };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                nt(context, 'nn_browser'),
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-              KestrelSegmented<BrowserListTab>(
-                keyPrefix: 'nn-tab',
-                values: BrowserListTab.values,
-                labels: [
-                  nt(context, 'nn_tab_nodes'),
-                  nt(context, 'nn_tab_bookmarks'),
-                  nt(context, 'nn_tab_history'),
-                ],
-                selected: widget.tab,
-                onChanged: (t) {
-                  _search.clear();
-                  widget.onTab(t);
-                },
-              ),
-              const SizedBox(height: 12),
-              _SearchField(
-                fieldKey: const ValueKey('nn-search'),
-                controller: _search,
-                hint: hint,
-                dense: true,
-                onChanged: (_) => setState(() {}),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: switch (widget.tab) {
-            BrowserListTab.nodes => _nodes(context),
-            BrowserListTab.bookmarks => _bookmarks(context),
-            BrowserListTab.history => _history(context),
-          },
-        ),
-        if (widget.tab == BrowserListTab.history) _historyFooter(context),
-      ],
+    return DesktopListPane(
+      title: nt(context, 'nn_browser'),
+      segments: KestrelSegmented<BrowserListTab>(
+        keyPrefix: 'nn-tab',
+        values: BrowserListTab.values,
+        labels: [
+          nt(context, 'nn_tab_nodes'),
+          nt(context, 'nn_tab_bookmarks'),
+          nt(context, 'nn_tab_history'),
+        ],
+        selected: widget.tab,
+        onChanged: (t) {
+          _search.clear();
+          widget.onTab(t);
+        },
+      ),
+      search: SearchField(
+        key: const ValueKey('nn-search'),
+        controller: _search,
+        hint: hint,
+        dense: true,
+        onChanged: (_) => setState(() {}),
+      ),
+      footer: widget.tab == BrowserListTab.history
+          ? _historyFooter(context)
+          : null,
+      child: switch (widget.tab) {
+        BrowserListTab.nodes => _nodes(context),
+        BrowserListTab.bookmarks => _bookmarks(context),
+        BrowserListTab.history => _history(context),
+      },
     );
   }
 
   Widget _nodes(BuildContext context) {
     final all = ref.watch(nomadNodesProvider).value ?? const [];
     final list = _filterNodes(all, _search.text, _Sort.seen);
-    if (list.isEmpty) return _Empty(nt(context, 'nn_nodes_empty'));
+    if (list.isEmpty) return EmptyState(nt(context, 'nn_nodes_empty'));
     final cur = widget.current?.hashHex;
     return ListView.builder(
       itemCount: list.length,
@@ -737,7 +566,7 @@ class _NodeListPaneState extends ConsumerState<NodeListPane> {
               b.url.toLowerCase().contains(q),
         )
         .toList();
-    if (list.isEmpty) return _Empty(nt(context, 'nn_bookmarks_empty'));
+    if (list.isEmpty) return EmptyState(nt(context, 'nn_bookmarks_empty'));
     return ListView.builder(
       itemCount: list.length,
       itemBuilder: (_, i) =>
@@ -757,7 +586,7 @@ class _NodeListPaneState extends ConsumerState<NodeListPane> {
               h.url.toLowerCase().contains(q),
         )
         .toList();
-    if (list.isEmpty) return _Empty(nt(context, 'nn_history_empty'));
+    if (list.isEmpty) return EmptyState(nt(context, 'nn_history_empty'));
     final cur = widget.current?.text;
     final children = <Widget>[];
     String? day;
@@ -767,75 +596,38 @@ class _NodeListPaneState extends ConsumerState<NodeListPane> {
         day = d;
         children.add(
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
             child: SectionTitle(d),
           ),
         );
       }
       final u = NomadUrl.tryParse(h.url);
       children.add(
-        Material(
-          color: h.url == cur ? c.accentSoft : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: InkWell(
-            key: ValueKey('nn-history-${h.id}'),
-            borderRadius: BorderRadius.circular(10),
-            onTap: u == null ? null : () => widget.onOpen(u),
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 40,
-                    child: Text(
-                      _hm(h.ts),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: c.muted,
-                        fontFamily: kestrelMonoFamily,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          h.title.isEmpty ? h.url : h.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        Text(
-                          u == null
-                              ? h.url
-                              : '${_nameOf(ref, u.hashHex)} : ${u.path}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            color: c.muted,
-                            fontFamily: kestrelMonoFamily,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+        ListRow(
+          key: ValueKey('nn-history-${h.id}'),
+          leading: SizedBox(
+            width: 36,
+            child: Text(
+              _hm(h.ts),
+              style: TextStyle(
+                fontSize: 12,
+                color: c.muted,
+                fontFamily: kestrelMonoFamily,
               ),
             ),
           ),
+          title: h.title.isEmpty ? h.url : h.title,
+          subtitle: u == null
+              ? h.url
+              : '${_nameOf(ref, u.hashHex)} : ${u.path}',
+          monoSubtitle: true,
+          selected: h.url == cur,
+          dense: true,
+          onTap: u == null ? null : () => widget.onOpen(u),
         ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      children: children,
-    );
+    return ListView(children: children);
   }
 
   Widget _historyFooter(BuildContext context) {

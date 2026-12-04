@@ -8,6 +8,8 @@ import '../platform.dart' show wideLayoutBreakpoint;
 import 'kestrel_icons.dart';
 import 'kestrel_theme.dart';
 
+export 'kestrel_lists.dart';
+
 /// Translucent blurred chrome (tab bar, top bar, composer, sheets). Content
 /// stays flat; only floating chrome is glass. With "less transparency" it
 /// is a solid surface without blur.

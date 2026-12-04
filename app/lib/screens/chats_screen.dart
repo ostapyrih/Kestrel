@@ -411,14 +411,10 @@ class _ChatsHeader extends ConsumerWidget {
                 ),
                 if (searching) ...[
                   const SizedBox(height: 10),
-                  TextField(
+                  SearchField(
                     key: const ValueKey('chat-search-field'),
                     autofocus: true,
-                    style: const TextStyle(fontSize: 15),
-                    decoration: InputDecoration(
-                      hintText: s.t('search_hint'),
-                      isDense: true,
-                    ),
+                    hint: s.t('search_hint'),
                     onChanged: onQuery,
                   ),
                 ],
@@ -504,17 +500,10 @@ class _DesktopListHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          TextField(
+          SearchField(
             key: const ValueKey('chat-search-field'),
-            style: const TextStyle(fontSize: 14),
-            decoration: InputDecoration(
-              hintText: '${s.t('search_chats')} (Ctrl+K)',
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
-            ),
+            hint: '${s.t('search_chats')} (Ctrl+K)',
+            dense: true,
             onChanged: onQuery,
           ),
           const SizedBox(height: 12),

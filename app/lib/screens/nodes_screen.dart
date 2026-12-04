@@ -124,35 +124,13 @@ class HeardAvatar extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    final (bg, fg) = switch (row.kind) {
-      HeardKind.person => (c.surface2, c.text),
-      HeardKind.page => (c.accentSoft, c.accentText),
-      HeardKind.prop => (c.loraSoft, c.lora),
-      HeardKind.hub => (c.surface2, c.accentText),
-    };
-    final t = heardName(row).trim();
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(
-          row.kind == HeardKind.person ? size / 2 : size * 0.26,
-        ),
-      ),
-      child: Text(
-        t.isEmpty ? '?' : t.characters.first.toUpperCase(),
-        style: TextStyle(
-          color: fg,
-          fontSize: size * 0.38,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KestrelAvatar(
+    name: heardName(row),
+    size: size,
+    square: row.kind != HeardKind.person,
+    accent: row.kind == HeardKind.page,
+    lora: row.kind == HeardKind.prop,
+  );
 }
 
 /// The Nodes section (`Nodes.dc.html`, `DesktopNodes.dc.html`): people,
@@ -194,25 +172,17 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     onChanged: (k) => setState(() => _kind = k),
   );
 
-  Widget _searchField(Strings s) => TextField(
+  Widget _searchField(Strings s, {bool dense = false}) => SearchField(
     key: const ValueKey('nodes-search'),
     controller: _search,
+    hint: s.t('nodes_search'),
+    dense: dense,
     onChanged: (_) => setState(() {}),
-    decoration: InputDecoration(
-      hintText: s.t('nodes_search'),
-      isDense: true,
-      prefixIcon: const Icon(Icons.search, size: 18),
-    ),
   );
 
-  Widget _empty(Strings s) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-    child: Text(
-      s.t(_query.search.isEmpty ? 'nodes_empty' : 'nodes_empty_search'),
-      key: const ValueKey('nodes-empty'),
-      textAlign: TextAlign.center,
-      style: TextStyle(color: KestrelColors.of(context).muted),
-    ),
+  Widget _empty(Strings s) => EmptyState(
+    s.t(_query.search.isEmpty ? 'nodes_empty' : 'nodes_empty_search'),
+    key: const ValueKey('nodes-empty'),
   );
 
   @override
@@ -277,61 +247,25 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 360,
-            decoration: BoxDecoration(
-              color: c.surface,
-              border: Border(right: BorderSide(color: c.line)),
+          DesktopListPane(
+            title: s.t('tab_nodes_full'),
+            note: Text(
+              s.t('nodes_heard_short', {'n': '$total'}),
+              key: const ValueKey('nodes-count'),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              s.t('tab_nodes_full'),
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            s.t('nodes_heard_short', {'n': '$total'}),
-                            key: const ValueKey('nodes-count'),
-                            style: TextStyle(color: c.muted, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _segments(s),
-                      const SizedBox(height: 12),
-                      _searchField(s),
-                    ],
+            segments: _segments(s),
+            search: _searchField(s, dense: true),
+            child: rows.isEmpty
+                ? _empty(s)
+                : ListView.builder(
+                    itemCount: rows.length,
+                    itemBuilder: (_, i) => _NodeRow(
+                      row: rows[i],
+                      desktop: true,
+                      selected: rows[i].hash == _selected,
+                      onTap: () => setState(() => _selected = rows[i].hash),
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: rows.isEmpty
-                      ? _empty(s)
-                      : ListView.builder(
-                          itemCount: rows.length,
-                          itemBuilder: (_, i) => _NodeRow(
-                            row: rows[i],
-                            desktop: true,
-                            selected: rows[i].hash == _selected,
-                            onTap: () =>
-                                setState(() => _selected = rows[i].hash),
-                          ),
-                        ),
-                ),
-              ],
-            ),
           ),
           Expanded(
             child: sel == null
@@ -364,69 +298,16 @@ class _NodeRow extends StatelessWidget {
   final bool selected;
 
   @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    final s = Strings.of(context);
-    final tag = row.viaLora
-        ? LoraTag(key: ValueKey('nodes-lora-${row.hash}'))
-        : null;
-    return Material(
-      color: selected ? c.accentSoft : Colors.transparent,
-      child: InkWell(
-        key: ValueKey('nodes-row-${row.hash}'),
-        onTap: onTap,
-        child: Padding(
-          padding: desktop
-              ? const EdgeInsets.fromLTRB(16, 9, 16, 9)
-              : const EdgeInsets.fromLTRB(20, 10, 20, 10),
-          child: Row(
-            children: [
-              HeardAvatar(row: row, size: desktop ? 36 : 38),
-              SizedBox(width: desktop ? 10 : 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            heardName(row),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: desktop ? 14 : 15,
-                              fontWeight: FontWeight.w500,
-                              color: c.text,
-                            ),
-                          ),
-                        ),
-                        if (tag != null && !desktop) ...[
-                          const SizedBox(width: 6),
-                          tag,
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _sub(s, row),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: c.muted,
-                        fontSize: desktop ? 12 : 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (tag != null && desktop) ...[const SizedBox(width: 8), tag],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListRow(
+    key: ValueKey('nodes-row-${row.hash}'),
+    leading: HeardAvatar(row: row, size: desktop ? 36 : 38),
+    title: heardName(row),
+    subtitle: _sub(Strings.of(context), row),
+    tag: row.viaLora ? LoraTag(key: ValueKey('nodes-lora-${row.hash}')) : null,
+    selected: selected,
+    dense: desktop,
+    onTap: onTap,
+  );
 }
 
 /// Desktop: the selected node fills the right pane (`DesktopNodes.dc.html`):
@@ -527,18 +408,18 @@ class _NodeDetail extends ConsumerWidget {
                 const SizedBox(height: 8),
                 KCardList(
                   children: [
-                    _InfoRow(label: s.t('nodes_address'), value: h, mono: true),
-                    _InfoRow(
+                    InfoRow(label: s.t('nodes_address'), value: h, mono: true),
+                    InfoRow(
                       label: s.t('nodes_type'),
                       value: s.t('nodes_kind_${row.kind.id}'),
                     ),
-                    _InfoRow(
+                    InfoRow(
                       label: s.t('nodes_distance'),
                       value: row.hops == null
                           ? '—'
                           : _plural(s, 'nodes_hops', row.hops!),
                     ),
-                    _InfoRow(
+                    InfoRow(
                       label: s.t('nodes_last_heard'),
                       value: _ago(s, row.lastSeen),
                     ),
@@ -551,7 +432,7 @@ class _NodeDetail extends ConsumerWidget {
                   KCardList(
                     key: const ValueKey('nodes-detail-lora'),
                     children: [
-                      _InfoRow(
+                      InfoRow(
                         label: s.t('nodes_signal'),
                         value: [
                           if (row.loraRssi != null) '${row.loraRssi} dBm',
@@ -560,7 +441,7 @@ class _NodeDetail extends ConsumerWidget {
                         ].join(' · '),
                         color: c.lora,
                       ),
-                      _InfoRow(
+                      InfoRow(
                         label: s.t('nodes_last_heard'),
                         value: _ago(s, row.loraSeen!),
                       ),
@@ -572,49 +453,6 @@ class _NodeDetail extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// A "label — value" row of the detail cards; the value can be selected.
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    this.mono = false,
-    this.color,
-  });
-
-  final String label;
-  final String value;
-  final bool mono;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 150,
-            child: Text(label, style: TextStyle(color: c.muted, fontSize: 14)),
-          ),
-          Expanded(
-            child: SelectableText(
-              value.isEmpty ? '—' : value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: mono ? 13.5 : 14,
-                color: color ?? c.text,
-                fontFamily: mono ? kestrelMonoFamily : null,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
