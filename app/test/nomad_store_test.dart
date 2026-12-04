@@ -74,6 +74,25 @@ void main() {
       expect(n.announced, isTrue);
     });
 
+    test('remembers that a node was heard over LoRa', () async {
+      await s.upsertAnnounced(h1, name: 'Alpha', hops: 2, nowMs: 1000);
+      expect((await s.node(h1))!.viaLora, isFalse);
+      await s.upsertAnnounced(
+        h1,
+        name: 'Alpha',
+        hops: 1,
+        lora: true,
+        nowMs: 2000,
+      );
+      expect((await s.node(h1))!.loraSeen, 2000);
+      // a later announce over TCP keeps the tag
+      await s.upsertAnnounced(h1, name: 'Alpha', hops: 3, nowMs: 3000);
+      final n = (await s.node(h1))!;
+      expect(n.viaLora, isTrue);
+      expect(n.loraSeen, 2000);
+      expect(n.lastSeen, 3000);
+    });
+
     test(
       'identify defaults to off, also for nodes visited by address',
       () async {

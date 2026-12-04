@@ -345,6 +345,9 @@ CREATE TABLE group_legacy_devices (
   name TEXT NOT NULL
 )''',
   ]),
+  // When a NomadNet node was last heard over LoRa (an RNode interface), ms;
+  // null if never. Drives the "LoRa" tag in the browser's node lists.
+  Migration(12, ['ALTER TABLE nomad_nodes ADD COLUMN lora_seen INTEGER']),
 ];
 
 /// Version of the SYNC SEMANTICS this app implements (what the bridge change

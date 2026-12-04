@@ -18,6 +18,7 @@ class NomadNodeRow {
     required this.identify,
     this.fontScale = 1.0,
     this.wrapAll = false,
+    this.loraSeen,
   });
 
   factory NomadNodeRow.fromMap(Map<String, Object?> m) => NomadNodeRow(
@@ -31,6 +32,7 @@ class NomadNodeRow {
     identify: (m['identify']! as int) == 1,
     fontScale: (m['font_scale'] as num?)?.toDouble() ?? 1.0,
     wrapAll: (m['wrap_all'] as int?) == 1,
+    loraSeen: m['lora_seen'] as int?,
   );
 
   final String hash;
@@ -51,6 +53,12 @@ class NomadNodeRow {
 
   /// "Wrap long lines": wrap structural lines too.
   final bool wrapAll;
+
+  /// When an announce of this node last came in over LoRa (ms), or null.
+  final int? loraSeen;
+
+  /// Heard over LoRa at least once: the row shows the "LoRa" tag.
+  bool get viaLora => loraSeen != null;
 
   String get title => name.isEmpty ? hash : name;
 }
@@ -87,23 +95,26 @@ class NomadStore implements PageCacheStore {
 
   /// Records an announce: inserts the node or updates name/hops/last seen
   /// (favourite and identify flags are kept). An empty announced name keeps
-  /// a previously known name.
+  /// a previously known name. [lora]: the announce came in over LoRa (the
+  /// time is remembered; announces over other interfaces keep it).
   Future<void> upsertAnnounced(
     String hash, {
     required String name,
     required int hops,
+    bool lora = false,
     int? nowMs,
   }) async {
     final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
     await _db.rawInsert(
-      'INSERT INTO nomad_nodes(hash, name, hops, first_seen, last_seen, announced) '
-      'VALUES (?, ?, ?, ?, ?, 1) '
+      'INSERT INTO nomad_nodes(hash, name, hops, first_seen, last_seen, announced, lora_seen) '
+      'VALUES (?, ?, ?, ?, ?, 1, ?) '
       'ON CONFLICT(hash) DO UPDATE SET '
       "name = CASE WHEN excluded.name != '' THEN excluded.name ELSE nomad_nodes.name END, "
       'hops = excluded.hops, '
       'last_seen = excluded.last_seen, '
-      'announced = 1',
-      [hash, name, hops, now, now],
+      'announced = 1, '
+      'lora_seen = COALESCE(excluded.lora_seen, nomad_nodes.lora_seen)',
+      [hash, name, hops, now, now, if (lora) now else null],
     );
     adb.notify(DbTopics.onlyNomad);
   }

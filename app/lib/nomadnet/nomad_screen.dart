@@ -293,15 +293,25 @@ class _NodeRow extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: desktop ? 14 : 15,
-                          fontWeight: FontWeight.w500,
-                          color: c.text,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: desktop ? 14 : 15,
+                                fontWeight: FontWeight.w500,
+                                color: c.text,
+                              ),
+                            ),
+                          ),
+                          if (node.viaLora) ...[
+                            const SizedBox(width: 6),
+                            LoraTag(key: ValueKey('nn-lora-${node.hash}')),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 2),
                       Text(

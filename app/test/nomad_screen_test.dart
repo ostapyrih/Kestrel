@@ -49,7 +49,13 @@ void main() {
       store = NomadStore(adb);
       requests = [];
       await store.upsertAnnounced(hA, name: 'Alpha Node', hops: 3, nowMs: 1000);
-      await store.upsertAnnounced(hB, name: 'Beta Node', hops: 1, nowMs: 2000);
+      await store.upsertAnnounced(
+        hB,
+        name: 'Beta Node',
+        hops: 1,
+        lora: true,
+        nowMs: 2000,
+      );
       service = NomadService(
         node: FakeNode(),
         store: store,
@@ -100,6 +106,9 @@ void main() {
           '${(w.key! as ValueKey).value}'.startsWith('nn-node-'),
     );
     expect(tiles, findsNWidgets(2));
+    // Beta was heard over LoRa: tagged; Alpha is not
+    expect(find.byKey(ValueKey('nn-lora-$hB')), findsOneWidget);
+    expect(find.byKey(ValueKey('nn-lora-$hA')), findsNothing);
     // Beta announced later -> first
     expect(
       tester.getTopLeft(find.text('Beta Node')).dy,
