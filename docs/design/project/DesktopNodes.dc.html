@@ -45,38 +45,40 @@
     </div>
   </section>
 
-  <main style="flex: 1; min-width: 0; position: relative">
-    <div class="map" style="position: absolute; inset: 0" role="img" aria-label="Карта вузлів">
-      <svg class="roads" viewBox="0 0 1000 900" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
-        <path d="M-20 320 C 250 280, 500 420, 1020 360" stroke-width="12"></path>
-        <path d="M300 -10 C 340 260, 240 560, 380 910" stroke-width="8"></path>
-        <path d="M-10 680 L 1010 560" stroke-width="6"></path>
-        <path d="M720 -10 L 780 910" stroke-width="5"></path>
-        <path d="M0 160 L 1000 230" stroke-width="3"></path>
-      </svg>
-      <svg viewBox="0 0 1000 900" style="position: absolute; inset: 0; width: 100%; height: 100%" aria-hidden="true">
-        <circle cx="470" cy="450" r="260" fill="var(--lora-soft)" stroke="var(--lora)" stroke-dasharray="5 8"></circle>
-      </svg>
-      <sc-for list="{{pins}}" as="p" hint-placeholder-count="5">
-        <div class="pin" style="left: {{p.x}}%; top: {{p.y}}%"><span>{{p.name}}</span><b style="background: {{p.color}}"></b></div>
-      </sc-for>
-    </div>
-    <div class="glass" style="position: absolute; top: 20px; left: 20px; right: 20px; border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px">
-      <span class="chip chip-soon">Скоро</span>
-      <span style="font-size: 13px; flex: 1">Карта показує вузли, що діляться місцем, і радіус, де вашу плату чути.</span>
-      <button class="btn" style="padding: 7px 12px; font-size: 13px">Лише LoRa</button>
-    </div>
-    <section class="glass" style="position: absolute; right: 20px; bottom: 20px; width: 340px; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px" aria-labelledby="sel">
-      <div style="display: flex; align-items: center; gap: 10px">
-        <span class="avatar avatar-sm">О</span>
-        <span class="row-main"><span id="sel" class="h2" style="font-size: 16px">Оксана</span><span class="row-sub mono">a3f2…9c1e · 2 стрибки</span></span>
+  <main style="flex: 1; min-width: 0; overflow: hidden; padding: 48px 40px 40px" aria-labelledby="sel">
+    <div style="max-width: 620px; margin: 0 auto; display: flex; flex-direction: column">
+      <div style="display: flex; align-items: center; gap: 20px">
+        <span class="avatar" style="width: 72px; height: 72px; font-size: 28px; border-radius: 36px; background: var(--surface-2); color: var(--text)">О</span>
+        <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+          <div style="display: flex; align-items: center; gap: 10px"><h2 id="sel" style="margin: 0; font-size: 26px; font-weight: 700; line-height: 1.2">Оксана</h2><span class="tag-lora" style="font-size: 12px">LoRa</span></div>
+          <span class="muted" style="font-size: 15px">людина · 1 хв тому</span>
+        </div>
       </div>
-      <span class="muted" style="font-size: 13px">Місце 4 хв тому · 1.2 км від вас</span>
-      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <div style="display: flex; gap: 10px; margin-top: 24px">
         <a class="btn btn-primary" href="Desktop.dc.html" style="text-decoration: none">Написати</a>
         <button class="btn">Копіювати адресу</button>
       </div>
-    </section>
+      <h3 class="section-title" style="margin: 28px 4px 8px">Відомості</h3>
+      <div class="card list" style="padding: 0">
+        <sc-for list="{{info}}" as="r" hint-placeholder-count="4">
+          <div style="display: flex; gap: 12px; padding: 14px 18px; border-top: {{r.border}}">
+            <span class="muted" style="flex: 0 0 150px; font-size: 14px">{{r.label}}</span>
+            <span style="flex: 1; text-align: right; font-size: {{r.size}}; font-family: {{r.font}}; overflow-wrap: anywhere">{{r.value}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <h3 class="section-title" style="margin: 20px 4px 8px">LoRa</h3>
+      <div class="card list" style="padding: 0">
+        <div style="display: flex; gap: 12px; padding: 14px 18px">
+          <span class="muted" style="flex: 0 0 150px; font-size: 14px">Сигнал</span>
+          <span style="flex: 1; text-align: right; font-size: 14px; color: var(--lora)">−97 dBm · SNR 6.0</span>
+        </div>
+        <div style="display: flex; gap: 12px; padding: 14px 18px; border-top: 1px solid var(--line)">
+          <span class="muted" style="flex: 0 0 150px; font-size: 14px">Востаннє чути</span>
+          <span style="flex: 1; text-align: right; font-size: 14px">3 хв тому</span>
+        </div>
+      </div>
+    </div>
   </main>
 </div>
 </x-dc>
@@ -108,19 +110,17 @@ class Component extends DCLogic {
       prop: { radius: '10px', bg: 'var(--lora-soft)', fg: 'var(--lora)' },
       hub: { radius: '10px', bg: 'var(--surface-2)', fg: 'var(--accent-text)' }
     };
-    const pins = [
-      { name: 'Оксана', x: 56, y: 40, c: 'person' },
-      { name: 'Андрій', x: 38, y: 56, c: 'person' },
-      { name: 'Ретранслятор Схід', x: 70, y: 30, c: 'lora' },
-      { name: 'Погода на горі', x: 22, y: 26, c: 'lora' },
-      { name: 'Київ-пошта', x: 58, y: 66, c: 'prop' }
+    const info = [
+      { label: 'Адреса', value: 'a3f2c81d0b7e4f6a92d5e1c07b3f9c1e', mono: true },
+      { label: 'Тип', value: 'людина' },
+      { label: 'Відстань', value: '2 стрибки' },
+      { label: 'Востаннє чути', value: '1 хв тому' }
     ];
-    const colors = { person: 'var(--text)', lora: 'var(--lora)', prop: 'var(--accent-text)' };
     return {
       theme: this.props.theme ?? 'kestrel',
       rail: rail.map((r) => ({ ...r, bg: r.id === active ? 'var(--accent-soft)' : 'transparent', fg: r.id === active ? 'var(--accent-text)' : 'var(--muted)', hasBadge: !!r.badge, badge: r.badge || 0 })),
       nodes: nodes.map((n) => ({ ...n, ...look[n.type], init: n.name[0], isLora: !!n.lora, sel: n.on ? 'var(--accent-soft)' : 'transparent' })),
-      pins: pins.map((p) => ({ ...p, color: colors[p.c] }))
+      info: info.map((r, i) => ({ ...r, border: i ? '1px solid var(--line)' : '0', size: r.mono ? '13.5px' : '14px', font: r.mono ? 'ui-monospace, Menlo, Consolas, monospace' : 'inherit' }))
     };
   }
 }
