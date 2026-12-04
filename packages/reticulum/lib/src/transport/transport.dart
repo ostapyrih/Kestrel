@@ -177,6 +177,14 @@ class Transport {
   final _announces = StreamController<AnnounceEvent>.broadcast();
   Stream<AnnounceEvent> get announces => _announces.stream;
 
+  final _heard = StreamController<AnnounceEvent>.broadcast();
+
+  /// Every valid announce of another destination as it arrives, on every
+  /// interface: also the copies [announces] skips because the path table
+  /// already has them (the same announce over TCP and then over LoRa, a
+  /// longer path). For "who is heard on this radio" lists.
+  Stream<AnnounceEvent> get heard => _heard.stream;
+
   Timer? _job;
   Timer? _persistTimer;
   Future<void> _tail = Future.value();
@@ -214,6 +222,7 @@ class Transport {
       await removeInterface(i);
     }
     await _announces.close();
+    await _heard.close();
     _started = false;
   }
 
@@ -889,6 +898,18 @@ class Transport {
     final known = _known[hex];
     if (known != null && !constantTimeEquals(known.publicKey, ann.publicKey)) {
       return; // hash collision / forgery (Identity.py:915)
+    }
+
+    if (_heard.hasListener && !_heard.isClosed) {
+      _heard.add(AnnounceEvent(
+        destinationHash: p.destinationHash,
+        identity: ann.identity,
+        appData: ann.payloadAppData,
+        hops: p.hops,
+        isPathResponse: p.context == Packet.pathResponse,
+        announce: ann,
+        interface: p.receivingInterface,
+      ));
     }
 
     // remember (Identity.remember)

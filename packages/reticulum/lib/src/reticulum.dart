@@ -64,6 +64,10 @@ class Reticulum {
   /// All accepted announces.
   Stream<AnnounceEvent> get announces => transport.announces;
 
+  /// Every valid announce on every interface, duplicates included
+  /// (see [Transport.heard]).
+  Stream<AnnounceEvent> get heard => transport.heard;
+
   /// Connection state changes of every attached interface.
   Stream<InterfaceEvent> get interfaceEvents => _ifaceEvents.stream;
 

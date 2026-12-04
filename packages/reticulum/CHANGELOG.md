@@ -15,6 +15,9 @@
 - `NomadClient.fetch` takes any request data (`Map<String, Object?>`), so pages can load
   images from a node's `/media` handler (`nomadMediaRequestData`), which allows file-sized
   responses.
+- `Reticulum.heard` / `Transport.heard`: every valid announce on every interface, including
+  the copies `announces` skips because the path table already has them (the same announce over
+  TCP and then over LoRa). For "who is heard on this radio" lists.
 - `RNodeInterface` accepts a TX power the firmware capped at the board maximum (the
   firmware reports the value it uses); only a higher reported power is a mismatch.
 
