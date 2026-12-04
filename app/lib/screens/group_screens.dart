@@ -340,6 +340,32 @@ class AddGroupDeviceScreen extends StatelessWidget {
   );
 }
 
+/// A group pairing QR (invite or join request) on a white card.
+Widget _groupQr(String text, double size, {required Key key}) => Container(
+  // QR codes need a light background in every theme
+  width: size,
+  height: size,
+  padding: const EdgeInsets.all(14),
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(16),
+  ),
+  child: QrImageView(
+    key: key,
+    data: text,
+    padding: EdgeInsets.zero,
+    errorCorrectionLevel: QrErrorCorrectLevel.L,
+    eyeStyle: const QrEyeStyle(
+      eyeShape: QrEyeShape.square,
+      color: Color(0xFF1D1A17),
+    ),
+    dataModuleStyle: const QrDataModuleStyle(
+      dataModuleShape: QrDataModuleShape.square,
+      color: Color(0xFF1D1A17),
+    ),
+  ),
+);
+
 /// Opens a pairing window: the invite QR, and the code of the device that
 /// wants to join to compare. [wide]: the desktop card of
 /// `DesktopDevices.dc.html` (QR on the left, text and buttons on the right).
@@ -387,6 +413,37 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
     }
   }
 
+  bool _inviting = false;
+
+  /// Reverse pairing: scan the join request a new device (desktop) shows.
+  Future<void> _scanNew() async {
+    final s = Strings.of(context);
+    final v = await scanQr(context);
+    if (v == null || !mounted) return;
+    final req = JoinRequest.parse(v);
+    if (req == null) {
+      setState(() => _error = s.t('pair_scan_invalid'));
+      return;
+    }
+    setState(() {
+      _inviting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(nodeProvider).inviteDevice(req, confirm: _confirm);
+      if (mounted) setState(() => _done = true);
+      unawaited(_host?.close());
+    } on PairingException catch (e) {
+      if (mounted) {
+        setState(() => _error = s.t('join_failed', {'error': e.error.name}));
+      }
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = s.t('join_failed', {'error': '$e'}));
+    } finally {
+      if (mounted) setState(() => _inviting = false);
+    }
+  }
+
   Future<bool> _confirm(PairingRequest r) {
     if (!mounted) return Future.value(false);
     final answer = Completer<bool>();
@@ -412,31 +469,6 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
     unawaited(_host?.close());
     super.dispose();
   }
-
-  Widget _qr(String text, double size) => Container(
-    // QR codes need a light background in every theme
-    width: size,
-    height: size,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-    ),
-    child: QrImageView(
-      key: const ValueKey('group-invite-qr'),
-      data: text,
-      padding: EdgeInsets.zero,
-      errorCorrectionLevel: QrErrorCorrectLevel.L,
-      eyeStyle: const QrEyeStyle(
-        eyeShape: QrEyeShape.square,
-        color: Color(0xFF1D1A17),
-      ),
-      dataModuleStyle: const QrDataModuleStyle(
-        dataModuleShape: QrDataModuleShape.square,
-        color: Color(0xFF1D1A17),
-      ),
-    ),
-  );
 
   String? _validFor() {
     final h = _host;
@@ -488,6 +520,13 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
           : () => Clipboard.setData(ClipboardData(text: text)),
       child: Text(s.t('pair_copy_code')),
     );
+    final scanNew = canScanQr && !_done
+        ? OutlinedButton(
+            key: const ValueKey('pair-scan-new'),
+            onPressed: _inviting ? null : _scanNew,
+            child: Text(s.t(_inviting ? 'pair_inviting' : 'pair_scan_new')),
+          )
+        : null;
     Widget status() {
       if (_error != null) return Text(_error!, style: hint);
       if (_done) {
@@ -513,7 +552,7 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
         child: Row(
           children: [
             if (text != null && !_done) ...[
-              _qr(text, 176),
+              _groupQr(text, 176, key: const ValueKey('group-invite-qr')),
               const SizedBox(width: 20),
             ],
             Expanded(
@@ -530,6 +569,10 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
                     ],
                     const SizedBox(height: 10),
                     if (!_done) copy,
+                    if (scanNew != null) ...[
+                      const SizedBox(height: 8),
+                      scanNew,
+                    ],
                   ] else ...[
                     Text(
                       s.t('pair_code_lead', {
@@ -563,7 +606,13 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: _qr(text, 196)),
+                Center(
+                  child: _groupQr(
+                    text,
+                    196,
+                    key: const ValueKey('group-invite-qr'),
+                  ),
+                ),
                 if (valid != null) ...[
                   const SizedBox(height: 12),
                   Text(
@@ -574,6 +623,7 @@ class _PairingPanelState extends ConsumerState<PairingPanel> {
                 ],
                 const SizedBox(height: 12),
                 copy,
+                if (scanNew != null) ...[const SizedBox(height: 8), scanNew],
               ],
             ),
           ),
@@ -634,11 +684,72 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
   bool _done = false;
   Completer<bool>? _answer;
 
+  /// Reverse pairing on a device without a camera: the join request QR a
+  /// phone of the group scans.
+  JoinRequestHost? _request;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!canScanQr) unawaited(_openRequest());
+  }
+
   @override
   void dispose() {
     if (_answer?.isCompleted == false) _answer!.complete(false);
+    unawaited(_request?.close());
     _text.dispose();
     super.dispose();
+  }
+
+  Future<void> _openRequest() async {
+    final node = ref.read(nodeProvider);
+    try {
+      final h = await node.openJoinRequest(confirm: _confirmCode);
+      if (!mounted) {
+        await h.close();
+        return;
+      }
+      setState(() => _request = h);
+      final r = await h.result;
+      if (!mounted) return;
+      setState(() => _busy = true);
+      await node.finishJoin(r);
+      if (mounted) {
+        setState(() {
+          _done = true;
+          _message = Strings.of(context).t('join_done');
+        });
+      }
+    } on PairingException catch (e) {
+      // cancelled: closed here (dialog gone, the code was pasted instead)
+      if (mounted && e.error != PairingError.cancelled) {
+        setState(
+          () =>
+              _message = Strings.of(context)
+                  .t('join_failed', {'error': e.error.name}),
+        );
+      }
+    } on Object catch (e) {
+      if (mounted) {
+        setState(
+          () =>
+              _message = Strings.of(context).t('join_failed', {'error': '$e'}),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<bool> _confirmCode(String c) {
+    if (!mounted) return Future.value(false);
+    final answer = Completer<bool>();
+    setState(() {
+      _code = c;
+      _answer = answer;
+    });
+    return answer.future;
   }
 
   Future<void> _scan() async {
@@ -658,9 +769,12 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
       setState(() => _message = s.t('join_invalid'));
       return;
     }
+    // one way at a time: the pasted code wins over the QR
+    unawaited(_request?.close());
     setState(() {
       _busy = true;
       _message = null;
+      _request = null;
     });
     try {
       await ref
@@ -790,6 +904,7 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
             key: const ValueKey('join-message'),
             style: _done ? TextStyle(color: c.text, fontSize: 14) : hint,
           );
+    final req = _request;
     if (widget.dialog) {
       return KDialog(
         key: const ValueKey('join-dialog'),
@@ -802,10 +917,26 @@ class _JoinState extends ConsumerState<JoinGroupScreen> {
           if (!_done) join,
         ],
         children: [
-          Text(s.t('join_hint'), style: hint),
+          if (req != null && !_done) ...[
+            Text(
+              s.t('join_qr_title'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            Text(s.t('join_qr_hint'), style: hint),
+            Center(
+              child: _groupQr(
+                req.request.encode(),
+                200,
+                key: const ValueKey('join-request-qr'),
+              ),
+            ),
+            Text(s.t('join_qr_or'), style: hint),
+          ] else
+            Text(s.t('join_hint'), style: hint),
           field,
           ?codeCard,
           ?message,
+          if (req != null && !_done) Text(s.t('join_hint'), style: hint),
         ],
       );
     }
