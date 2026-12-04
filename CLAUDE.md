@@ -1,14 +1,12 @@
 # CLAUDE.md — Kestrel
 
-**Kestrel** — a Flutter Reticulum/LXMF client (Android + iOS) plus the `kestrel-bridge` sidecar for MeshChatX (a separate Docker container, not a plugin — see PLAN §3).
+**Kestrel** — a Flutter Reticulum/LXMF client (Android, iOS, Windows, macOS, Linux) plus the optional `kestrel-bridge` sidecar for MeshChatX (a separate Docker container, not a plugin — see PLAN §2).
 Full plan and phase status: [docs/PLAN.md](docs/PLAN.md). **Read it at the start of every session.**
 
 ## Roles (mandatory)
-- **Claude (Opus) — orchestrator and maintainer:** writes specs and briefs, reviews results,
-  updates `docs/PLAN.md`, manages versions, changelogs and releases.
-- **Sonnet writes the code** (subagents with `model: sonnet`). The orchestrator does not write code itself,
-  except for a trivial one-line fix. Every brief states: which files, what counts as done, which tests must pass.
-- After each agent step the orchestrator checks the diff and the tests, then updates the status in `docs/PLAN.md`.
+- **Claude does the work itself** (owner decision 2026-12-02, no subagents): code, tests, review, merging,
+  `docs/PLAN.md` upkeep, versions, changelogs and releases.
+- After each step: check the diff and the tests, then update the status in `docs/PLAN.md`.
 
 ## Repository — PUBLIC
 `github.com/ostapyrih/kestrel` (public). Therefore:
@@ -23,13 +21,13 @@ Full plan and phase status: [docs/PLAN.md](docs/PLAN.md). **Read it at the start
 
 ## Structure (monorepo)
 ```
-app/       Flutter app (lib/rns, lib/lxmf, lib/bridge, lib/storage, lib/screens)
+app/       Flutter app (lib/node, lib/group, lib/lora, lib/nomadnet, lib/bridge, lib/storage, lib/screens, lib/theme)
 bridge/    kestrel-bridge sidecar (Python): Dockerfile, kestrel_bridge/, tests/, config.example.toml
 packages/reticulum/    pure-Dart RNS + LXMF + NomadNet + RNode, published to pub.dev as `reticulum`
                        (version = the Python RNS release it implements, e.g. 1.6.2; own fixes 1.6.2+1)
 packages/kestrel_core/ device group (pairing, election, sync, backfill) + bridge vault crypto (not published)
 tools/     golden-vector generators (Python RNS/LXMF → JSON for Dart tests)
-docs/      PLAN.md, bridge protocol, ADRs; docs/private/ is not in git
+docs/      PLAN.md, device-sync.md, bridge-protocol.md, edge-cases.md, design/ (mockups); docs/private/ is not in git
 .github/   workflows, release-please config
 ```
 

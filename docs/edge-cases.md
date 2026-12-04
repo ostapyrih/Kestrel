@@ -60,27 +60,11 @@ Windows, Android) or reasoning.
 | E42 | Sync | A chat deleted while a sibling was closed came back later | Delete a B chat on one device while another is offline; the offline one starts, catches up from the propagation node and forwards old messages of that chat | Deleted chat reappeared on every device | Fixed (refactor/screens): the deleting device stores the group tombstone itself (cut-off = deletion time, also sent in `delete_chat`), and `_persistIncoming` drops network copies older than the tombstone | `chat_delete_test` (late synced copy) | P1 ✅ |
 | E43 | App | NomadNet browser froze Android ("not responding") on larger pages | Pages/resources of tens of KB | Pure-Dart AES decrypt, bz2, SHA-256 and the Micron parse ran on the UI isolate; progress repainted per part | Fixed (refactor/screens): resources > 16 KiB are decrypted/unpacked/hashed and pages > 8 K chars parsed in `Isolate.run`; progress repaints ≤ 10/s | `network_unit_test`, `browser_controller_test` (large page) | P2 ✅ |
 
-## Suggested order of work
+## Open items
 
-**P1 (data loss / stuck sync)**
-1. **E22** — skip malformed items instead of rolling back the whole backfill batch
-   (log and count them, apply the rest). One broken legacy record must never
-   block a whole history.
-2. **E10** — make the gap cap visible instead of silent: a skipped range becomes
-   a journal/UI note ("N messages were not recoverable"), so E16's pruning and
-   E10's cap are never invisible.
-3. **E19** — resume the backfill when the device comes online (not only on
-   `noSibling`): keep `_active` and rotate siblings instead of giving up.
-4. **E35** — back the presence announce off once siblings are alive (minutes,
-   not seconds; announces only for discovery, data packets for liveness), and
-   use a much slower cadence when the only transport is LoRa.
-
-**P2 (user-visible, self-healing)** — E3 role flag rollback, E7 `nudge()` on app
-resume, E17 send failure diagnostics, E30 apply failure logging, E31 total path
-budget, E32 automatic backfill resume, E26 dynamic announce cadence.
-
-**P3** — E18 record storage compaction (SQLite for `sync/log`), E23/E33 backfill
-progress wording, E5/E11 memory hygiene.
+All P1 rows are fixed; E7 is covered by the catch-up on app resume (E39). The rows not marked fixed are open;
+the most useful next: E17 (send failures are silent), E30 (apply failures are not logged), E31 (no total path
+budget for "Sync now"), then E16 and E29; P3 last (E18 record storage compaction, E23/E33 progress wording).
 
 ## How to verify a row
 
@@ -88,5 +72,4 @@ progress wording, E5/E11 memory hygiene.
 `test/device_sync_e2e_test.dart` are the hooks for presence/sync rows; the app
 rows are covered by `app/test/history_backfill_test.dart`,
 `app/test/group_test.dart` and `app/test/node_service_test.dart`. Anything marked
-`—` needs either a real three-device session or a new test — say the word and I
-write the test first (TDD) before the fix.
+`—` needs either a real three-device session or a new test (written before the fix).

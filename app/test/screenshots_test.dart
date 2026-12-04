@@ -24,14 +24,24 @@ void main() {
 
   Future<void> loadFonts() async {
     Future<ByteData> read(String f) async =>
-        ByteData.sublistView(await File('$fontDir/$f').readAsBytes());
-    final roboto = FontLoader('Roboto')
-      ..addFont(read('roboto-regular.ttf'))
-      ..addFont(read('roboto-bold.ttf'))
-      ..addFont(read('roboto-medium.ttf'));
-    await roboto.load();
+        ByteData.sublistView(await File(f).readAsBytes());
+    // the app's own fonts (bundled assets), Material icons from the SDK
+    final inter = FontLoader('Inter');
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      inter.addFont(read('assets/fonts/inter/Inter-$w.ttf'));
+    }
+    await inter.load();
+    final mono = FontLoader('JetBrainsMono')
+      ..addFont(read('assets/fonts/JetBrainsMono-Regular.ttf'))
+      ..addFont(read('assets/fonts/JetBrainsMono-Bold.ttf'));
+    await mono.load();
+    // `kestrelMonoFamily` is `monospace` on Android, the platform tests run as
+    final monoAlias = FontLoader('monospace')
+      ..addFont(read('assets/fonts/JetBrainsMono-Regular.ttf'))
+      ..addFont(read('assets/fonts/JetBrainsMono-Bold.ttf'));
+    await monoAlias.load();
     final icons = FontLoader('MaterialIcons')
-      ..addFont(read('materialicons-regular.otf'));
+      ..addFont(read('$fontDir/materialicons-regular.otf'));
     await icons.load();
   }
 
@@ -47,6 +57,8 @@ void main() {
     tester.platformDispatcher.localesTestValue = [const Locale('uk')];
     await tester.pumpWidget(
       ProviderScope(
+        // a fresh tree per shot (the app keeps its first home otherwise)
+        key: ValueKey(name),
         overrides: fixtureOverrides(conn: NodeConnection.online),
         child: RepaintBoundary(
           key: key,
@@ -72,10 +84,15 @@ void main() {
     if (enabled && fontDir != null) await loadFonts();
   });
 
-  testWidgets('screenshots', (tester) async {
-    addTearDown(tester.view.resetPhysicalSize);
-    await shot(tester, const ChatsScreen(), 'chats');
-    await shot(tester, const ChatScreen(chatId: 1), 'chat');
-    await shot(tester, const SettingsScreen(), 'settings');
-  }, skip: !enabled || fontDir == null);
+  // one test per shot: a fresh binding each time
+  for (final (name, home) in [
+    ('chats', const ChatsScreen() as Widget),
+    ('chat', const ChatScreen(chatId: 1)),
+    ('settings', const SettingsScreen()),
+  ]) {
+    testWidgets('screenshot $name', (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      await shot(tester, home, name);
+    }, skip: !enabled || fontDir == null);
+  }
 }
