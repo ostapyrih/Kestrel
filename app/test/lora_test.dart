@@ -371,11 +371,19 @@ void main() {
       return fake;
     }
 
+    /// The phone LoRa tab shows a channel summary; the form is a page.
+    Future<void> openChannel(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey('lora-channel')));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets(
       'shows the EU defaults, the source and the regulations warning',
       (tester) async {
         await show(tester);
         expect(find.text('LoRa радіо'), findsOneWidget);
+        expect(find.textContaining('869.525'), findsOneWidget);
+        await openChannel(tester);
         expect(
           tester
               .widget<TextField>(find.byKey(const ValueKey('lora-frequency')))
@@ -408,6 +416,7 @@ void main() {
       tester,
     ) async {
       final fake = await show(tester);
+      await openChannel(tester);
       await tester.enterText(
         find.byKey(const ValueKey('lora-frequency')),
         '50',
@@ -427,6 +436,7 @@ void main() {
 
     testWidgets('valid custom values are applied in Hz', (tester) async {
       final fake = await show(tester);
+      await openChannel(tester);
       await tester.enterText(
         find.byKey(const ValueKey('lora-frequency')),
         '868,3',
@@ -449,14 +459,21 @@ void main() {
       tester,
     ) async {
       await show(tester);
-      await tester.tap(find.byKey(const ValueKey('lora-preset')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.textContaining('Далі (').last);
+      await openChannel(tester);
+      expect(find.byKey(const ValueKey('preset-picked-eu869')), findsOneWidget);
+      await tester.tap(find.textContaining('Далі ('));
       await tester.pumpAndSettle();
       expect(find.text('SF10'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('preset-picked-longer')),
+        findsOneWidget,
+      );
       await tester.enterText(find.byKey(const ValueKey('lora-txpower')), '3');
       await tester.pump();
-      expect(find.text('Свої значення'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('preset-picked-custom')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('enabling asks for the regulations once, then stores it', (
@@ -562,6 +579,18 @@ void main() {
         expect(find.textContaining('≈'), findsOneWidget);
       },
     );
+
+    testWidgets('desktop: the channel form sits on the tab itself', (
+      tester,
+    ) async {
+      await show(tester);
+      tester.view.physicalSize = const Size(2800, 2400);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('lora-channel')), findsNothing);
+      expect(find.byKey(const ValueKey('lora-frequency')), findsOneWidget);
+      expect(find.byKey(const ValueKey('lora-apply')), findsOneWidget);
+      expect(find.byKey(const ValueKey('lora-pick-device')), findsOneWidget);
+    });
 
     testWidgets('status: shows the error while not connected', (tester) async {
       final fake = await show(

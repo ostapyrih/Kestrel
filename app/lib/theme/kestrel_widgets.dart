@@ -1318,14 +1318,13 @@ class KDialog extends StatelessWidget {
       ),
       ...children,
       if (actions.isNotEmpty)
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            for (final (i, a) in actions.indexed) ...[
-              if (i > 0) const SizedBox(width: 8),
-              a,
-            ],
-          ],
+        // a narrow phone stacks the buttons instead of overflowing
+        OverflowBar(
+          alignment: MainAxisAlignment.end,
+          spacing: 8,
+          overflowSpacing: 8,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: actions,
         ),
     ];
     return Center(
