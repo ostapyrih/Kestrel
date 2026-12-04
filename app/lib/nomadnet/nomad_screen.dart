@@ -358,46 +358,51 @@ class _BookmarkRow extends ConsumerWidget {
         ),
       ],
     );
+    // own Material: the desktop list pane paints a coloured box that would
+    // hide the ink (hover, splash) of an InkWell without one
     return Builder(
-      builder: (anchor) => InkWell(
-        key: ValueKey('nn-bookmark-${bookmark.url}'),
-        onTap: u == null ? null : () => onOpen(u),
-        onLongPress: () => menu(anchor),
-        onSecondaryTap: () => menu(anchor),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          child: Row(
-            children: [
-              KIcon(KIcons.bookmark, size: 20, color: c.accentText),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
+      builder: (anchor) => Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          key: ValueKey('nn-bookmark-${bookmark.url}'),
+          onTap: u == null ? null : () => onOpen(u),
+          onLongPress: () => menu(anchor),
+          onSecondaryTap: () => menu(anchor),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+            child: Row(
+              children: [
+                KIcon(KIcons.bookmark, size: 20, color: c.accentText),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: c.muted,
-                        fontFamily: kestrelMonoFamily,
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: c.muted,
+                          fontFamily: kestrelMonoFamily,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1659,13 +1664,8 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
       autoLoadImages: c.autoLoadImages,
       loadPartial: c.loadPartial,
     );
-    if (!widget.desktop) return view;
-    return Align(
-      alignment: Alignment.topLeft,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760 + 80),
-        child: view,
-      ),
-    );
+    // desktop: the page takes the whole pane, so wide pages fit at a
+    // readable size instead of shrinking into a fixed column
+    return view;
   }
 }
