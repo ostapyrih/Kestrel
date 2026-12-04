@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:reticulum/reticulum.dart';
 
@@ -6,11 +7,43 @@ import '../node/node_service.dart';
 import 'lora_model.dart';
 import 'lora_transports.dart';
 
+/// A peer or node whose announce came in over the radio (`Lora.dc.html`:
+/// the map and the list under it). RSSI/SNR are those of the packet that
+/// carried the announce, i.e. of the last radio hop.
+class LoraHeard {
+  const LoraHeard({
+    required this.hash,
+    required this.name,
+    required this.hops,
+    required this.at,
+    this.rssi,
+    this.snr,
+  });
+
+  /// Destination hash, hex.
+  final String hash;
+
+  /// Announced name, or null.
+  final String? name;
+  final int hops;
+  final int? rssi;
+  final double? snr;
+  final DateTime at;
+}
+
 /// What the LoRa settings page shows.
 class LoraView {
-  const LoraView({required this.settings, this.status, this.starting = false});
+  const LoraView({
+    required this.settings,
+    this.status,
+    this.starting = false,
+    this.heard = const [],
+  });
 
   final LoraSettings settings;
+
+  /// Heard over the radio since the RNode connected, newest first.
+  final List<LoraHeard> heard;
 
   /// Null while no interface exists (disabled / not configured).
   final RNodeStatus? status;
@@ -41,11 +74,21 @@ class LoraService implements LoraController {
     required this.store,
     required this.node,
     required this.transports,
+    this.announces,
   });
 
   final LoraStore store;
   final NodeService node;
   final LoraTransports transports;
+
+  /// Every accepted announce (the node's Reticulum), read after the RNode
+  /// was attached; the ones that came in over the RNode are kept.
+  final Stream<AnnounceEvent> Function()? announces;
+
+  /// At most this many heard destinations are kept.
+  static const maxHeard = 40;
+  final Map<String, LoraHeard> _heard = {};
+  StreamSubscription<AnnounceEvent>? _annSub;
 
   LoraSettings _settings = const LoraSettings();
   RNodeInterface? _iface;
@@ -68,7 +111,48 @@ class LoraService implements LoraController {
     settings: _settings,
     status: _iface?.status,
     starting: _iface != null && !_iface!.online && _iface!.status.error == null,
+    heard: _heardList(),
   );
+
+  List<LoraHeard> _heardList() =>
+      _heard.values.toList()..sort((a, b) => b.at.compareTo(a.at));
+
+  static final _deliveryName = toHex(
+    Destination.nameHashFor('lxmf', const ['delivery']),
+  );
+  static final _nomadName = toHex(
+    Destination.nameHashFor('nomadnetwork', const ['node']),
+  );
+
+  void _onAnnounce(AnnounceEvent e) {
+    final i = _iface;
+    if (i == null || !identical(e.interface, i)) return;
+    final nh = toHex(e.announce.nameHash);
+    String? name;
+    if (nh == _deliveryName) {
+      name = LxmAnnounceData.parse(e.appData).displayName;
+    } else if (nh == _nomadName && e.appData.isNotEmpty) {
+      name = utf8.decode(e.appData, allowMalformed: true);
+    } else {
+      return; // propagation nodes, other apps
+    }
+    final st = i.status;
+    final hash = toHex(e.destinationHash);
+    _heard[hash] = LoraHeard(
+      hash: hash,
+      name: (name ?? '').trim().isEmpty ? null : name!.trim(),
+      hops: e.hops,
+      rssi: st.rssi,
+      snr: st.snr,
+      at: DateTime.now(),
+    );
+    if (_heard.length > maxHeard) {
+      final oldest = _heardList().last;
+      _heard.remove(oldest.hash);
+    }
+    _emit();
+  }
+
   @override
   Stream<LoraView> get changes => _changes.stream;
 
@@ -133,6 +217,9 @@ class LoraService implements LoraController {
     _iface = i;
     _sub = i.statusChanges.listen((_) => _emit());
     await node.addInterface(i);
+    if (identical(_iface, i)) {
+      _annSub = announces?.call().listen(_onAnnounce);
+    }
   }
 
   Future<void> _disconnect() async {
@@ -141,6 +228,9 @@ class LoraService implements LoraController {
     _iface = null;
     await _sub?.cancel();
     _sub = null;
+    await _annSub?.cancel();
+    _annSub = null;
+    _heard.clear();
     await node.removeInterface(i);
     await i.stop(); // radio off, "leave", close the port
   }
