@@ -27,5 +27,5 @@
 - [ ] **iOS real-time push:** only possible with an Apple Developer account (APNs); until then iOS checks are periodic (BGAppRefresh).
 
 ## NomadNet browser
-- [ ] **Full Micron rendering:** tables, images and partials (today tables are plain monospace text and images show as `[image: alt]`).
+- [x] **Full Micron rendering:** tables (box-drawn like NomadNet), images (from the node's `/media`, automatically on fast links, on tap otherwise) and partials (with refresh and `p:` links).
 - [ ] **`rrc://` links** from pages (open a room once native RRC exists).

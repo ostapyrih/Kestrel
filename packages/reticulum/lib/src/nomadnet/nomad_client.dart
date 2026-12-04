@@ -171,17 +171,19 @@ class NomadClient {
   /// Requests [path] from the node [hash].
   ///
   /// [data] is the request data NomadNet sends (`field_*` / `var_*`, see
-  /// `buildNomadRequestData`). With [identify] and an [identity] the link is
+  /// `buildNomadRequestData`; `{'path': ..., 'key': null}` for an image from
+  /// `/media`, see [nomadMediaRequestData]). With [identify] and an [identity] the link is
   /// identified before the first request (reveals the identity to the node).
   NomadFetch fetch(
     Uint8List hash,
     String path, {
-    Map<String, String>? data,
+    Map<String, Object?>? data,
     bool identify = false,
     Identity? identity,
   }) {
     final key = toHex(hash);
     final isFile = path.startsWith('/file/');
+    final isMedia = path == '/media';
     final started = DateTime.now();
     RequestReceipt? receipt;
     Timer? stall;
@@ -259,7 +261,7 @@ class NomadClient {
       final rr = await link.request(
         path,
         data: data,
-        maxResponseSize: isFile ? maxFileSize : maxPageSize,
+        maxResponseSize: (isFile || isMedia) ? maxFileSize : maxPageSize,
         onProgress: (r) {
           if (r.status == RequestStatus.receiving) {
             armStall();

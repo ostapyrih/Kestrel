@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/gestures.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +13,16 @@ import 'micron_parser.dart';
 typedef MicronLinkTap = void Function(
   String target,
   Map<String, String>? requestData,
+);
+
+/// Loads a page image (`` `( `` line) from [url]; throws on failure.
+typedef MicronImageLoader = Future<Uint8List> Function(String url);
+
+/// Loads a partial (`` `{ `` line): Micron text from [url] with request
+/// [data]; throws on failure.
+typedef MicronPartialLoader = Future<String> Function(
+  String url,
+  Map<String, String>? data,
 );
 
 /// Pinch-zoom limits (multiplier on top of fit-to-width).
@@ -45,6 +58,10 @@ class MicronView extends StatefulWidget {
     this.zoom = 1,
     this.onZoomChanged,
     this.wrapAll = false,
+    this.loadImage,
+    this.autoLoadImages = true,
+    this.loadPartial,
+    this.embedded = false,
   });
 
   final MicronDocument document;
@@ -64,6 +81,19 @@ class MicronView extends StatefulWidget {
 
   /// Wrap every line, structural ones included (no fit, no horizontal scroll).
   final bool wrapAll;
+
+  /// Loads page images; without it images show their alt text.
+  final MicronImageLoader? loadImage;
+
+  /// Load images as soon as they are shown; otherwise each waits for a tap.
+  final bool autoLoadImages;
+
+  /// Loads partials; without it they stay "⧖".
+  final MicronPartialLoader? loadPartial;
+
+  /// Drawn inside another page (a loaded partial): a plain column at
+  /// [fontSize], no scrolling, zoom or selection area of its own.
+  final bool embedded;
 
   @override
   State<MicronView> createState() => MicronViewState();
@@ -156,6 +186,7 @@ class MicronViewState extends State<MicronView> {
     _collapsed.clear();
     _recognizers.clear();
     _keys.clear();
+    _partialKeys.clear();
   }
 
   @override
@@ -248,14 +279,32 @@ class MicronViewState extends State<MicronView> {
   }
 
   void _tapLink(MicronLinkSpan l) {
-    if (l.target.startsWith('#')) {
+    if (l.target.startsWith('#') && !widget.embedded) {
       scrollToAnchor(l.target.substring(1));
       return;
     }
-    widget.onLink(
-      l.target,
-      buildNomadRequestData(l.fields, collectFields()),
-    );
+    _link(l.target, buildNomadRequestData(l.fields, collectFields()));
+  }
+
+  final _partialKeys = <int, GlobalKey<_PartialBlockState>>{};
+
+  /// `p:id1:id2` reloads the partials with those ids; everything else goes
+  /// to [MicronView.onLink]. A partial's own page passes everything up.
+  void _link(String target, Map<String, String>? data) {
+    if (target.startsWith('p:') && !widget.embedded) {
+      reloadPartials(target.split(':').skip(1).toSet());
+      return;
+    }
+    widget.onLink(target, data);
+  }
+
+  /// Reloads the partials whose `pid=` is in [ids].
+  void reloadPartials(Set<String> ids) {
+    final blocks = widget.document.blocks;
+    for (final e in _partialKeys.entries) {
+      final id = blocks[e.key].partial?.id;
+      if (id != null && ids.contains(id)) e.value.currentState?.reload();
+    }
   }
 
   double get _charW => _fs * micronCharEm;
@@ -318,6 +367,25 @@ class MicronViewState extends State<MicronView> {
     final doc = widget.document;
     final bg = doc.background != null ? Color(0xFF000000 | doc.background!) : null;
     final visible = _visible();
+    if (widget.embedded) {
+      _fs = widget.fontSize;
+      return LayoutBuilder(
+        builder: (context, box) {
+          final w = box.maxWidth.isFinite ? box.maxWidth : 400.0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final i in visible)
+                KeyedSubtree(
+                  key: _keys.putIfAbsent(i, GlobalKey.new),
+                  child: _block(context, i, doc.blocks[i], w),
+                ),
+            ],
+          );
+        },
+      );
+    }
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
     final child = LayoutBuilder(
       builder: (context, box) {
@@ -587,6 +655,44 @@ class MicronViewState extends State<MicronView> {
         );
       case MicronBlockKind.heading:
         return _prose(proseW, _heading(context, i, b));
+      case MicronBlockKind.image:
+        return _prose(
+          proseW,
+          _indent(
+            b,
+            _ImageBlock(
+              key: ValueKey('micron-image-$i'),
+              image: b.image!,
+              align: b.align,
+              load: widget.loadImage,
+              auto: widget.autoLoadImages,
+              charWidth: _charW,
+              lineHeight: _fs * 1.25,
+              style: _textStyle(context, const MicronStyle()),
+            ),
+          ),
+        );
+      case MicronBlockKind.partial:
+        return _prose(
+          proseW,
+          _indent(
+            b,
+            _PartialBlock(
+              key: _partialKeys.putIfAbsent(i, GlobalKey.new),
+              partial: b.partial!,
+              load: widget.loadPartial,
+              fields: collectFields,
+              fontSize: _fs,
+              wrapAll: widget.wrapAll,
+              style: _textStyle(context, const MicronStyle()),
+              onLink: _link,
+              loadImage: widget.loadImage,
+              autoLoadImages: widget.autoLoadImages,
+              background: widget.document.background,
+              foreground: widget.document.foreground,
+            ),
+          ),
+        );
       case MicronBlockKind.text:
         final line = _line(context, i, b);
         return _nowrap(i) ? _indent(b, line) : _prose(proseW, _indent(b, line));
@@ -596,14 +702,17 @@ class MicronViewState extends State<MicronView> {
   Widget _line(BuildContext context, int i, MicronBlock b) {
     final solid = _infos[i].solid;
     if (!b.hasInputs) {
-      return SizedBox(
-        width: double.infinity,
-        child: Text.rich(
+      // Flutter aligns a line without its trailing spaces; a terminal (and
+      // NomadNet) counts them. Centred or right-aligned art made of coloured
+      // cells would slide by half a cell per trailing space, so lines that
+      // never wrap are placed by their full width in columns instead.
+      final byColumns = _nowrap(i) && b.align != MicronAlign.left;
+      final text = Text.rich(
           TextSpan(children: [
             for (var j = 0; j < b.spans.length; j++)
               _span(context, i, j, b.spans[j], solid: solid),
           ]),
-          textAlign: _align(b.align),
+          textAlign: byColumns ? TextAlign.left : _align(b.align),
           softWrap: !_nowrap(i),
           style: _textStyle(context, const MicronStyle(), solid: solid),
           strutStyle: solid
@@ -621,8 +730,19 @@ class MicronViewState extends State<MicronView> {
             applyHeightToLastDescent: !solid,
             leadingDistribution: TextLeadingDistribution.even,
           ),
-        ),
-      );
+        );
+      if (byColumns) {
+        return Align(
+          alignment: b.align == MicronAlign.center
+              ? Alignment.topCenter
+              : Alignment.topRight,
+          child: SizedBox(
+            width: displayColumns(b.plainText) * _charW,
+            child: text,
+          ),
+        );
+      }
+      return SizedBox(width: double.infinity, child: text);
     }
     return SizedBox(
       width: double.infinity,
@@ -675,5 +795,243 @@ class MicronViewState extends State<MicronView> {
       );
     }
     return bar;
+  }
+}
+
+/// An image line: the picture once loaded (sized in character cells when the
+/// page says so), its alt text while loading or waiting for a tap, and
+/// NomadNet's error line when it cannot be loaded.
+class _ImageBlock extends StatefulWidget {
+  const _ImageBlock({
+    super.key,
+    required this.image,
+    required this.align,
+    required this.load,
+    required this.auto,
+    required this.charWidth,
+    required this.lineHeight,
+    required this.style,
+  });
+
+  final MicronImage image;
+  final MicronAlign align;
+  final MicronImageLoader? load;
+  final bool auto;
+  final double charWidth;
+  final double lineHeight;
+  final TextStyle style;
+
+  @override
+  State<_ImageBlock> createState() => _ImageBlockState();
+}
+
+class _ImageBlockState extends State<_ImageBlock> {
+  Uint8List? _bytes;
+  bool _loading = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.auto && widget.load != null) {
+      _loading = true;
+      unawaited(_fetch());
+    }
+  }
+
+  void _start() {
+    if (widget.load == null || _loading) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    unawaited(_fetch());
+  }
+
+  Future<void> _fetch() async {
+    final load = widget.load!;
+    try {
+      final b = await load(widget.image.url);
+      if (mounted) setState(() => _bytes = b);
+    } on Object {
+      if (mounted) setState(() => _failed = true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  String get _name => widget.image.alt.isNotEmpty
+      ? widget.image.alt
+      : (widget.image.url.isNotEmpty ? widget.image.url : 'image');
+
+  @override
+  Widget build(BuildContext context) {
+    final alignment = switch (widget.align) {
+      MicronAlign.left => Alignment.centerLeft,
+      MicronAlign.center => Alignment.center,
+      MicronAlign.right => Alignment.centerRight,
+    };
+    final bytes = _bytes;
+    Widget child;
+    if (bytes != null) {
+      final w = widget.image.width;
+      final h = widget.image.height;
+      child = Image.memory(
+        bytes,
+        width: w == null ? null : w * widget.charWidth,
+        height: h == null ? null : h * widget.lineHeight,
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+        semanticLabel: widget.image.alt.isEmpty ? null : widget.image.alt,
+        errorBuilder: (context, _, _) => Text(
+          '[⚠ Error loading image: $_name]',
+          style: widget.style,
+        ),
+      );
+    } else if (_failed || widget.load == null) {
+      child = Text('[⚠ Error loading image: $_name]', style: widget.style);
+      if (widget.load != null) {
+        child = InkWell(onTap: _start, child: child);
+      }
+    } else if (_loading) {
+      child = Text('[⧖ $_name]', style: widget.style);
+    } else {
+      child = InkWell(
+        key: const ValueKey('micron-image-load'),
+        onTap: _start,
+        child: Text(
+          '[▸ $_name]',
+          style: widget.style.copyWith(
+            decoration: TextDecoration.underline,
+          ),
+        ),
+      );
+    }
+    return Align(alignment: alignment, child: child);
+  }
+}
+
+/// A partial: "⧖" until its Micron arrives, then that Micron drawn in place
+/// (an embedded [MicronView]); reloaded every `refresh` seconds and on
+/// `p:<id>` links.
+class _PartialBlock extends StatefulWidget {
+  const _PartialBlock({
+    super.key,
+    required this.partial,
+    required this.load,
+    required this.fields,
+    required this.fontSize,
+    required this.wrapAll,
+    required this.style,
+    required this.onLink,
+    required this.loadImage,
+    required this.autoLoadImages,
+    this.background,
+    this.foreground,
+  });
+
+  final MicronPartial partial;
+  final MicronPartialLoader? load;
+  final Map<String, String> Function() fields;
+  final double fontSize;
+  final bool wrapAll;
+  final TextStyle style;
+  final MicronLinkTap onLink;
+  final MicronImageLoader? loadImage;
+  final bool autoLoadImages;
+  final int? background;
+  final int? foreground;
+
+  @override
+  State<_PartialBlock> createState() => _PartialBlockState();
+}
+
+class _PartialBlockState extends State<_PartialBlock> {
+  String? _markup;
+  MicronDocument? _doc;
+  bool? _docDark;
+  String? _error;
+  bool _loading = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(reload());
+    final r = widget.partial.refreshSeconds;
+    if (r != null) {
+      _timer = Timer.periodic(
+        Duration(milliseconds: (r * 1000).round()),
+        (_) => unawaited(reload()),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  /// Loads the partial again (ignored while a load is running).
+  Future<void> reload() async {
+    final load = widget.load;
+    if (load == null || _loading) return;
+    _loading = true;
+    try {
+      final data = buildNomadRequestData(widget.partial.fields, widget.fields());
+      final text = await load(widget.partial.url, data);
+      if (!mounted) return;
+      setState(() {
+        _markup = text;
+        _doc = null;
+        _error = null;
+      });
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e is NomadException && e.message.isNotEmpty
+            ? e.message
+            : 'The resource transfer failed';
+      });
+    } finally {
+      _loading = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final markup = _markup;
+    if (markup == null) {
+      return Text(
+        _error == null
+            ? '⧖'
+            : 'Could not load partial ${widget.partial.url}: $_error',
+        style: widget.style,
+      );
+    }
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    if (_doc == null || _docDark != dark) {
+      final d = parseMicron(markup, dark: dark);
+      _docDark = dark;
+      _doc = MicronDocument(
+        blocks: d.blocks,
+        anchors: d.anchors,
+        cacheSeconds: d.cacheSeconds,
+        background: widget.background,
+        foreground: widget.foreground,
+      );
+    }
+    return MicronView(
+      document: _doc!,
+      onLink: widget.onLink,
+      embedded: true,
+      fontSize: widget.fontSize,
+      wrapAll: widget.wrapAll,
+      padding: EdgeInsets.zero,
+      loadImage: widget.loadImage,
+      autoLoadImages: widget.autoLoadImages,
+      loadPartial: widget.load,
+    );
   }
 }

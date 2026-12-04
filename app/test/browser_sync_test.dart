@@ -132,6 +132,55 @@ void main() {
         BrowserOps.bookmarkPut(url1, '$title$ts', ts, ts);
     Map<String, Object?> del(int ts) => BrowserOps.bookmarkDel(url1, ts);
 
+    test('ops from another device refresh the open lists', () async {
+      final seen = <int>[];
+      final sub = s.watch(s.bookmarks).listen((l) => seen.add(l.length));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(seen, [0]);
+      await b.apply([put(10)]);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await sub.cancel();
+      expect(seen, [0, 1]);
+    });
+
+    test(
+      'LoRa tags: sent the first time, applied on the other devices',
+      () async {
+        final h = 'ab' * 16;
+        await s.upsertAnnounced(
+          h,
+          name: 'Hill',
+          hops: 2,
+          lora: true,
+          nowMs: 50,
+        );
+        await s.upsertAnnounced(
+          h,
+          name: 'Hill',
+          hops: 2,
+          lora: true,
+          nowMs: 60,
+        );
+        final out = await b.pending(limit: 10);
+        expect(out.map((p) => p.op['op']), ['lora.seen']);
+        expect(out.single.op['ts'], 50);
+
+        // another device: an unknown node gets the name and the tag
+        final g = 'cd' * 16;
+        expect(await b.apply([BrowserOps.loraSeen(g, 'Tower', 70)]), 1);
+        var n = (await s.node(g))!;
+        expect(n.name, 'Tower');
+        expect(n.loraSeen, 70);
+        // an older record does not move it back; a known name is kept
+        await s.upsertAnnounced(g, name: 'Tower 2', hops: 1, nowMs: 80);
+        expect(await b.apply([BrowserOps.loraSeen(g, 'Old', 40)]), 0);
+        n = (await s.node(g))!;
+        expect(n.name, 'Tower 2');
+        expect(n.loraSeen, 70);
+        expect(n.viaLora, isTrue);
+      },
+    );
+
     test('last writer wins per key, whatever the arrival order', () async {
       expect(await b.apply([put(10), put(30), put(20)]), 2);
       expect((await s.bookmarks()).single.title, 't30');

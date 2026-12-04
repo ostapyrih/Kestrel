@@ -344,4 +344,47 @@ void main() {
       expect(h.map((e) => e.title), ['B', 'A']);
     });
   });
+
+  group('images and partials', () {
+    test('an image is requested from /media and cached', () async {
+      await load('$hash:/page/a.mu', 'x');
+      final f = c.loadImage(':/media/pic.webp');
+      await settle();
+      final r = requests.last;
+      expect(r.path, '/media');
+      expect(r.data, {'path': '/media/pic.webp', 'key': null});
+      r.respondBytes([1, 2, 3]);
+      expect(await f, [1, 2, 3]);
+      final n = requests.length;
+      expect(await c.loadImage('$hash:/media/pic.webp'), [1, 2, 3]);
+      expect(requests.length, n, reason: 'served from the cache');
+    });
+
+    test('a partial is fetched with its data and trimmed', () async {
+      await load('$hash:/page/a.mu', 'x');
+      final f = c.loadPartial(':/page/p.mu`a=1', {'field_x': 'y'});
+      await settle();
+      final r = requests.last;
+      expect(r.path, '/page/p.mu');
+      expect(r.data, {'var_a': '1', 'field_x': 'y'});
+      r.respond('partial text\n\n');
+      expect(await f, 'partial text');
+    });
+
+    test('p: links are not an error', () async {
+      await load('$hash:/page/a.mu', 'x');
+      await c.followLink('p:clock', null);
+      expect(c.phase, BrowserPhase.loaded);
+    });
+
+    test('images load by themselves only after a fast page', () async {
+      await load('$hash:/page/a.mu', 'x');
+      // FakeFetch.respond: 100 bytes in 1.5 s, about 0.5 kbit/s
+      expect(c.autoLoadImages, isFalse);
+      await c.open('$hash:/page/a.mu');
+      await settle();
+      expect(c.fromCache, isTrue);
+      expect(c.autoLoadImages, isTrue);
+    });
+  });
 }

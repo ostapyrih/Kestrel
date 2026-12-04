@@ -69,13 +69,20 @@ class NomadService {
   void _onAnnounce(AnnounceEvent e) {
     final n = NomadNodeAnnounce.fromEvent(e);
     if (n == null) return;
-    unawaited(store.upsertAnnounced(n.hashHex, name: n.name, hops: n.hops));
+    unawaited(
+      store.upsertAnnounced(
+        n.hashHex,
+        name: n.name,
+        hops: n.hops,
+        lora: e.interface is RNodeInterface,
+      ),
+    );
   }
 
   NomadFetch _fetch(
     Uint8List hash,
     String path, {
-    Map<String, String>? data,
+    Map<String, Object?>? data,
     bool identify = false,
   }) => _client!.fetch(
     hash,

@@ -80,7 +80,7 @@ List<_Cell> _merge(List<_Cell> row) {
 int _columns(List<_Cell> row) => row.fold(0, (n, c) => n + c.$1.runes.length);
 
 void main() {
-  for (final name in ['alert_map', 'edge_cases']) {
+  for (final name in ['alert_map', 'edge_cases', 'tables']) {
     test('$name: rows, columns and cell colours match NomadNet', () {
       final ref = _reference(name);
       final got = _kestrel(name);

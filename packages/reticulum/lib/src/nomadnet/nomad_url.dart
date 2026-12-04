@@ -212,3 +212,11 @@ Map<String, String>? buildNomadRequestData(
   }
   return data;
 }
+
+/// Request data for an image from a node's `/media` handler
+/// (`Browser.__get_image_request_data`): the image's [path] and an unused
+/// `key`, which the node requires to be present.
+Map<String, Object?> nomadMediaRequestData(String path) => {
+      'path': path,
+      'key': null,
+    };

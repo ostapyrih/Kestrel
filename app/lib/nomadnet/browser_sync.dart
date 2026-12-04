@@ -109,6 +109,14 @@ abstract final class BrowserOps {
     'ts': ts,
   };
 
+  /// The node [node] was heard over LoRa (first time on that device, [ts]).
+  static Map<String, Object?> loraSeen(String node, String name, int ts) => {
+    'op': 'lora.seen',
+    'node': node,
+    'name': name,
+    'ts': ts,
+  };
+
   static Map<String, Object?> settingPut(
     String node,
     String key,
@@ -176,6 +184,11 @@ _Op? _parse(Object? raw) {
       final node = str('node', 64);
       if (node == null) return null;
       return _Op(name, BrowserOps.favDel(node, ts), 'f:$node', ts);
+    case 'lora.seen':
+      final node = str('node', 64);
+      final nm = raw['name'] is String ? raw['name']! as String : '';
+      if (node == null || nm.length > _maxText) return null;
+      return _Op(name, BrowserOps.loraSeen(node, nm, ts), 'l:$node', ts);
     case 'node_settings.put':
       final node = str('node', 64);
       final key = str('key', 32);
@@ -327,9 +340,7 @@ class BrowserSyncStore {
   }
 
   /// Decodes the `op` column of [rows] (history backfill).
-  static List<Map<String, Object?>> decodeOps(
-    List<Map<String, Object?>> rows,
-  ) {
+  static List<Map<String, Object?>> decodeOps(List<Map<String, Object?>> rows) {
     final out = <Map<String, Object?>>[];
     for (final r in rows) {
       final op = json.decode(r['op']! as String);
@@ -494,6 +505,8 @@ class BrowserSyncStore {
       }
       if (historyChanged) await prune(t);
     });
+    // the browser's lists watch the NomadNet topic: show what arrived
+    if (n > 0) adb.notify(DbTopics.onlyNomad);
     return n;
   }
 
@@ -555,6 +568,15 @@ class BrowserSyncStore {
           {'favourite': 0},
           where: 'hash = ?',
           whereArgs: [m['node']],
+        );
+      case 'lora.seen':
+        await _ensureNode(t, m['node']! as String, op.ts);
+        await t.rawUpdate(
+          'UPDATE nomad_nodes SET '
+          'lora_seen = MAX(COALESCE(lora_seen, 0), ?), '
+          "name = CASE WHEN name = '' THEN ? ELSE name END "
+          'WHERE hash = ?',
+          [op.ts, m['name'], m['node']],
         );
       case 'node_settings.put':
         final node = m['node']! as String;

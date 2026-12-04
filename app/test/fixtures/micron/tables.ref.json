@@ -1,0 +1,143 @@
+[
+ [
+  {
+   "text": "",
+   "style": null
+  },
+  {
+   "text": "Tables",
+   "style": "222|bbb|||"
+  }
+ ],
+ [],
+ [
+  {
+   "text": "┌────────────────────────────────┬──────┬────────┐",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "│ Node                           │ Hops │ Status │",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "├────────────────────────────────┼──────┼────────┤",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "│ Alpha                          │    1 │   ",
+   "style": "ddd|default|||"
+  },
+  {
+   "text": "up",
+   "style": "0f0|default|||"
+  },
+  {
+   "text": "   │",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "│ Bravo station with a long name │   12 │  down  │",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "│ ",
+   "style": "ddd|default|||"
+  },
+  {
+   "text": "Charlie",
+   "style": "ddd|default|b||"
+  },
+  {
+   "text": "                        │    3 │        │",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "└────────────────────────────────┴──────┴────────┘",
+   "style": "ddd|default|||"
+  }
+ ],
+ [],
+ [
+  {
+   "text": "┌────────────────┬─────────────────────┐",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "│ Key            │ Value               │",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "├────────────────┼─────────────────────┤",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "│ a very long k… │                   1 │",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "│ b              │ ",
+   "style": "ddd|default|||"
+  },
+  {
+   "text": "coloured value here",
+   "style": "33f|default|||"
+  },
+  {
+   "text": " │",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "└────────────────┴─────────────────────┘",
+   "style": "ddd|default|||"
+  }
+ ],
+ [],
+ [
+  {
+   "text": "| only a header |",
+   "style": "ddd|default|||"
+  }
+ ],
+ [],
+ [
+  {
+   "text": "|日本|Б|",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "|:-:|:-:|",
+   "style": "ddd|default|||"
+  }
+ ],
+ [
+  {
+   "text": "|x|ІЇ|",
+   "style": "ddd|default|||"
+  }
+ ],
+ []
+]

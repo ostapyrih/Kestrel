@@ -345,6 +345,9 @@ CREATE TABLE group_legacy_devices (
   name TEXT NOT NULL
 )''',
   ]),
+  // When a NomadNet node was last heard over LoRa (an RNode interface), ms;
+  // null if never. Drives the "LoRa" tag in the browser's node lists.
+  Migration(12, ['ALTER TABLE nomad_nodes ADD COLUMN lora_seen INTEGER']),
 ];
 
 /// Version of the SYNC SEMANTICS this app implements (what the bridge change
@@ -364,7 +367,10 @@ CREATE TABLE group_legacy_devices (
 /// updated the bookmarks, favourites, settings and history of the other
 /// devices would never arrive: the bump makes it replay the vault once
 /// (browser ops are idempotent and order independent).
-const int kSyncSemanticsVersion = 2;
+///
+/// Version 3: browser op `lora.seen` (a node heard over LoRa). Older apps skip
+/// the unknown op; the bump replays the vault once so they pick it up.
+const int kSyncSemanticsVersion = 3;
 
 /// The one statement that may delete chats outside the user's own delete
 /// flows: only LXMF chats with zero messages and zero outbox rows.

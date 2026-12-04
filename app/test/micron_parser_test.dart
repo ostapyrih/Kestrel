@@ -383,17 +383,55 @@ void main() {
     });
   });
 
-  group('degraded features', () {
-    test('tables become literal monospace rows', () {
-      final d = p('`t\na | b\n1 | 2\n`t\nafter');
-      expect(d.blocks.map((b) => b.plainText), ['a | b', '1 | 2', 'after']);
-      expect(d.blocks.first.literal, isTrue);
+  group('tables, images and partials', () {
+    test('a table becomes box-drawn rows', () {
+      final d = p('''`t
+|a|b|
+|-|-:|
+|1|22|
+`t
+after''');
+      expect(d.blocks.map((b) => b.plainText), [
+        '┌─────┬─────┐',
+        '│ a   │ b   │',
+        '├─────┼─────┤',
+        '│ 1   │  22 │',
+        '└─────┴─────┘',
+        'after',
+      ]);
     });
 
-    test('images show a placeholder, partials vanish', () {
-      final d = p('`(logo`:/img.webp)\n`{:/part.mu}\ntext');
-      expect(d.blocks.first.plainText, '[image: logo]');
-      expect(d.blocks.length, 2);
+    test('a table with one row shows nothing, like NomadNet', () {
+      final d = p('''`t
+|a|b|
+`t
+after''');
+      expect(d.blocks.map((b) => b.plainText), ['after']);
+    });
+
+    test('`tc centres the table and `a ends that', () {
+      final d = p('''`tc
+|a|
+|-|
+|1|
+`t
+after''');
+      expect(
+        d.blocks.where((b) => b.plainText != 'after').map((b) => b.align),
+        everyElement(MicronAlign.center),
+      );
+      expect(d.blocks.last.align, MicronAlign.left);
+    });
+
+    test('images and partials become their own blocks', () {
+      final d = p('''`(logo`:/img.webp)
+`{:/part.mu}
+text''');
+      expect(d.blocks.map((b) => b.kind), [
+        MicronBlockKind.image,
+        MicronBlockKind.partial,
+        MicronBlockKind.text,
+      ]);
     });
   });
 
