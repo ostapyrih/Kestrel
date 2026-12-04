@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.5](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.4...app-v0.20.5) (2026-12-04)
+
+
+### Bug Fixes
+
+* **app:** LoRa tab parity, lists scroll on their own ([#111](https://github.com/ostapyrih/Kestrel/issues/111)) ([dc1dc42](https://github.com/ostapyrih/Kestrel/commit/dc1dc425c5e87b68f08c6e552d6d66e61745ec60))
+
 ## [0.20.4](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.3...app-v0.20.4) (2026-12-04)
 
 
