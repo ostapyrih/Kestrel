@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.4](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.3...app-v0.20.4) (2026-12-04)
+
+
+### Bug Fixes
+
+* **app:** bridge buttons and the LoRa tab match the mockups ([#109](https://github.com/ostapyrih/Kestrel/issues/109)) ([416a97a](https://github.com/ostapyrih/Kestrel/commit/416a97a37a32ace70f43d3afd7618b4189b9ae5a))
+
 ## [0.20.3](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.2...app-v0.20.3) (2026-12-03)
 
 
