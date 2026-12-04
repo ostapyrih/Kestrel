@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../storage/database.dart';
 import '../providers.dart';
 import 'heard.dart';
 
@@ -11,5 +12,8 @@ final heardStoreProvider = Provider<HeardStore>(
 /// Heard over LoRa (this device's radio or a sibling's), newest first.
 final loraHeardProvider = StreamProvider<List<HeardRow>>((ref) {
   final s = ref.watch(heardStoreProvider);
-  return s.watch(() => s.list(loraOnly: true, limit: 100));
+  return s.watch(
+    () => s.list(loraOnly: true, limit: 100),
+    coalesce: AppDatabase.announceCoalesce,
+  );
 });

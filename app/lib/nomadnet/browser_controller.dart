@@ -25,13 +25,12 @@ class NomadDownload {
 }
 
 /// Starts a request. `NomadClient.fetch` in production, a fake in tests.
-typedef NomadFetchFn =
-    NomadFetch Function(
-      Uint8List hash,
-      String path, {
-      Map<String, Object?>? data,
-      bool identify,
-    });
+typedef NomadFetchFn = NomadFetch Function(
+  Uint8List hash,
+  String path, {
+  Map<String, Object?>? data,
+  bool identify,
+});
 
 /// What the browser is doing right now.
 enum BrowserPhase { idle, loading, loaded, failed }
@@ -74,6 +73,11 @@ class BrowserController extends ChangeNotifier {
   /// URL being loaded / that failed.
   NomadUrl? target;
   NomadProgress? progress;
+
+  /// Fires on [progress] ticks during a load. Only the progress bar and the
+  /// status line follow it; the rest listens to the controller itself.
+  Listenable get progressChanges => _progressChanges;
+  final _progressChanges = _Ticks();
   NomadFailure? failure;
   String? failureText;
   Duration? lastElapsed;
@@ -250,7 +254,7 @@ class BrowserController extends ChangeNotifier {
         return;
       }
       lastPaint = now;
-      notifyListeners();
+      _progressChanges.tick();
     });
     try {
       final r = await f.result;
@@ -441,6 +445,7 @@ class BrowserController extends ChangeNotifier {
   void dispose() {
     _seq++;
     unawaited(_active?.cancel());
+    _progressChanges.dispose();
     super.dispose();
   }
 }
@@ -459,3 +464,7 @@ String _safeFileName(String name) {
 /// controller.
 Future<MicronDocument> _parseOffIsolate(String text, bool dark) =>
     Isolate.run(() => parseMicron(text, dark: dark));
+
+class _Ticks extends ChangeNotifier {
+  void tick() => notifyListeners();
+}

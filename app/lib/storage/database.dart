@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
+
 import 'package:sqflite/sqflite.dart';
 
 /// One schema migration. [version] is the `PRAGMA user_version` the database
@@ -508,9 +510,15 @@ abstract final class DbTopics {
   static const Set<String> onlyPeers = {peers};
   static const Set<String> onlyHeard = {heard};
 
+  /// Added to a write an announce caused: watchers with a `coalesce` follow
+  /// those at most that often (user changes still show at once).
+  static const announce = 'announce';
+  static const Set<String> nomadAnnounce = {nomad, announce};
+  static const Set<String> heardAnnounce = {heard, announce};
+
   /// Topics nothing else reads: unscoped watchers ignore writes that touch
   /// only these.
-  static const Set<String> isolated = {peers, heard};
+  static const Set<String> isolated = {peers, heard, announce};
 }
 
 /// The app database: opens, migrates and notifies listeners about changes.
@@ -536,10 +544,20 @@ class AppDatabase {
   /// runs schedules exactly one more run instead of queueing one per write.
   /// With [on], only changes to those topics (or unscoped ones) count. An
   /// unchanged scalar result (int, String, bool, null) is not re-emitted.
-  Stream<T> watch<T>(Future<T> Function() query, {Set<String>? on}) {
+  ///
+  /// A list equal to the last one (rows with value equality) is not
+  /// re-emitted either. [coalesce] replaces [watchCoalesce] for writes an
+  /// announce caused ([DbTopics.announce]): lists that change with every
+  /// announce need not follow each one.
+  Stream<T> watch<T>(
+    Future<T> Function() query, {
+    Set<String>? on,
+    Duration? coalesce,
+  }) {
     late final StreamController<T> c;
     StreamSubscription<Set<String>?>? sub;
     Timer? timer;
+    var slowTimer = false;
     var running = false;
     var dirty = false;
     var hasLast = false;
@@ -558,6 +576,12 @@ class AppDatabase {
           if (c.isClosed) return;
           final scalar = v == null || v is num || v is String || v is bool;
           if (scalar && hasLast && v == last) continue;
+          if (v is List &&
+              hasLast &&
+              last is List &&
+              listEquals(v, last as List)) {
+            continue;
+          }
           hasLast = true;
           last = v;
           c.add(v);
@@ -582,7 +606,16 @@ class AppDatabase {
             dirty = true;
             return;
           }
-          timer ??= Timer(watchCoalesce, () {
+          final slow =
+              coalesce != null &&
+              topics != null &&
+              topics.contains(DbTopics.announce);
+          if (timer != null) {
+            if (slow || !slowTimer) return;
+            timer!.cancel(); // a user change does not wait for announces
+          }
+          slowTimer = slow;
+          timer = Timer(slow ? coalesce : watchCoalesce, () {
             timer = null;
             unawaited(run());
           });
@@ -600,6 +633,10 @@ class AppDatabase {
 
   /// How long [watch] waits to coalesce a burst of database changes.
   static Duration watchCoalesce = const Duration(milliseconds: 120);
+
+  /// For lists that change with every announce (nodes, heard): a busy
+  /// network announces many times a second, the list follows once a second.
+  static Duration announceCoalesce = const Duration(seconds: 1);
 
   /// Opens (and migrates) the database at [path] with [factory]; use
   /// `inMemoryDatabasePath` for tests.
