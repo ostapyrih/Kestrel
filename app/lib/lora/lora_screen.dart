@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,10 +20,30 @@ String _trim(double v) {
 String _mhz(int hz) => _trim(hz / 1e6);
 String _khz(int hz) => _trim(hz / 1e3);
 
+bool _uk(BuildContext context) =>
+    Localizations.localeOf(context).languageCode != 'en';
+
+/// A number as people read it: a decimal comma in Ukrainian, a real minus.
+String _num(BuildContext context, String s) {
+  var r = _uk(context) ? s.replaceAll('.', ',') : s;
+  if (r.startsWith('-')) r = '−${r.substring(1)}';
+  return r;
+}
+
+/// "ЄС" / "США" for the frequency, or null.
+String? _region(BuildContext context, int hz) {
+  if ((hz >= 863000000 && hz <= 870000000) ||
+      (hz >= 433050000 && hz <= 434790000)) {
+    return lt(context, 'lora_region_eu');
+  }
+  if (hz >= 902000000 && hz <= 928000000) return lt(context, 'lora_region_us');
+  return null;
+}
+
 /// The LoRa tab (`Lora.dc.html`, `DesktopLora.dc.html`): the RNode state
-/// card with the on switch and live numbers, and the radio channel. On a
-/// phone the channel opens its own page (`LoraChannel.dc.html`); on desktop
-/// it is edited in place.
+/// card with the on switch and four numbers, the channel, the map of the
+/// nodes heard on the radio and their list. On a phone the channel opens
+/// its own page (`LoraChannel.dc.html`); on desktop it is edited in place.
 class LoraScreen extends ConsumerWidget {
   const LoraScreen({super.key});
 
@@ -29,10 +51,10 @@ class LoraScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(loraControllerProvider);
     final v = ref.watch(loraViewProvider).value ?? c.view;
-    final desktop = SettingsPage.isDesktopPane(context);
-    if (desktop) return _DesktopLora(view: v);
+    if (SettingsPage.isDesktopPane(context)) return _DesktopLora(view: v);
+    final live = v.settings.enabled && v.connected;
     return Scaffold(
-      appBar: TopBarNav(title: lt(context, 'lora_title')),
+      appBar: const _LoraTopBar(),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
         children: [
@@ -46,9 +68,53 @@ class LoraScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          _SmallPrint(view: v),
+          if (live) ...[
+            const SizedBox(height: 12),
+            _HeardMap(heard: v.heard),
+            if (v.heard.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              _HeardList(heard: v.heard),
+            ],
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// `.topbar` with the `.h1` of a tab.
+class _LoraTopBar extends StatelessWidget implements PreferredSizeWidget {
+  const _LoraTopBar();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return GlassSurface(
+      border: false,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.glassLine)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                lt(context, 'lora_tab'),
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -60,7 +126,29 @@ class _DesktopLora extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
     final s = view.settings;
+    final on = s.enabled && s.hasDevice;
+    final kind = lt(
+      context,
+      s.kind == LoraKind.ble ? 'lora_kind_ble' : 'lora_kind_usb',
+    );
+    final chip = !s.hasDevice
+        ? lt(context, 'lora_no_board')
+        : on && view.connected
+        ? '${s.deviceName ?? s.deviceId} · $kind'
+        : _stateTitle(context, view);
+    final error = _errorOf(view);
+    final tiles = _tiles(context, view);
+    Widget card({required Widget child}) => Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.line),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: child,
+    );
     return Scaffold(
       body: ListView(
         padding: const EdgeInsets.fromLTRB(36, 28, 36, 28),
@@ -78,38 +166,100 @@ class _DesktopLora extends StatelessWidget {
                 ),
               ),
               StatusChip(
-                _stateLine(context, view),
-                key: const ValueKey('lora-state'),
-                dot: true,
-                tone: view.connected ? ChipTone.lora : ChipTone.plain,
+                chip,
+                key: const ValueKey('lora-pick-device'),
+                dot: on,
+                tone: on && view.connected ? ChipTone.lora : ChipTone.plain,
+                onTap: () => changeLoraDevice(context, view),
               ),
               const SizedBox(width: 12),
               OutlinedButton(
-                key: const ValueKey('lora-pick-device'),
-                onPressed: () => changeLoraDevice(context, view),
-                child: Text(_pickLabel(context, s)),
+                key: const ValueKey('lora-enable'),
+                onPressed: () => toggleLora(context, view, !s.enabled),
+                child: Text(
+                  lt(context, s.enabled ? 'lora_disconnect' : 'lora_connect'),
+                ),
               ),
-              const SizedBox(width: 12),
-              _EnableSwitch(view: view),
             ],
           ),
-          if (_errorOf(view) case final e?) ...[
-            const SizedBox(height: 8),
-            _ErrorText(e),
+          if (error != null) ...[const SizedBox(height: 8), _ErrorText(error)],
+          if (tiles.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                for (final (i, t) in tiles.indexed) ...[
+                  if (i > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: card(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.label,
+                            style: TextStyle(color: c.muted, fontSize: 12.5),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            t.value,
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w600,
+                              color: c.lora,
+                              fontFamily: kestrelMonoFamily,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            t.hint,
+                            style: TextStyle(color: c.muted, fontSize: 12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ],
           const SizedBox(height: 18),
-          _StatGrid(view: view, columns: 4),
-          const SizedBox(height: 18),
-          const _ChannelForm(desktop: true),
-          const SizedBox(height: 14),
-          _SmallPrint(view: view),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 6,
+                child: card(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(lt(context, 'lora_heard'), style: _h2),
+                      const SizedBox(height: 10),
+                      if (view.heard.isEmpty)
+                        Text(
+                          lt(context, 'lora_heard_none'),
+                          style: TextStyle(color: c.muted, fontSize: 13),
+                        )
+                      else
+                        _HeardList(heard: view.heard, avatars: true),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 5,
+                child: card(child: const _ChannelForm(desktop: true)),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-/// Phone: Settings-style page with the channel parameters.
+const _h2 = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
+
+/// Phone: the channel parameters (`LoraChannel.dc.html`).
 class LoraChannelScreen extends StatelessWidget {
   const LoraChannelScreen({super.key});
 
@@ -125,8 +275,8 @@ class LoraChannelScreen extends StatelessWidget {
 
 // ------------------------------------------------------------------ actions
 
-/// The on switch: off at once; on picks a device first if there is none and
-/// asks to acknowledge the local regulations once.
+/// On: picks a device first if there is none and asks to acknowledge the
+/// local regulations once. Off: at once.
 Future<void> toggleLora(BuildContext context, LoraView v, bool on) async {
   final c = ProviderScope.containerOf(
     context,
@@ -148,26 +298,7 @@ Future<void> toggleLora(BuildContext context, LoraView v, bool on) async {
   }
   if (!s.regulationsAcknowledged) {
     if (!context.mounted) return;
-    final ok = await showKDialog<bool>(
-      context,
-      (ctx) => KDialog(
-        key: const ValueKey('lora-regs-dialog'),
-        title: lt(ctx, 'lora_regs_title'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(lt(ctx, 'lora_cancel')),
-          ),
-          FilledButton(
-            key: const ValueKey('lora-regs-accept'),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(lt(ctx, 'lora_regs_accept')),
-          ),
-        ],
-        children: [Text(lt(ctx, 'lora_regs_body'))],
-      ),
-    );
-    if (ok != true) return;
+    if (!await showLoraRegs(context, enabling: true)) return;
     s = s.copyWith(regulationsAcknowledged: true);
   }
   await c.update(s.copyWith(enabled: true));
@@ -184,6 +315,61 @@ Future<void> changeLoraDevice(BuildContext context, LoraView v) async {
   await c.update(
     v.settings.copyWith(kind: d.kind, deviceId: d.id, deviceName: d.name),
   );
+}
+
+/// `LoraRegs.dc.html`: the bands and their power limits. When [enabling],
+/// the user accepts them (true) or cancels.
+Future<bool> showLoraRegs(BuildContext context, {bool enabling = false}) async {
+  final ok = await showKDialog<bool>(context, (ctx) {
+    final c = KestrelColors.of(ctx);
+    final rows = [
+      ('869.4–869.65', 'lora_regs_eu_10', 27),
+      ('863–870', 'lora_regs_eu_other', 14),
+      ('433', 'lora_regs_eu', 10),
+      ('902–928', 'lora_regs_us', 30),
+    ];
+    return KDialog(
+      key: const ValueKey('lora-regs-dialog'),
+      title: lt(ctx, 'lora_regs_dialog_title'),
+      actions: [
+        if (enabling) ...[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(lt(ctx, 'lora_cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey('lora-regs-accept'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(lt(ctx, 'lora_regs_accept')),
+          ),
+        ],
+      ],
+      children: [
+        KCardList(
+          color: c.surface2,
+          children: [
+            for (final (band, where, max) in rows)
+              KestrelRow(
+                title: lt(ctx, 'lora_mhz', {'v': band}),
+                subtitle: lt(ctx, where),
+                trailing: StatusChip('$max dBm', tone: ChipTone.lora),
+              ),
+          ],
+        ),
+        Text(
+          lt(ctx, enabling ? 'lora_regs_body' : 'lora_regs_note'),
+          style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
+        ),
+        if (!enabling)
+          FilledButton(
+            key: const ValueKey('lora-regs-ok'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(lt(ctx, 'lora_ok')),
+          ),
+      ],
+    );
+  });
+  return ok ?? false;
 }
 
 /// `LoraDevice.dc.html` as a sheet on a phone, `DesktopLoraConnect.dc.html`
@@ -226,23 +412,92 @@ Future<LoraDevice?> _pickDevice(BuildContext context, LoraController c) {
 
 // ------------------------------------------------------------------- pieces
 
-String _stateLine(BuildContext context, LoraView v) {
+/// "RNode підключено" and the like.
+String _stateTitle(BuildContext context, LoraView v) {
   final s = v.settings;
   if (!(s.hasDevice && s.enabled)) return lt(context, 'lora_subtitle_off');
-  final key = switch (v.state) {
-    InterfaceState.online => 'lora_state_online',
-    InterfaceState.connecting => 'lora_state_connecting',
-    InterfaceState.offline => 'lora_state_offline',
-  };
-  return '${s.deviceName ?? s.deviceId} · ${lt(context, key)}';
+  return lt(context, switch (v.state) {
+    InterfaceState.online => 'lora_rnode_online',
+    InterfaceState.connecting => 'lora_rnode_connecting',
+    InterfaceState.offline => 'lora_rnode_offline',
+  });
 }
-
-String _pickLabel(BuildContext context, LoraSettings s) => s.hasDevice
-    ? lt(context, 'lora_change_device')
-    : lt(context, s.kind == LoraKind.ble ? 'lora_pick_ble' : 'lora_pick_usb');
 
 String? _errorOf(LoraView v) =>
     v.status?.error != null && !v.connected ? v.status!.error : null;
+
+typedef _Tile = ({String label, String value, String hint});
+
+/// The four numbers of `Lora.dc.html`: power, airtime, noise, battery (or
+/// the speed when the board reports no battery).
+List<_Tile> _tiles(BuildContext context, LoraView view) {
+  final st = view.status;
+  if (st == null || !view.connected) return const [];
+  final s = view.settings;
+  String dbm(num v) => lt(context, 'lora_dbm', {'v': _num(context, '$v')});
+  final max = legalMaxTxPower(s.frequency);
+  final power = st.reportedTxPower ?? s.txPower;
+  final tiles = <_Tile>[
+    (
+      label: lt(context, 'lora_stat_power'),
+      value: dbm(power),
+      hint: power < s.txPower
+          ? lt(context, 'lora_stat_power_capped', {'max': '$max'})
+          : lt(context, 'lora_stat_power_law', {'max': '$max'}),
+    ),
+    (
+      label: lt(context, 'lora_stat_airtime'),
+      value: '${_num(context, (st.airtimeLong ?? 0).toStringAsFixed(1))} %',
+      hint: lt(context, 'lora_stat_airtime_limit', {
+        'v': _num(context, _trim(s.airtimeLimit)),
+      }),
+    ),
+  ];
+  if (st.noiseFloor != null) {
+    final load = st.channelLoadShort ?? 0;
+    tiles.add((
+      label: lt(context, 'lora_stat_noise'),
+      value: dbm(st.noiseFloor!),
+      hint: load < 5
+          ? lt(context, 'lora_stat_noise_free')
+          : lt(context, 'lora_stat_noise_busy', {
+              'v': _num(context, load.toStringAsFixed(0)),
+            }),
+    ));
+  }
+  if (st.batteryPercent != null) {
+    final drain = st.batteryDrainPerHour;
+    final state = st.batteryState;
+    tiles.add((
+      label: lt(context, 'lora_stat_battery'),
+      value: '${st.batteryPercent} %',
+      hint: drain != null && drain > 0
+          ? lt(context, 'lora_stat_battery_hours', {
+              'h': (st.batteryPercent! / drain).toStringAsFixed(0),
+            })
+          : state != null
+          ? lt(context, 'lora_battery_$state')
+          : '',
+    ));
+  }
+  if (tiles.length < 4) {
+    final cfg = s.config;
+    final bitrate = st.bitrate > 0 ? st.bitrate : cfg.bitrate;
+    tiles.add((
+      label: lt(context, 'lora_stat_speed'),
+      value: lt(context, 'lora_bitrate_value', {
+        'v': bitrate.toStringAsFixed(0),
+      }),
+      hint: lt(context, 'lora_stat_speed_hint', {
+        's': _num(
+          context,
+          RNodeInterface.airtimeOf(500, cfg).toStringAsFixed(1),
+        ),
+      }),
+    ));
+  }
+  return tiles;
+}
 
 class _ErrorText extends StatelessWidget {
   const _ErrorText(this.error);
@@ -260,23 +515,8 @@ class _ErrorText extends StatelessWidget {
   );
 }
 
-class _EnableSwitch extends StatelessWidget {
-  const _EnableSwitch({required this.view});
-  final LoraView view;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: lt(context, 'lora_enable'),
-    child: Switch(
-      key: const ValueKey('lora-enable'),
-      value: view.settings.enabled,
-      onChanged: (on) => toggleLora(context, view, on),
-    ),
-  );
-}
-
-/// The top card of `Lora.dc.html`: a LoRa dot, the state, the device (tap
-/// to change it), the switch and the numbers.
+/// The top card of `Lora.dc.html`: a LoRa dot, the state, the connection
+/// and firmware (tap to change the board), the switch and the numbers.
 class _StatusCard extends ConsumerWidget {
   const _StatusCard({required this.view});
   final LoraView view;
@@ -299,6 +539,7 @@ class _StatusCard extends ConsumerWidget {
             kinds.contains(LoraKind.usb) ? 'lora_pick_usb' : 'lora_pick_ble',
           );
     final error = _errorOf(view);
+    final tiles = _tiles(context, view);
     return Container(
       key: const ValueKey('lora-status'),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
@@ -333,7 +574,7 @@ class _StatusCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _stateLine(context, view),
+                        _stateTitle(context, view),
                         key: const ValueKey('lora-state'),
                         style: const TextStyle(
                           fontSize: 16,
@@ -346,169 +587,69 @@ class _StatusCard extends ConsumerWidget {
                   ),
                 ),
               ),
-              _EnableSwitch(view: view),
+              Semantics(
+                label: lt(context, 'lora_enable'),
+                child: Switch(
+                  key: const ValueKey('lora-enable'),
+                  value: s.enabled,
+                  onChanged: (on) => toggleLora(context, view, on),
+                ),
+              ),
             ],
           ),
           if (error != null) ...[const SizedBox(height: 8), _ErrorText(error)],
-          if (view.connected && view.status != null) ...[
+          if (tiles.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _StatGrid(view: view, columns: 2, inCard: true),
+            LayoutBuilder(
+              builder: (context, box) {
+                final w = (box.maxWidth - 8) / 2;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in tiles)
+                      Container(
+                        width: w,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.field,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t.label,
+                              style: TextStyle(color: c.muted, fontSize: 12),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              t.value,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            if (t.hint.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                t.hint,
+                                style: TextStyle(color: c.muted, fontSize: 11),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
           ],
         ],
       ),
-    );
-  }
-}
-
-/// The live numbers as tiles: 2 per row inside the phone card, 4 cards per
-/// row on desktop.
-class _StatGrid extends StatelessWidget {
-  const _StatGrid({
-    required this.view,
-    required this.columns,
-    this.inCard = false,
-  });
-  final LoraView view;
-  final int columns;
-  final bool inCard;
-
-  List<(String, String)> _stats(BuildContext context) {
-    final st = view.status;
-    if (st == null || !view.connected) return const [];
-    final s = view.settings;
-    final rows = <(String, String)>[];
-    if (st.firmware != null) {
-      rows.add((lt(context, 'lora_firmware'), st.firmware!));
-    }
-    if (st.platform != null) {
-      rows.add((lt(context, 'lora_platform'), st.platform!));
-    }
-    if (st.reportedTxPower != null) {
-      rows.add((
-        lt(context, 'lora_txpower_used'),
-        lt(context, 'lora_dbm', {'v': '${st.reportedTxPower}'}),
-      ));
-    }
-    final cfg = s.config;
-    final bitrate = st.bitrate > 0 ? st.bitrate : cfg.bitrate;
-    rows.add((
-      lt(context, 'lora_bitrate'),
-      lt(context, 'lora_bitrate_value', {'v': bitrate.toStringAsFixed(0)}),
-    ));
-    rows.add((
-      lt(context, 'lora_airtime_packet'),
-      lt(context, 'lora_airtime_value', {
-        's': RNodeInterface.airtimeOf(500, cfg).toStringAsFixed(1),
-      }),
-    ));
-    if (st.airtimeShort != null) {
-      rows.add((
-        lt(context, 'lora_airtime_used'),
-        lt(context, 'lora_airtime_used_value', {
-          'short': st.airtimeShort!.toStringAsFixed(1),
-          'long': (st.airtimeLong ?? 0).toStringAsFixed(1),
-        }),
-      ));
-    }
-    if (st.channelLoadShort != null) {
-      // like a load average: short and long window
-      rows.add((
-        lt(context, 'lora_channel_load'),
-        lt(context, 'lora_airtime_used_value', {
-          'short': st.channelLoadShort!.toStringAsFixed(1),
-          'long': (st.channelLoadLong ?? 0).toStringAsFixed(1),
-        }),
-      ));
-    }
-    if (st.noiseFloor != null) {
-      rows.add((
-        lt(context, 'lora_noise_floor'),
-        lt(context, 'lora_dbm', {'v': '${st.noiseFloor}'}),
-      ));
-    }
-    if (st.batteryPercent != null) {
-      final state = st.batteryState;
-      final drain = st.batteryDrainPerHour;
-      final parts = <String>[
-        '${st.batteryPercent} %',
-        if (state != null) lt(context, 'lora_battery_$state'),
-        if (drain != null)
-          lt(context, 'lora_battery_drain', {
-            'v': drain.toStringAsFixed(1),
-            'h': drain > 0
-                ? (st.batteryPercent! / drain).toStringAsFixed(1)
-                : '–',
-          }),
-      ];
-      rows.add((lt(context, 'lora_battery'), parts.join(' · ')));
-    }
-    if (st.temperature != null) {
-      rows.add((
-        lt(context, 'lora_temperature'),
-        lt(context, 'lora_celsius', {'v': '${st.temperature}'}),
-      ));
-    }
-    rows.add((
-      lt(context, 'lora_last_packet'),
-      st.rssi == null && st.snr == null
-          ? lt(context, 'lora_last_packet_none')
-          : lt(context, 'lora_rssi_snr', {
-              'rssi': '${st.rssi ?? '–'}',
-              'snr': st.snr?.toStringAsFixed(2) ?? '–',
-            }),
-    ));
-    return rows;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    final stats = _stats(context);
-    if (stats.isEmpty) return const SizedBox.shrink();
-    final gap = inCard ? 8.0 : 12.0;
-    return LayoutBuilder(
-      builder: (context, box) {
-        final w = (box.maxWidth - gap * (columns - 1)) / columns;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final (label, value) in stats)
-              Container(
-                width: w,
-                padding: inCard
-                    ? const EdgeInsets.symmetric(horizontal: 12, vertical: 10)
-                    : const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                  color: inCard ? c.field : c.surface,
-                  border: inCard ? null : Border.all(color: c.line),
-                  borderRadius: BorderRadius.circular(inCard ? 14 : 20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(label, style: TextStyle(color: c.muted, fontSize: 12)),
-                    const SizedBox(height: 2),
-                    Text(
-                      value,
-                      style: inCard
-                          ? const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            )
-                          : TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w600,
-                              color: c.lora,
-                              fontFamily: kestrelMonoFamily,
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
     );
   }
 }
@@ -523,6 +664,10 @@ class _ChannelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     final s = settings;
+    final region = _region(context, s.frequency);
+    final freq = lt(context, 'lora_mhz', {
+      'v': _num(context, _mhz(s.frequency)),
+    });
     return Material(
       color: c.surface,
       shape: RoundedRectangleBorder(
@@ -547,7 +692,8 @@ class _ChannelCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      lt(context, 'lora_mhz', {'v': _mhz(s.frequency)}),
+                      region == null ? freq : '$region $freq',
+                      key: const ValueKey('lora-channel-title'),
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -556,10 +702,10 @@ class _ChannelCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       lt(context, 'lora_channel_sub', {
-                        'bw': _khz(s.bandwidth),
+                        'bw': _num(context, _khz(s.bandwidth)),
                         'sf': '${s.spreadingFactor}',
                         'cr': '${s.codingRate}',
-                        'duty': _trim(s.airtimeLimit),
+                        'duty': _num(context, _trim(s.airtimeLimit)),
                       }),
                       style: TextStyle(color: c.muted, fontSize: 13),
                     ),
@@ -579,31 +725,258 @@ class _ChannelCard extends StatelessWidget {
   }
 }
 
-class _SmallPrint extends StatelessWidget {
-  const _SmallPrint({required this.view});
-  final LoraView view;
+// -------------------------------------------------------------------- heard
+
+String _heardName(LoraHeard h) => h.name ?? '${h.hash.substring(0, 8)}…';
+
+String _ago(BuildContext context, DateTime at, DateTime now) {
+  final d = now.difference(at);
+  if (d.inMinutes < 1) return lt(context, 'lora_ago_now');
+  if (d.inMinutes < 60) {
+    return lt(context, 'lora_ago_min', {'n': '${d.inMinutes}'});
+  }
+  return lt(context, 'lora_ago_hour', {'n': '${d.inHours}'});
+}
+
+String _signal(BuildContext context, LoraHeard h) =>
+    lt(context, 'lora_signal', {
+      'rssi': h.rssi == null ? '–' : _num(context, '${h.rssi}'),
+      'snr': h.snr == null ? '–' : _num(context, _trim(h.snr!)),
+    });
+
+String _heardCount(BuildContext context, int n) {
+  if (n == 0) return lt(context, 'lora_heard_none');
+  final key = n % 10 == 1 && n % 100 != 11
+      ? 'lora_heard_one'
+      : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)
+      ? 'lora_heard_few'
+      : 'lora_heard_many';
+  return lt(context, key, {'n': '$n'});
+}
+
+/// `Lora.dc.html`: a grid with this device in the middle and the heard
+/// nodes around it, closer when their signal is stronger (no positions are
+/// known: the direction is only a stable spread by address).
+class _HeardMap extends StatelessWidget {
+  const _HeardMap({required this.heard});
+  final List<LoraHeard> heard;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 4),
-    child: Text(
-      lt(context, 'lora_large_hint', {
-        'kb': '${const LxmRouterConfig().slowInterfaceMaxResource ~/ 1024}',
-      }),
-      style: TextStyle(
-        color: KestrelColors.of(context).muted,
-        fontSize: 13,
-        height: 1.4,
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final now = DateTime.now();
+    return Semantics(
+      label: lt(context, 'lora_map'),
+      child: Container(
+        key: const ValueKey('lora-map'),
+        height: 168,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: c.surface,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final w = box.maxWidth;
+            final h = box.maxHeight;
+            final cx = w / 2;
+            final cy = h / 2;
+            Widget dot(
+              double x,
+              double y,
+              double size,
+              Color color, {
+              double glow = 0,
+              double opacity = 1,
+            }) => Positioned(
+              left: x - size / 2,
+              top: y - size / 2,
+              child: Opacity(
+                opacity: opacity,
+                child: Container(
+                  width: size,
+                  height: size,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: color,
+                    boxShadow: glow > 0
+                        ? [BoxShadow(color: c.accentSoft, spreadRadius: glow)]
+                        : null,
+                  ),
+                ),
+              ),
+            );
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(painter: _GridPainter(c.line)),
+                ),
+                for (final n in heard.take(16))
+                  () {
+                    final a =
+                        int.parse(n.hash.substring(0, 4), radix: 16) /
+                        0xFFFF *
+                        2 *
+                        math.pi;
+                    final r = (((n.rssi ?? -110).abs() - 60) / 70).clamp(
+                      0.3,
+                      1.0,
+                    );
+                    final old = now.difference(n.at).inMinutes >= 15;
+                    return dot(
+                      cx + math.cos(a) * r * (cx - 16),
+                      cy + math.sin(a) * r * (cy - 16),
+                      10,
+                      c.lora,
+                      opacity: old ? 0.5 : 1,
+                    );
+                  }(),
+                dot(cx, cy, 14, c.accent, glow: 6),
+                Positioned(
+                  left: 10,
+                  bottom: 10,
+                  child: GlassSurface(
+                    borderRadius: BorderRadius.circular(999),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      child: Text(
+                        _heardCount(context, heard.length),
+                        key: const ValueKey('lora-heard-count'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  _GridPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (var x = 0.0; x < size.width; x += 28) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
+    }
+    for (var y = 0.0; y < size.height; y += 28) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.color != color;
+}
+
+/// The heard nodes: name, signal, how long ago.
+class _HeardList extends StatelessWidget {
+  const _HeardList({required this.heard, this.avatars = false});
+  final List<LoraHeard> heard;
+
+  /// Desktop (`DesktopLora.dc.html`): an avatar, the signal under the name.
+  final bool avatars;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final now = DateTime.now();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, n) in heard.indexed) ...[
+          if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+          Padding(
+            key: ValueKey('lora-heard-${n.hash}'),
+            padding: EdgeInsets.symmetric(
+              horizontal: 4,
+              vertical: avatars ? 10 : 9,
+            ),
+            child: avatars
+                ? Row(
+                    children: [
+                      KestrelAvatar(name: _heardName(n), size: 34, lora: true),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _heardName(n),
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              _signal(context, n),
+                              style: TextStyle(
+                                color: c.muted,
+                                fontSize: 13,
+                                fontFamily: kestrelMonoFamily,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Text(
+                        _ago(context, n.at, now),
+                        style: TextStyle(color: c.muted, fontSize: 12),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _heardName(n),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _signal(context, n),
+                        style: TextStyle(color: c.muted, fontSize: 13),
+                      ),
+                      SizedBox(
+                        width: 54,
+                        child: Text(
+                          _ago(context, n.at, now),
+                          textAlign: TextAlign.right,
+                          style: TextStyle(color: c.lora, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 // ------------------------------------------------------------------ channel
 
 /// `LoraChannel.dc.html`: presets with a check, the parameters, the legal
-/// power hint, the regulations link and "Зберегти". On desktop the presets
-/// and the parameters sit side by side (`DesktopLora.dc.html`).
+/// power hint, the regulations link and "Зберегти". On desktop it is the
+/// "Канал" card of `DesktopLora.dc.html`: presets as chips, the fields
+/// three in a row.
 class _ChannelForm extends ConsumerStatefulWidget {
   const _ChannelForm({required this.desktop});
   final bool desktop;
@@ -754,6 +1127,10 @@ class _ChannelFormState extends ConsumerState<_ChannelForm> {
     ),
   );
 
+  String _presetSub(LoraPreset p) =>
+      '${_mhz(p.frequency)} · ${_khz(p.bandwidth)} kHz · '
+      'SF${p.spreadingFactor} · CR 4/${p.codingRate}';
+
   @override
   Widget build(BuildContext context) {
     final ctl = ref.watch(loraControllerProvider);
@@ -765,128 +1142,144 @@ class _ChannelFormState extends ConsumerState<_ChannelForm> {
     final c = KestrelColors.of(context);
     final s = v.settings;
     final hint = TextStyle(color: c.muted, fontSize: 13, height: 1.4);
+    final ids = [...LoraPreset.all.map((p) => p.id), LoraPreset.custom];
+    void tapPreset(String id) => id == LoraPreset.custom
+        ? setState(() => _preset = id)
+        : _pickPreset(s, id);
 
-    final presets = KCardList(
-      key: const ValueKey('lora-preset'),
-      children: [
-        for (final p in [...LoraPreset.all.map((p) => p.id), LoraPreset.custom])
-          KestrelRow(
-            key: ValueKey('lora-preset-$p'),
-            leading: _Check(
-              on: _preset == p,
-              key: ValueKey(_preset == p ? 'preset-picked-$p' : 'preset-$p'),
-            ),
-            title: lt(context, 'lora_preset_$p'),
-            onTap: p == LoraPreset.custom
-                ? () => setState(() => _preset = p)
-                : () => _pickPreset(s, p),
-            trailing: const SizedBox.shrink(),
-          ),
-      ],
-    );
+    final presets = widget.desktop
+        ? Wrap(
+            key: const ValueKey('lora-preset'),
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final id in ids)
+                StatusChip(
+                  lt(context, 'lora_pname_$id'),
+                  key: ValueKey(
+                    _preset == id ? 'preset-picked-$id' : 'lora-preset-$id',
+                  ),
+                  tone: _preset == id ? ChipTone.accent : ChipTone.plain,
+                  onTap: () => tapPreset(id),
+                ),
+            ],
+          )
+        : KCardList(
+            key: const ValueKey('lora-preset'),
+            children: [
+              for (final id in ids)
+                KestrelRow(
+                  key: ValueKey('lora-preset-$id'),
+                  leading: _Check(
+                    on: _preset == id,
+                    key: ValueKey(
+                      _preset == id ? 'preset-picked-$id' : 'preset-$id',
+                    ),
+                  ),
+                  title: lt(context, 'lora_pname_$id'),
+                  subtitle: [
+                    for (final p in LoraPreset.all)
+                      if (p.id == id) _presetSub(p),
+                  ].firstOrNull,
+                  monoSubtitle: true,
+                  onTap: () => tapPreset(id),
+                  trailing: const SizedBox.shrink(),
+                ),
+            ],
+          );
 
-    Widget pair(Widget a, Widget b) => Row(
+    Widget cols(List<Widget> ws) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: a),
-        const SizedBox(width: 10),
-        Expanded(child: b),
-      ],
-    );
-    final params = Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _input('lora-frequency', 'lora_frequency', _freq, 'frequency'),
-          const SizedBox(height: 10),
-          pair(
-            _input('lora-bandwidth', 'lora_bandwidth', _bw, 'bandwidth'),
-            _dropdown('lora-sf', 'lora_sf', _sf, [
-              for (var i = 5; i <= 12; i++) (i, 'SF$i'),
-            ], (x) => _sf = x),
-          ),
-          const SizedBox(height: 10),
-          pair(
-            _dropdown('lora-cr', 'lora_cr', _cr, [
-              for (var i = 5; i <= 8; i++) (i, '4/$i'),
-            ], (x) => _cr = x),
-            _input('lora-txpower', 'lora_txpower', _txp, 'txPower'),
-          ),
-          const SizedBox(height: 10),
-          _input('lora-duty', 'lora_duty', _duty, 'longAirtimeLimit'),
+        for (final (i, w) in ws.indexed) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: w),
         ],
-      ),
+      ],
+    );
+    final freq = _input('lora-frequency', 'lora_frequency', _freq, 'frequency');
+    final bw = _input('lora-bandwidth', 'lora_bandwidth', _bw, 'bandwidth');
+    final sf = _dropdown('lora-sf', 'lora_sf', _sf, [
+      for (var i = 5; i <= 12; i++) (i, 'SF$i'),
+    ], (x) => _sf = x);
+    final cr = _dropdown('lora-cr', 'lora_cr', _cr, [
+      for (var i = 5; i <= 8; i++) (i, '4/$i'),
+    ], (x) => _cr = x);
+    final txp = _input('lora-txpower', 'lora_txpower', _txp, 'txPower');
+    final duty = _input('lora-duty', 'lora_duty', _duty, 'longAirtimeLimit');
+    final fields = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: widget.desktop
+          ? [
+              freq,
+              const SizedBox(height: 10),
+              cols([bw, sf, txp]),
+              const SizedBox(height: 10),
+              cols([cr, duty]),
+            ]
+          : [
+              freq,
+              const SizedBox(height: 10),
+              cols([bw, sf]),
+              const SizedBox(height: 10),
+              cols([cr, txp]),
+              const SizedBox(height: 10),
+              duty,
+            ],
     );
 
-    final flow = KCardList(
+    final flowRow = Row(
       children: [
-        KestrelRow(
-          title: lt(context, 'lora_flow'),
-          subtitle: lt(context, 'lora_flow_hint'),
-          trailing: Switch(
-            key: const ValueKey('lora-flow'),
-            value: _flow,
-            onChanged: (x) => setState(() => _flow = x),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                lt(context, 'lora_flow'),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              Text(lt(context, 'lora_flow_hint'), style: hint),
+            ],
           ),
+        ),
+        Switch(
+          key: const ValueKey('lora-flow'),
+          value: _flow,
+          onChanged: (x) => setState(() => _flow = x),
         ),
       ],
     );
 
-    final txp = _txpHint();
-    final notes = <Widget>[
-      if (txp != null)
-        Text(txp, key: const ValueKey('lora-txp-hint'), style: hint),
-      Text(
-        lt(context, 'lora_warning_short'),
-        key: const ValueKey('lora-warning'),
-        style: hint.copyWith(color: c.danger),
-      ),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: InkWell(
-          key: const ValueKey('lora-regs-link'),
-          onTap: () => showKDialog<void>(
-            context,
-            (ctx) => KDialog(
-              title: lt(ctx, 'lora_regs_title'),
-              actions: [
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: Text(lt(ctx, 'lora_ok')),
-                ),
-              ],
-              children: [
-                Text(lt(ctx, 'lora_regs_body')),
-                Text(
-                  lt(ctx, 'lora_preset_source'),
-                  style: TextStyle(color: c.muted, fontSize: 13),
-                ),
-              ],
-            ),
-          ),
-          child: Text(
-            lt(context, 'lora_regs_link'),
-            style: TextStyle(
-              color: c.accentText,
-              fontSize: 13,
-              decoration: TextDecoration.underline,
-              decorationColor: c.accentText,
-            ),
+    final txpHint = _txpHint();
+    final regsLink = Align(
+      alignment: Alignment.centerLeft,
+      child: InkWell(
+        key: const ValueKey('lora-regs-link'),
+        onTap: () => showLoraRegs(context),
+        child: Text(
+          lt(context, 'lora_regs_link'),
+          style: TextStyle(
+            color: c.accentText,
+            fontSize: 13,
+            decoration: TextDecoration.underline,
+            decorationColor: c.accentText,
           ),
         ),
       ),
-    ];
-
+    );
     final save = FilledButton(
       key: const ValueKey('lora-apply'),
       onPressed: () => _apply(v),
       child: Text(lt(context, 'lora_apply')),
+    );
+    final large = Text(
+      lt(context, 'lora_large_hint', {
+        'kb': '${const LxmRouterConfig().slowInterfaceMaxResource ~/ 1024}',
+      }),
+      style: hint,
     );
 
     List<Widget> spaced(List<Widget> ws, double gap) => [
@@ -894,32 +1287,18 @@ class _ChannelFormState extends ConsumerState<_ChannelForm> {
     ];
 
     if (widget.desktop) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: spaced([
-                SectionTitle(lt(context, 'lora_presets')),
-                presets,
-                flow,
-              ], 10),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: spaced([
-                SectionTitle(lt(context, 'lora_params')),
-                params,
-                ...notes,
-                Align(alignment: Alignment.centerRight, child: save),
-              ], 10),
-            ),
-          ),
-        ],
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: spaced([
+          Text(lt(context, 'lora_channel'), style: _h2),
+          presets,
+          fields,
+          flowRow,
+          if (txpHint != null)
+            Text(txpHint, key: const ValueKey('lora-txp-hint'), style: hint),
+          regsLink,
+          save,
+        ], 12),
       );
     }
     return Column(
@@ -928,10 +1307,28 @@ class _ChannelFormState extends ConsumerState<_ChannelForm> {
         SectionTitle(lt(context, 'lora_presets')),
         presets,
         SectionTitle(lt(context, 'lora_params')),
-        params,
-        flow,
-        ...notes,
+        Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border.all(color: c.line),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: fields,
+        ),
+        if (txpHint != null)
+          Text(txpHint, key: const ValueKey('lora-txp-hint'), style: hint),
+        regsLink,
         save,
+        KCardList(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              child: flowRow,
+            ),
+          ],
+        ),
+        large,
       ], 12),
     );
   }

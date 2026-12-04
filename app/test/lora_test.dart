@@ -49,8 +49,8 @@ class FakeLora implements LoraController {
     _c.add(_view);
   }
 
-  void setStatus(RNodeStatus s) {
-    _view = LoraView(settings: _view.settings, status: s);
+  void setStatus(RNodeStatus s, {List<LoraHeard> heard = const []}) {
+    _view = LoraView(settings: _view.settings, status: s, heard: heard);
     _c.add(_view);
   }
 }
@@ -259,6 +259,8 @@ void main() {
     late _Node node;
     late _Transports tr;
     late LoraService svc;
+    final announces = StreamController<AnnounceEvent>.broadcast();
+    tearDownAll(announces.close);
 
     setUp(() async {
       final adb = await AppDatabase.open(
@@ -269,8 +271,30 @@ void main() {
       repo = Repo(adb);
       node = _Node();
       tr = _Transports();
-      svc = LoraService(store: LoraStore(repo), node: node, transports: tr);
+      svc = LoraService(
+        store: LoraStore(repo),
+        node: node,
+        transports: tr,
+        announces: () => announces.stream,
+      );
     });
+
+    Future<AnnounceEvent> announceOf(String name, RnsInterface? via) async {
+      final id = await Identity.generate();
+      final dest = Destination.single(id, 'lxmf', const ['delivery']);
+      final app = LxmAnnounceData.pack(displayName: name);
+      final packet = await Announce.build(dest, appData: app);
+      final a = (await Announce.validate(Packet.unpack(packet.pack())))!;
+      return AnnounceEvent(
+        destinationHash: dest.hash,
+        identity: id,
+        appData: app,
+        hops: 1,
+        isPathResponse: false,
+        announce: a,
+        interface: via,
+      );
+    }
 
     const dev = LoraSettings(
       kind: LoraKind.usb,
@@ -314,6 +338,23 @@ void main() {
       // radio off + leave were the last writes
       expect(tr.log.last, [Kiss.fend, Kiss.cmdLeave, 0xFF, Kiss.fend]);
       expect(svc.iface, isNull);
+    });
+
+    test('announces heard over the RNode are listed, others are not', () async {
+      await svc.update(
+        dev.copyWith(enabled: true, regulationsAcknowledged: true),
+      );
+      final i = svc.iface!;
+      await _until(() => i.online);
+      announces.add(await announceOf('Андрій', i));
+      announces.add(await announceOf('Over TCP', null));
+      await _until(() => svc.view.heard.isNotEmpty);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(svc.view.heard.map((h) => h.name), ['Андрій']);
+      expect(svc.view.heard.single.hops, 1);
+      // disconnecting forgets them
+      await svc.update(svc.settings.copyWith(enabled: false));
+      expect(svc.view.heard, isEmpty);
     });
 
     test('a stored enabled setting reconnects on start', () async {
@@ -381,8 +422,8 @@ void main() {
       'shows the EU defaults, the source and the regulations warning',
       (tester) async {
         await show(tester);
-        expect(find.text('LoRa радіо'), findsOneWidget);
-        expect(find.textContaining('869.525'), findsOneWidget);
+        expect(find.text('LoRa'), findsWidgets);
+        expect(find.text('ЄС 869,525 МГц'), findsOneWidget);
         await openChannel(tester);
         expect(
           tester
@@ -407,7 +448,7 @@ void main() {
         );
         expect(find.text('SF8'), findsOneWidget);
         expect(find.text('4/5'), findsOneWidget);
-        expect(find.byKey(const ValueKey('lora-warning')), findsOneWidget);
+        expect(find.byKey(const ValueKey('lora-txp-hint')), findsOneWidget);
         expect(find.textContaining('Reticulum'), findsWidgets);
       },
     );
@@ -461,7 +502,7 @@ void main() {
       await show(tester);
       await openChannel(tester);
       expect(find.byKey(const ValueKey('preset-picked-eu869')), findsOneWidget);
-      await tester.tap(find.textContaining('Далі ('));
+      await tester.tap(find.text('Європа, дальній'));
       await tester.pumpAndSettle();
       expect(find.text('SF10'), findsOneWidget);
       expect(
@@ -571,12 +612,17 @@ void main() {
         );
         await tester.pump();
         await tester.pump();
-        expect(find.text('COM7 · Підключено'), findsOneWidget);
-        expect(find.text('1.82'), findsOneWidget);
-        expect(find.text('ESP32'), findsOneWidget);
-        expect(find.text('RSSI -91 dBm · SNR -3.25 dB'), findsOneWidget);
+        expect(find.text('RNode підключено'), findsOneWidget);
+        expect(find.text('USB · прошивка 1.82 · змінити'), findsOneWidget);
+        // power, airtime and the speed (no noise or battery reported)
+        expect(find.text('Потужність'), findsOneWidget);
+        expect(find.text('27 дБм'), findsOneWidget);
+        expect(find.text('0,2 %'), findsOneWidget);
+        expect(find.text('ліміт 10 %'), findsOneWidget);
         expect(find.text('3125 біт/с'), findsOneWidget);
-        expect(find.textContaining('≈'), findsOneWidget);
+        expect(find.textContaining('на 500 Б'), findsOneWidget);
+        // nobody heard yet
+        expect(find.text('Поки нікого не чути'), findsOneWidget);
       },
     );
 
@@ -590,6 +636,80 @@ void main() {
       expect(find.byKey(const ValueKey('lora-frequency')), findsOneWidget);
       expect(find.byKey(const ValueKey('lora-apply')), findsOneWidget);
       expect(find.byKey(const ValueKey('lora-pick-device')), findsOneWidget);
+    });
+
+    testWidgets('heard on air: the map counts them, the list shows signal', (
+      tester,
+    ) async {
+      final fake = await show(
+        tester,
+        settings: const LoraSettings(
+          enabled: true,
+          kind: LoraKind.ble,
+          deviceId: 'AA:BB',
+          deviceName: 'RNode 3A7F',
+          regulationsAcknowledged: true,
+        ),
+      );
+      final now = DateTime.now();
+      fake.setStatus(
+        const RNodeStatus(
+          state: InterfaceState.online,
+          noiseFloor: -112,
+          channelLoadShort: 1,
+          batteryPercent: 78,
+          batteryDrainPerHour: 8.7,
+          reportedTxPower: 22,
+        ),
+        heard: [
+          LoraHeard(
+            hash: 'a1b2c3d4e5f60718',
+            name: 'Андрій',
+            hops: 1,
+            rssi: -97,
+            snr: 6,
+            at: now.subtract(const Duration(minutes: 1)),
+          ),
+          LoraHeard(
+            hash: 'ffee000011112222',
+            name: null,
+            hops: 1,
+            rssi: -104,
+            snr: 2.5,
+            at: now.subtract(const Duration(minutes: 4)),
+          ),
+        ],
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Bluetooth · змінити'), findsOneWidget);
+      expect(find.text('22 дБм'), findsOneWidget);
+      expect(find.text('максимум плати · закон 27'), findsOneWidget);
+      expect(find.text('−112 дБм'), findsOneWidget);
+      expect(find.text('канал вільний'), findsOneWidget);
+      expect(find.text('78 %'), findsOneWidget);
+      expect(find.text('≈ 9 год'), findsOneWidget);
+      expect(find.text('2 вузли на цьому каналі'), findsOneWidget);
+      expect(find.text('Андрій'), findsOneWidget);
+      expect(find.text('−97 дБм · SNR 6'), findsOneWidget);
+      expect(find.text('1 хв'), findsOneWidget);
+      expect(find.text('ffee0000…'), findsOneWidget);
+      expect(find.text('−104 дБм · SNR 2,5'), findsOneWidget);
+    });
+
+    testWidgets('the regulations link shows the bands', (tester) async {
+      await show(tester);
+      await openChannel(tester);
+      await tester.ensureVisible(find.byKey(const ValueKey('lora-regs-link')));
+      await tester.tap(find.byKey(const ValueKey('lora-regs-link')));
+      await tester.pumpAndSettle();
+      expect(find.text('Правила частот'), findsOneWidget);
+      expect(find.text('869.4–869.65 МГц'), findsOneWidget);
+      expect(find.text('27 dBm'), findsOneWidget);
+      expect(find.text('30 dBm'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('lora-regs-ok')));
+      await tester.pumpAndSettle();
+      expect(find.text('Правила частот'), findsNothing);
     });
 
     testWidgets('status: shows the error while not connected', (tester) async {
@@ -607,7 +727,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.textContaining('could not detect an RNode'), findsOneWidget);
-      expect(find.text('COM7 · Не підключено'), findsOneWidget);
+      expect(find.text('RNode не підключено'), findsOneWidget);
     });
   });
 }

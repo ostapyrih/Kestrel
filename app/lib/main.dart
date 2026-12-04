@@ -82,6 +82,7 @@ Future<void> main() async {
     store: LoraStore(repo),
     node: node,
     transports: PluginLoraTransports(),
+    announces: () => node.rns.announces,
   );
   // Closing the window hides it to the tray; every real exit (tray menu,
   // updater, setting off, Cmd+Q) goes through shutdown() and closes the
