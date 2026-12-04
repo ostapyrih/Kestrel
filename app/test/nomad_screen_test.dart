@@ -100,6 +100,9 @@ void main() {
     await show(tester);
     expect(find.text('Вузли · 2'), findsOneWidget);
     await openNodes(tester);
+    // the list replaces the page under the same bar, no new screen
+    expect(find.byKey(const ValueKey('nn-nodes-list')), findsOneWidget);
+    expect(find.byKey(const ValueKey('nn-seg-0')), findsOneWidget);
     final tiles = find.byWidgetPredicate(
       (w) =>
           w.key is ValueKey &&
@@ -152,7 +155,7 @@ void main() {
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 600));
     expect(
-      find.byType(BrowserNodesScreen),
+      find.byKey(const ValueKey('nn-nodes-list')),
       findsNothing,
       reason: 'back on the page',
     );
@@ -229,7 +232,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nn-seg-2')));
     await settle(tester);
     await tester.pumpAndSettle();
-    expect(find.text('Закладки й історія'), findsOneWidget);
+    // in place, under the same bar: no new screen
+    expect(find.byKey(const ValueKey('nn-bookmarks-list')), findsOneWidget);
+    expect(find.byKey(const ValueKey('nn-seg-0')), findsOneWidget);
+    expect(find.text('Закладки й історія'), findsNothing);
     expect(find.text('Alpha home'), findsOneWidget);
     expect(find.text('Alpha Node : /page/a.mu'), findsOneWidget);
     expect(find.text('Beta page'), findsOneWidget);
@@ -239,7 +245,7 @@ void main() {
     await tester.tap(find.text('Alpha home'));
     await settle(tester);
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.byType(BrowserBookmarksScreen), findsNothing);
+    expect(find.byKey(const ValueKey('nn-bookmarks-list')), findsNothing);
     expect(requests.single.path, '/page/a.mu');
   });
 

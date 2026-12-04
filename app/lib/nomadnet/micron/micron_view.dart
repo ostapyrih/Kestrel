@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'micron_glyphs.dart';
 import 'micron_layout.dart';
 import 'micron_parser.dart';
 
@@ -31,10 +32,7 @@ const micronMaxZoom = 4.0;
 
 /// Programming ligatures (`->`, `!=`, `^=`...) off: a terminal draws each
 /// character separately.
-const _noLigatures = [
-  FontFeature.disable('calt'),
-  FontFeature.disable('liga'),
-];
+const _noLigatures = [FontFeature.disable('calt'), FontFeature.disable('liga')];
 
 /// Renders a [MicronDocument]: monospace, selectable, theme aware, with
 /// working links, input fields, checkboxes, radio buttons and foldable
@@ -211,7 +209,10 @@ class MicronViewState extends State<MicronView> {
     void ensure() {
       final ctx = _keys[idx]?.currentContext;
       if (ctx != null) {
-        Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 200));
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 200),
+        );
       }
     }
 
@@ -365,7 +366,9 @@ class MicronViewState extends State<MicronView> {
   @override
   Widget build(BuildContext context) {
     final doc = widget.document;
-    final bg = doc.background != null ? Color(0xFF000000 | doc.background!) : null;
+    final bg = doc.background != null
+        ? Color(0xFF000000 | doc.background!)
+        : null;
     final visible = _visible();
     if (widget.embedded) {
       _fs = widget.fontSize;
@@ -516,10 +519,10 @@ class MicronViewState extends State<MicronView> {
   }
 
   TextAlign _align(MicronAlign a) => switch (a) {
-        MicronAlign.left => TextAlign.left,
-        MicronAlign.center => TextAlign.center,
-        MicronAlign.right => TextAlign.right,
-      };
+    MicronAlign.left => TextAlign.left,
+    MicronAlign.center => TextAlign.center,
+    MicronAlign.right => TextAlign.right,
+  };
 
   InlineSpan _span(
     BuildContext context,
@@ -530,20 +533,21 @@ class MicronViewState extends State<MicronView> {
   }) {
     switch (s) {
       case MicronText t:
-        return TextSpan(
-          text: t.text,
-          style: _textStyle(context, t.style, solid: solid),
+        return _gridText(
+          context,
+          t.text,
+          _textStyle(context, t.style, solid: solid),
         );
       case MicronLinkSpan l:
-        final rec = _recognizers.putIfAbsent(
-          (bi, si),
-          () => TapGestureRecognizer(),
-        )..onTap = () => _tapLink(l);
-        return TextSpan(
-          text: l.label,
-          style: _textStyle(context, l.style, link: true, solid: solid),
+        final rec = _recognizers.putIfAbsent((
+          bi,
+          si,
+        ), () => TapGestureRecognizer())..onTap = () => _tapLink(l);
+        return _gridText(
+          context,
+          l.label,
+          _textStyle(context, l.style, link: true, solid: solid),
           recognizer: rec,
-          mouseCursor: SystemMouseCursors.click,
         );
       case MicronFieldSpan f:
         return WidgetSpan(
@@ -556,6 +560,31 @@ class MicronViewState extends State<MicronView> {
           child: _choiceWidget(context, bi, si, c),
         );
     }
+  }
+
+  /// A text run held to the character grid (see [micronGridRuns]). Each
+  /// child carries the recognizer: a tap hits the leaf span, not its parent.
+  TextSpan _gridText(
+    BuildContext context,
+    String text,
+    TextStyle style, {
+    GestureRecognizer? recognizer,
+  }) {
+    final runs = micronGridRuns(text, style, MediaQuery.textScalerOf(context));
+    if (runs == null) {
+      return TextSpan(text: text, style: style, recognizer: recognizer);
+    }
+    return TextSpan(
+      style: style,
+      children: [
+        for (final (t, spacing) in runs)
+          TextSpan(
+            text: t,
+            style: spacing == null ? null : TextStyle(letterSpacing: spacing),
+            recognizer: recognizer,
+          ),
+      ],
+    );
   }
 
   Widget _fieldWidget(BuildContext context, int bi, int si, MicronFieldSpan f) {
@@ -584,17 +613,22 @@ class MicronViewState extends State<MicronView> {
     );
   }
 
-  Widget _choiceWidget(BuildContext context, int bi, int si, MicronChoiceSpan c) {
+  Widget _choiceWidget(
+    BuildContext context,
+    int bi,
+    int si,
+    MicronChoiceSpan c,
+  ) {
     final style = _textStyle(context, c.style);
     final key = (bi, si);
     final selected = c.radio ? _radios[c.name] == key : (_checks[key] ?? false);
     void toggle() => setState(() {
-          if (c.radio) {
-            _radios[c.name] = key;
-          } else {
-            _checks[key] = !(_checks[key] ?? false);
-          }
-        });
+      if (c.radio) {
+        _radios[c.name] = key;
+      } else {
+        _checks[key] = !(_checks[key] ?? false);
+      }
+    });
     return InkWell(
       key: ValueKey('micron-${c.radio ? 'radio' : 'check'}-${c.name}-$bi-$si'),
       onTap: toggle,
@@ -604,8 +638,8 @@ class MicronViewState extends State<MicronView> {
           Icon(
             c.radio
                 ? (selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked)
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked)
                 : (selected ? Icons.check_box : Icons.check_box_outline_blank),
             size: _fs + 6,
             color: style.color,
@@ -708,29 +742,31 @@ class MicronViewState extends State<MicronView> {
       // never wrap are placed by their full width in columns instead.
       final byColumns = _nowrap(i) && b.align != MicronAlign.left;
       final text = Text.rich(
-          TextSpan(children: [
+        TextSpan(
+          children: [
             for (var j = 0; j < b.spans.length; j++)
               _span(context, i, j, b.spans[j], solid: solid),
-          ]),
-          textAlign: byColumns ? TextAlign.left : _align(b.align),
-          softWrap: !_nowrap(i),
-          style: _textStyle(context, const MicronStyle(), solid: solid),
-          strutStyle: solid
-              ? StrutStyle(
-                  fontFamily: micronFontFamily,
-                  fontFamilyFallback: micronFontFallback,
-                  fontSize: _fs,
-                  height: 1.0,
-                  leading: 0,
-                  forceStrutHeight: true,
-                )
-              : null,
-          textHeightBehavior: TextHeightBehavior(
-            applyHeightToFirstAscent: !solid,
-            applyHeightToLastDescent: !solid,
-            leadingDistribution: TextLeadingDistribution.even,
-          ),
-        );
+          ],
+        ),
+        textAlign: byColumns ? TextAlign.left : _align(b.align),
+        softWrap: !_nowrap(i),
+        style: _textStyle(context, const MicronStyle(), solid: solid),
+        strutStyle: solid
+            ? StrutStyle(
+                fontFamily: micronFontFamily,
+                fontFamilyFallback: micronFontFallback,
+                fontSize: _fs,
+                height: 1.0,
+                leading: 0,
+                forceStrutHeight: true,
+              )
+            : null,
+        textHeightBehavior: TextHeightBehavior(
+          applyHeightToFirstAscent: !solid,
+          applyHeightToLastDescent: !solid,
+          leadingDistribution: TextLeadingDistribution.even,
+        ),
+      );
       if (byColumns) {
         return Align(
           alignment: b.align == MicronAlign.center
@@ -755,9 +791,7 @@ class MicronViewState extends State<MicronView> {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           for (var j = 0; j < b.spans.length; j++)
-            Text.rich(
-              TextSpan(children: [_span(context, i, j, b.spans[j])]),
-            ),
+            Text.rich(TextSpan(children: [_span(context, i, j, b.spans[j])])),
         ],
       ),
     );
@@ -770,19 +804,25 @@ class MicronViewState extends State<MicronView> {
     final fg = Color(0xFF000000 | (first.fg ?? hs.fg ?? 0x000000));
     final folded = _collapsed.contains(i);
     final text = Text.rich(
-      TextSpan(children: [
-        if (b.collapsible)
-          TextSpan(text: folded ? '▸ ' : '▾ '),
-        for (var j = 0; j < b.spans.length; j++) _span(context, i, j, b.spans[j]),
-      ]),
+      TextSpan(
+        children: [
+          if (b.collapsible) TextSpan(text: folded ? '▸ ' : '▾ '),
+          for (var j = 0; j < b.spans.length; j++)
+            _span(context, i, j, b.spans[j]),
+        ],
+      ),
       textAlign: _align(b.align),
-      style: _textStyle(context, MicronStyle(fg: first.fg ?? hs.fg, bg: null))
-          .copyWith(color: fg),
+      style: _textStyle(
+        context,
+        MicronStyle(fg: first.fg ?? hs.fg, bg: null),
+      ).copyWith(color: fg),
     );
     Widget bar = Container(
       width: double.infinity,
       color: bg,
-      padding: EdgeInsets.symmetric(horizontal: 4 + ((b.depth - 1) * 2 * _charW)),
+      padding: EdgeInsets.symmetric(
+        horizontal: 4 + ((b.depth - 1) * 2 * _charW),
+      ),
       child: text,
     );
     if (b.collapsible) {
@@ -883,10 +923,8 @@ class _ImageBlockState extends State<_ImageBlock> {
         fit: BoxFit.contain,
         gaplessPlayback: true,
         semanticLabel: widget.image.alt.isEmpty ? null : widget.image.alt,
-        errorBuilder: (context, _, _) => Text(
-          '[⚠ Error loading image: $_name]',
-          style: widget.style,
-        ),
+        errorBuilder: (context, _, _) =>
+            Text('[⚠ Error loading image: $_name]', style: widget.style),
       );
     } else if (_failed || widget.load == null) {
       child = Text('[⚠ Error loading image: $_name]', style: widget.style);
@@ -901,9 +939,7 @@ class _ImageBlockState extends State<_ImageBlock> {
         onTap: _start,
         child: Text(
           '[▸ $_name]',
-          style: widget.style.copyWith(
-            decoration: TextDecoration.underline,
-          ),
+          style: widget.style.copyWith(decoration: TextDecoration.underline),
         ),
       );
     }
@@ -979,7 +1015,10 @@ class _PartialBlockState extends State<_PartialBlock> {
     if (load == null || _loading) return;
     _loading = true;
     try {
-      final data = buildNomadRequestData(widget.partial.fields, widget.fields());
+      final data = buildNomadRequestData(
+        widget.partial.fields,
+        widget.fields(),
+      );
       final text = await load(widget.partial.url, data);
       if (!mounted) return;
       setState(() {
