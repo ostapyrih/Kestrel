@@ -1,0 +1,51 @@
+# Flathub manifest. It packages the Linux bundle of a GitHub release
+# (kestrel-<version>-linux-x64.tar.gz), which carries share/ with the desktop
+# entry, metainfo and icon. The copy on Flathub (github.com/flathub/
+# com.ostapyrih.kestrel) is the one that builds; x-checker-data lets the
+# Flathub bot open an update PR for every new app release.
+app-id: com.ostapyrih.kestrel
+runtime: org.gnome.Platform
+runtime-version: '48'
+sdk: org.gnome.Sdk
+command: kestrel
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # a USB RNode is a serial port
+  - --device=all
+  # tray icon (StatusNotifierItem) and notifications
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
+
+  - name: kestrel
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/kestrel /app/bin
+      - cp -a bundle/. /app/lib/kestrel/
+      - ln -s /app/lib/kestrel/kestrel /app/bin/kestrel
+      - install -Dm644 bundle/share/applications/com.ostapyrih.kestrel.desktop
+        /app/share/applications/com.ostapyrih.kestrel.desktop
+      - install -Dm644 bundle/share/metainfo/com.ostapyrih.kestrel.metainfo.xml
+        /app/share/metainfo/com.ostapyrih.kestrel.metainfo.xml
+      - install -Dm644 bundle/share/icons/hicolor/512x512/apps/com.ostapyrih.kestrel.png
+        /app/share/icons/hicolor/512x512/apps/com.ostapyrih.kestrel.png
+    sources:
+      - type: archive
+        dest: bundle
+        only-arches: [x86_64]
+        url: https://github.com/ostapyrih/Kestrel/releases/download/app-vVERSION/kestrel-VERSION-linux-x64.tar.gz
+        sha256: SHA256
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/ostapyrih/Kestrel/releases
+          version-query: >-
+            [.[] | select(.tag_name | startswith("app-v")) | select(.prerelease | not)][0].tag_name
+            | sub("^app-v"; "")
+          url-query: >-
+            [.[] | select(.tag_name | startswith("app-v")) | select(.prerelease | not)][0].assets[]
+            | select(.name | endswith("-linux-x64.tar.gz")) | .browser_download_url

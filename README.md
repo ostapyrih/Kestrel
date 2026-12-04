@@ -2,6 +2,19 @@
 
 **A private messenger that keeps working without the internet.**
 
+<p align="center">
+  <a href="https://github.com/ostapyrih/Kestrel/releases?q=app-v&expanded=true"><img alt="Latest release" src="https://img.shields.io/github/v/release/ostapyrih/Kestrel?filter=app-v*&label=release&color=CA643B"></a>
+  <a href="#android"><img alt="Get it on Obtainium" src="https://img.shields.io/badge/Android-Obtainium-3DDC84?logo=android&logoColor=white"></a>
+  <a href="#ios"><img alt="iOS via AltStore" src="https://img.shields.io/badge/iOS-AltStore%20%2F%20SideStore-0A84FF?logo=apple&logoColor=white"></a>
+  <a href="https://github.com/sponsors/ostapyrih"><img alt="Sponsor" src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white"></a>
+</p>
+<!-- Store badges, switched on as each listing goes live:
+<p align="center">
+  <a href="https://snapcraft.io/kestrel"><img alt="Get it from the Snap Store" src="https://snapcraft.io/en/dark/install.svg" height="48"></a>
+  <a href="https://flathub.org/apps/com.ostapyrih.kestrel"><img alt="Get it on Flathub" src="https://flathub.org/api/badge?locale=en" height="48"></a>
+</p>
+-->
+
 Kestrel is a messenger for [Reticulum](https://reticulum.network/), the cryptographic mesh network, and its
 messaging protocol LXMF. There are no accounts, phone numbers or central servers: your address is a key that
 lives on your device, every message is end-to-end encrypted, and messages travel over whatever link is
@@ -21,8 +34,7 @@ against the Python reference.
   <img src="docs/screenshots/settings.png" width="230" alt="Settings">
 </p>
 
-> **Status: beta (0.x).** Kestrel is used daily by its author, but expect rough edges and breaking changes
-> before 1.0. Bug reports are welcome.
+> **Status: 1.0.** Kestrel is used daily by its author. Bug reports are welcome.
 
 ## Status at a glance
 
@@ -128,7 +140,9 @@ other Reticulum apps). Anyone with that file can read your messages and write as
 | macOS | unsigned DMG (Gatekeeper warns) | in the app |
 | Linux | AppImage and tar.gz; needs libsecret and a Secret Service (GNOME Keyring / KWallet) | in the app (AppImage) |
 
-All files are on the [Releases](https://github.com/ostapyrih/Kestrel/releases) page.
+All files are on the [Releases](https://github.com/ostapyrih/Kestrel/releases) page. Store listings come
+on top of that, not instead: the Snap Store and Flathub (Linux) and the Microsoft Store are being set up;
+store builds are updated by the store, not by the app.
 
 ### Android
 

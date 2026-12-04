@@ -343,6 +343,23 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build linux --release
+      # The desktop entry, AppStream metainfo (with this release) and icon,
+      # for the Snap Store and Flathub packages built from this bundle.
+      - name: Add desktop metadata to the bundle
+        run: |
+          b=build/linux/x64/release/bundle/share
+          id=com.ostapyrih.kestrel
+          install -Dm644 "../packaging/linux/$id.desktop" "$b/applications/$id.desktop"
+          install -Dm644 ../assets/icon/kestrel-512.png "$b/icons/hicolor/512x512/apps/$id.png"
+          install -Dm644 "../packaging/linux/$id.metainfo.xml" "$b/metainfo/$id.metainfo.xml"
+          today="$(date -u +%F)"
+          if ! grep -q "<release version=\"$VERSION\"" "$b/metainfo/$id.metainfo.xml"; then
+            sed -i "s|  <releases>|  <releases>\n    <release version=\"$VERSION\" date=\"$today\"/>|" \
+              "$b/metainfo/$id.metainfo.xml"
+          fi
+          sudo apt-get install -y appstream desktop-file-utils
+          appstreamcli validate --no-net --explain "$b/metainfo/$id.metainfo.xml"
+          desktop-file-validate "$b/applications/$id.desktop"
       - name: Package tar.gz
         run: |
           mkdir -p ../dist
@@ -388,6 +405,26 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: gh release upload "$TAG" dist/kestrel-* --clobber
+      # Snap Store: built from the same bundle; published only once the
+      # store login is in the SNAPCRAFT_STORE_CREDENTIALS secret.
+      - name: Build snap
+        id: snap
+        uses: snapcore/action-build@v1
+        with:
+          path: .
+      - name: Publish snap
+        if: ${{ !inputs.dry_run }}
+        working-directory: .
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_FILE: ${{ steps.snap.outputs.snap }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not set; the snap is built but not published"
+            exit 0
+          fi
+          sudo snap install snapcraft --classic
+          snapcraft upload --release=stable "$SNAP_FILE"
       - uses: actions/upload-artifact@v4
         with:
           name: app-linux

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.ostapyrih.kestrel</id>
+  <name>Kestrel</name>
+  <summary>Private messenger that keeps working without the internet</summary>
+  <developer id="com.ostapyrih">
+    <name>ostapyrih</name>
+  </developer>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <description>
+    <p>
+      Kestrel is a messenger for Reticulum, the cryptographic mesh network, and its messaging
+      protocol LXMF. There are no accounts, phone numbers or central servers: your address is a key
+      that lives on your device, and every message is end-to-end encrypted.
+    </p>
+    <p>
+      Messages travel over whatever link is available: the internet, or a LoRa radio (an RNode)
+      when there is no internet at all. Kestrel talks to other Reticulum apps such as Sideband,
+      MeshChatX and NomadNet.
+    </p>
+    <ul>
+      <li>One-to-one chats with delivery receipts, images and files</li>
+      <li>Messages wait on a propagation node while you are offline</li>
+      <li>Your phone and computers share one address and sync their chats</li>
+      <li>A browser for NomadNet pages</li>
+      <li>A list of the nodes heard on the network</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.ostapyrih.kestrel.desktop</launchable>
+  <icon type="remote" width="512" height="512">https://raw.githubusercontent.com/ostapyrih/Kestrel/main/assets/icon/kestrel-512.png</icon>
+  <url type="homepage">https://github.com/ostapyrih/Kestrel</url>
+  <url type="bugtracker">https://github.com/ostapyrih/Kestrel/issues</url>
+  <url type="vcs-browser">https://github.com/ostapyrih/Kestrel</url>
+  <url type="donation">https://github.com/sponsors/ostapyrih</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Chats</caption>
+      <image>https://raw.githubusercontent.com/ostapyrih/Kestrel/main/docs/screenshots/chats.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>A chat</caption>
+      <image>https://raw.githubusercontent.com/ostapyrih/Kestrel/main/docs/screenshots/chat.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Nodes heard on the network</caption>
+      <image>https://raw.githubusercontent.com/ostapyrih/Kestrel/main/docs/screenshots/nodes.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>NomadNet browser</caption>
+      <image>https://raw.githubusercontent.com/ostapyrih/Kestrel/main/docs/screenshots/browser.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>LoRa radio</caption>
+      <image>https://raw.githubusercontent.com/ostapyrih/Kestrel/main/docs/screenshots/lora.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#f3e3d6</color>
+    <color type="primary" scheme_preference="dark">#5a2a16</color>
+  </branding>
+  <content_rating type="oars-1.1">
+    <content_attribute id="social-chat">intense</content_attribute>
+    <content_attribute id="social-info">mild</content_attribute>
+  </content_rating>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <keywords>
+    <keyword>Reticulum</keyword>
+    <keyword>LXMF</keyword>
+    <keyword>mesh</keyword>
+    <keyword>LoRa</keyword>
+    <keyword>messenger</keyword>
+  </keywords>
+  <releases>
+    <!-- the release workflow adds the version it packages -->
+    <release version="1.0.0" date="2026-12-04"/>
+  </releases>
+</component>
