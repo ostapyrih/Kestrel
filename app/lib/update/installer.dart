@@ -33,6 +33,12 @@ UpdateInstaller? installerForCurrentPlatform() {
   return null;
 }
 
+/// A Mac build runs in the App Sandbox: it cannot write to /Applications,
+/// so the update opens the verified disk image for the user to drag over.
+bool get macSandboxed =>
+    Platform.isMacOS &&
+    Platform.environment.containsKey('APP_SANDBOX_CONTAINER_ID');
+
 UpdatePlatform? currentUpdatePlatform() {
   if (Platform.isWindows) return UpdatePlatform.windows;
   if (Platform.isMacOS) return UpdatePlatform.macos;
@@ -93,12 +99,30 @@ String macBundlePath(String resolvedExecutable) =>
 
 /// Mounts the DMG, copies the new bundle next to the running one, then (after
 /// this process exits) swaps them, clears quarantine and relaunches.
+///
+/// In the App Sandbox ([sandboxed]) nothing outside the container is
+/// writable: the verified DMG is opened in Finder instead and the app quits,
+/// so that dragging the new Kestrel onto Applications can replace it.
 class MacInstaller implements UpdateInstaller {
+  MacInstaller({bool? sandboxed, this.run = Process.run})
+    : sandboxed = sandboxed ?? macSandboxed;
+
+  final bool sandboxed;
+  final Future<ProcessResult> Function(String exe, List<String> args) run;
+
   @override
   Future<void> install(
     File verified, {
     required void Function() exitApp,
   }) async {
+    if (sandboxed) {
+      final r = await run('open', [verified.path]);
+      if (r.exitCode != 0) {
+        throw InstallException('open: ${r.stderr}', noPermission: true);
+      }
+      exitApp();
+      return;
+    }
     final bundle = macBundlePath(Platform.resolvedExecutable);
     if (!bundle.endsWith('.app')) {
       throw InstallException('not running from an app bundle');
