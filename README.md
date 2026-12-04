@@ -39,7 +39,7 @@ against the Python reference.
 | ✅ | Key import and export | compatible with other Reticulum apps |
 | ✅ | Updates | in-app updater on desktop (signed), Obtainium on Android, AltStore on iOS |
 | ✅ | MeshChatX bridge | optional, for people who run MeshChatX on a server |
-| 🟡 | iOS background | with an RNode connected over Bluetooth the app keeps receiving over LoRa; over the internet only periodic mail checks (no push without an Apple Developer account) |
+| ✅ | iOS background | with an RNode connected over Bluetooth the app keeps receiving over LoRa; otherwise it checks for mail periodically and notifies (no server push, by design) |
 | ✅ | Nodes | everyone heard on the network: people, pages, mail nodes, room hubs; who is reachable over LoRa, also through another device's radio |
 | ✅ | New design | seven themes, glass chrome, phone tab bar and desktop rail; planned features already have their place in the layout |
 | ⬜ | Reactions and location | reactions on messages, sharing a location |
@@ -72,7 +72,8 @@ against the Python reference.
   links, forms, file downloads), with bookmarks and history synced across your devices. Nodes heard over
   LoRa are tagged. It works over LoRa too.
 - **Notifications and background.** New-message notifications on every platform; Android keeps the network
-  running in the background; iOS checks for mail periodically; desktop apps hide to the tray.
+  running in the background; iOS keeps receiving over a Bluetooth RNode and otherwise checks for mail periodically;
+  desktop apps hide to the tray.
 - **Optional: MeshChatX bridge.** If you run [MeshChatX](https://github.com/liamcottle/reticulum-meshchat) on a
   server, the `kestrel-bridge` sidecar lets Kestrel show and answer that identity's chats as well (see
   [Bridge](#meshchatx-bridge-optional)).
@@ -165,7 +166,8 @@ Or open a deep link on the iPhone:
 [AltStore](altstore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json) /
 [SideStore](sidestore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json)
 (some viewers do not open custom schemes; then use the [source page](https://ostapyrih.github.io/Kestrel/)).
-Without an Apple Developer account there is no push: iOS lets Kestrel check for new mail periodically.
+There is no server push (by design: no server learns when you get mail). With an RNode connected over Bluetooth,
+iOS keeps Kestrel receiving over LoRa in the background; otherwise iOS lets it check for new mail periodically.
 
 ### Desktop
 
