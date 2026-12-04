@@ -1,6 +1,10 @@
+import 'dart:async';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart' as cg;
+
+import 'hashes.dart' show sha256;
 
 // Thin async wrappers over `package:cryptography` for the two curves RNS uses.
 //
@@ -81,12 +85,49 @@ Future<Uint8List> ed25519Sign(List<int> seed, List<int> message) async {
 }
 
 /// Ed25519 verification; never throws, returns false on malformed input.
+///
+/// Pure-Dart verification takes milliseconds (about 3 ms on a desktop CPU),
+/// and every announce on the network needs one: on the UI isolate that is a
+/// dropped frame per announce. So it runs on a worker isolate
+/// ([ed25519VerifyOffThread], default on), and results are cached because
+/// the same announce often arrives more than once.
 Future<bool> ed25519Verify(
   List<int> publicKey,
   List<int> signature,
   List<int> message,
 ) async {
   if (publicKey.length != 32 || signature.length != 64) return false;
+  final key = _verifyKey(publicKey, signature, message);
+  final hit = _verified[key];
+  if (hit != null) return hit;
+  final ok = ed25519VerifyOffThread
+      ? await _VerifyWorker.verify(publicKey, signature, message)
+      : await _verifyHere(publicKey, signature, message);
+  if (_verified.length >= _maxVerified) {
+    _verified.remove(_verified.keys.first);
+  }
+  _verified[key] = ok;
+  return ok;
+}
+
+/// Runs [ed25519Verify] on a worker isolate (see there). Off: on the
+/// calling isolate.
+bool ed25519VerifyOffThread = true;
+
+const int _maxVerified = 4096;
+final Map<String, bool> _verified = {};
+
+// The signature is unique per (key, message) in practice; the message hash
+// guards against a replayed signature over different bytes.
+String _verifyKey(List<int> pub, List<int> sig, List<int> msg) =>
+    '${String.fromCharCodes(pub)}${String.fromCharCodes(sig)}'
+    '${String.fromCharCodes(sha256(msg))}';
+
+Future<bool> _verifyHere(
+  List<int> publicKey,
+  List<int> signature,
+  List<int> message,
+) async {
   try {
     return await _ed25519.verify(
       message,
@@ -97,5 +138,116 @@ Future<bool> ed25519Verify(
     );
   } on Object {
     return false;
+  }
+}
+
+/// One long-lived isolate that verifies signatures. It shuts down after
+/// [_idle] without work (an open port would keep a CLI process alive) and
+/// starts again on the next call. If it cannot start, verification runs
+/// on the calling isolate.
+class _VerifyWorker {
+  _VerifyWorker._(this._isolate, this._to, this._rx);
+
+  static const _idle = Duration(seconds: 10);
+  static Future<_VerifyWorker?>? _starting;
+
+  final Isolate _isolate;
+  final SendPort _to;
+  final ReceivePort _rx;
+  final Map<int, Completer<bool>> _pending = {};
+  int _next = 0;
+  Timer? _idleTimer;
+  bool _closed = false;
+
+  static Future<bool> verify(
+    List<int> publicKey,
+    List<int> signature,
+    List<int> message,
+  ) async {
+    var w = await (_starting ??= _start());
+    if (w == null || w._closed) {
+      _starting = null;
+      w = await (_starting ??= _start());
+    }
+    if (w == null) return _verifyHere(publicKey, signature, message);
+    return w._ask(publicKey, signature, message);
+  }
+
+  static Future<_VerifyWorker?> _start() async {
+    final rx = ReceivePort();
+    try {
+      final isolate = await Isolate.spawn(
+        _main,
+        rx.sendPort,
+        debugName: 'rns-verify',
+        errorsAreFatal: false,
+      );
+      final first = Completer<SendPort>();
+      late final _VerifyWorker w;
+      rx.listen((m) {
+        if (m is SendPort) {
+          first.complete(m);
+        } else if (m is List && m.length == 2) {
+          w._pending.remove(m[0] as int)?.complete(m[1] as bool);
+          if (w._pending.isEmpty) w._armIdle();
+        }
+      });
+      final to = await first.future.timeout(const Duration(seconds: 5));
+      w = _VerifyWorker._(isolate, to, rx);
+      return w;
+    } on Object {
+      rx.close();
+      return null;
+    }
+  }
+
+  Future<bool> _ask(List<int> pub, List<int> sig, List<int> msg) {
+    _idleTimer?.cancel();
+    final id = _next++;
+    final c = Completer<bool>();
+    _pending[id] = c;
+    _to.send([
+      id,
+      Uint8List.fromList(pub),
+      Uint8List.fromList(sig),
+      Uint8List.fromList(msg),
+    ]);
+    return c.future;
+  }
+
+  void _armIdle() {
+    _idleTimer?.cancel();
+    _idleTimer = Timer(_idle, () {
+      if (_pending.isNotEmpty) return;
+      _closed = true;
+      _starting = null;
+      _rx.close();
+      _isolate.kill(priority: Isolate.immediate);
+    });
+  }
+
+  static void _main(SendPort back) {
+    final rx = ReceivePort();
+    back.send(rx.sendPort);
+    final ed = cg.Ed25519();
+    rx.listen((m) async {
+      final l = m as List;
+      var ok = false;
+      try {
+        ok = await ed.verify(
+          l[3] as Uint8List,
+          signature: cg.Signature(
+            l[2] as Uint8List,
+            publicKey: cg.SimplePublicKey(
+              l[1] as Uint8List,
+              type: cg.KeyPairType.ed25519,
+            ),
+          ),
+        );
+      } on Object {
+        ok = false;
+      }
+      back.send([l[0], ok]);
+    });
   }
 }
