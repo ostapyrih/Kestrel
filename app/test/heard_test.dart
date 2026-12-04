@@ -146,6 +146,17 @@ void main() {
     },
   );
 
+  test('names lose what no font can show', () async {
+    // a Nerd Font icon (private use), a C1 control, a noncharacter
+    expect(visibleName('av\u{F0FA4}'), 'av');
+    expect(visibleName(' Hub\u0085￿ '), 'Hub');
+    expect(visibleName('Київ 📡'), 'Київ 📡', reason: 'emoji stay');
+    final svc = HeardService(store: store);
+    svc.onAnnounce(await _announce('rrc', ['hub'], utf8.encode('av\u{E0B0}')));
+    await svc.flush();
+    expect((await store.list()).single.name, 'av');
+  });
+
   test('a TCP announce keeps the LoRa tag and its signal', () async {
     const h = 'ab12ab12ab12ab12ab12ab12ab12ab12';
     await store.record([

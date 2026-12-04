@@ -276,8 +276,31 @@ final _propagation = toHex(
 final _nomad = toHex(Destination.nameHashFor('nomadnetwork', const ['node']));
 final _hub = toHex(Destination.nameHashFor('rrc', const ['hub']));
 
+/// [name] without what no font can show: control characters, private-use
+/// code points (Nerd Font icons and the like render as an empty box) and
+/// noncharacters; trimmed.
+String visibleName(String name) {
+  final out = StringBuffer();
+  for (final r in name.runes) {
+    final hidden =
+        r < 0x20 ||
+        (r >= 0x7f && r < 0xa0) ||
+        (r >= 0xe000 && r <= 0xf8ff) ||
+        r >= 0xf0000 ||
+        (r >= 0xfdd0 && r <= 0xfdef) ||
+        (r & 0xfffe) == 0xfffe;
+    if (!hidden) out.writeCharCode(r);
+  }
+  return out.toString().trim();
+}
+
 /// Kind and name of an announce, or null for other apps.
 (HeardKind, String)? classifyAnnounce(AnnounceEvent e) {
+  final c = _classify(e);
+  return c == null ? null : (c.$1, visibleName(c.$2));
+}
+
+(HeardKind, String)? _classify(AnnounceEvent e) {
   final nh = toHex(e.announce.nameHash);
   if (nh == _delivery) {
     return (

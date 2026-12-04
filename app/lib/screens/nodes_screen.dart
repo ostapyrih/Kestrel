@@ -63,11 +63,27 @@ String _ago(Strings s, int ms) {
   return s.t('nodes_ago', {'ago': agoText(s, sec)});
 }
 
-String heardName(HeardRow r) => r.name.isEmpty ? shortHash(r.hash) : r.name;
+String heardName(HeardRow r) {
+  final n = visibleName(r.name);
+  return n.isEmpty ? shortHash(r.hash) : n;
+}
+
+/// Names shown by more than one row: those rows also show the address.
+Set<String> _repeatedNames(List<HeardRow> rows) {
+  final seen = <String>{};
+  final twice = <String>{};
+  for (final r in rows) {
+    if (r.name.isEmpty) continue;
+    final n = heardName(r);
+    if (!seen.add(n)) twice.add(n);
+  }
+  return twice;
+}
 
 /// "людина · 2 стрибки · 1 хв тому".
-String _sub(Strings s, HeardRow r) => [
+String _sub(Strings s, HeardRow r, {bool address = false}) => [
   s.t('nodes_kind_${r.kind.id}'),
+  if (address) shortHash(r.hash),
   if (r.hops != null) _plural(s, 'nodes_hops', r.hops!),
   _ago(s, r.lastSeen),
 ].join(' · ');
@@ -200,6 +216,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     }
     final c = KestrelColors.of(context);
     final newest = rows.isEmpty ? null : rows.first.lastSeen;
+    final repeated = _repeatedNames(rows);
     return Scaffold(
       appBar: TabTopBar(
         title: s.t('tab_nodes_full'),
@@ -243,7 +260,11 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
         empty: _empty(s),
         items: [
           for (final r in rows)
-            _NodeRow(row: r, onTap: () => openHeard(context, ref, r)),
+            _NodeRow(
+              row: r,
+              address: repeated.contains(heardName(r)),
+              onTap: () => openHeard(context, ref, r),
+            ),
         ],
       ),
     );
@@ -256,6 +277,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     int total,
   ) {
     final c = KestrelColors.of(context);
+    final repeated = _repeatedNames(rows);
     HeardRow? sel;
     for (final r in rows) {
       if (r.hash == _selected) sel = r;
@@ -292,6 +314,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
                     itemCount: rows.length,
                     itemBuilder: (_, i) => _NodeRow(
                       row: rows[i],
+                      address: repeated.contains(heardName(rows[i])),
                       desktop: true,
                       selected: rows[i].hash == _selected,
                       onTap: () => setState(() {
@@ -326,6 +349,7 @@ class _NodeRow extends StatelessWidget {
     required this.onTap,
     this.desktop = false,
     this.selected = false,
+    this.address = false,
   });
 
   final HeardRow row;
@@ -333,12 +357,15 @@ class _NodeRow extends StatelessWidget {
   final bool desktop;
   final bool selected;
 
+  /// Another row has the same name: show the short address too.
+  final bool address;
+
   @override
   Widget build(BuildContext context) => ListRow(
     key: ValueKey('nodes-row-${row.hash}'),
     leading: HeardAvatar(row: row, size: desktop ? 36 : 38),
     title: heardName(row),
-    subtitle: _sub(Strings.of(context), row),
+    subtitle: _sub(Strings.of(context), row, address: address),
     tag: row.viaLora ? LoraTag(key: ValueKey('nodes-lora-${row.hash}')) : null,
     selected: selected,
     dense: desktop,
