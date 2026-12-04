@@ -397,6 +397,20 @@ class LxmRouter {
   Future<void> Function(LxmReceived)? inboundPersister;
 
   final Set<String> _syncedTransient = {};
+
+  /// Propagated messages this router could not decrypt: transient id ->
+  /// (failed syncs, first failure). Kept on the node at first (a passing
+  /// fault, or a ratchet a sibling device has not synced yet), deleted there
+  /// once [undecryptableGiveUpAfter] syncs over [undecryptableGiveUpAge]
+  /// failed, so one stray message is not downloaded on every check forever.
+  final Map<String, (int, DateTime)> _undecryptable = {};
+
+  /// See [_undecryptable].
+  static int undecryptableGiveUpAfter = 5;
+
+  /// See [_undecryptable].
+  static Duration undecryptableGiveUpAge = const Duration(hours: 6);
+
   bool _again = false;
   bool _stopped = false;
 
