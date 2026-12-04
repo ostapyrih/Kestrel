@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/ostapyrih/Kestrel/compare/app-v1.0.0...app-v1.0.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **app:** Mac joins by QR and closes to the menu bar; LoRa stays quiet while the internet is up ([#134](https://github.com/ostapyrih/Kestrel/issues/134)) ([455d92d](https://github.com/ostapyrih/Kestrel/commit/455d92dbc12d83057db025d8d490e7d863cbeece))
+* **app:** smooth lists on desktop (signature checks off the UI thread); Bluetooth RNode on macOS ([#136](https://github.com/ostapyrih/Kestrel/issues/136)) ([d9c9835](https://github.com/ostapyrih/Kestrel/commit/d9c9835bf8d4eab52ed9415108c809ee740b1572))
+
 ## [1.0.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.22.1...app-v1.0.0) (2026-12-04)
 
 
