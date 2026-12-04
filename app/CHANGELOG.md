@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.22.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.21.0...app-v0.22.0) (2026-12-04)
+
+
+A new Nodes tab lists everything heard on the network, the LoRa tab finally lists who was heard over the radio, a desktop can join a group by showing a QR to a phone, and node lists and pages are much lighter on older machines.
+
+- **Nodes tab:** people, pages, mail nodes and RRC hubs heard on the network, with filters, search and a LoRa tag; tap a person to write, a page to open it.
+- **LoRa:** the list of nodes heard over the radio is stored and shared between devices (the placeholder grid map is gone until real positions exist).
+- **Join from a desktop by QR:** "Join a group" on a device without a camera shows a QR; scan it on a phone of the group (My devices → Add a device → Scan the new device's code) and confirm the same code on both.
+- **Performance:** long lists build only the rows on screen, announces refresh lists at most once a second, hidden tabs pause, and page loading repaints only the progress bar.
+- **Browser:** fallback glyphs (arrows, Braille) stay on the Micron grid; Nodes and Bookmarks open in place on phones.
+
+### Compatibility
+
+- Device sync: additive. The browser op heard.lora raises the sync semantics version to 4, so an updated app replays the vault once; older apps ignore it.
+- Pairing: the new join QR (kestrel-join:v1) needs 0.22.0 on both devices; the old invite QR keeps working everywhere.
+- Database schema 13 (new heard table, migrated automatically).
+- Bridge: no protocol change; any bridge 0.x works as before.
+
+### Features
+
+* **app:** join a group from a desktop by scanning its QR; new screenshots ([#122](https://github.com/ostapyrih/Kestrel/issues/122)) ([8befa88](https://github.com/ostapyrih/Kestrel/commit/8befa882dfd84c6cad20edd0aa917484be84a8ea))
+* Nodes tab; LoRa tab lists everyone heard over a radio ([#120](https://github.com/ostapyrih/Kestrel/issues/120)) ([b5a2b01](https://github.com/ostapyrih/Kestrel/commit/b5a2b0191375cbd58c90d6ac15ee1a14dbef8572))
+
+
+### Bug Fixes
+
+* **app:** keep fallback glyphs on the Micron grid; phone browser lists in place ([#118](https://github.com/ostapyrih/Kestrel/issues/118)) ([cc8ee22](https://github.com/ostapyrih/Kestrel/commit/cc8ee22baaa265461d082f65bcfd1e57019439a6))
+* **app:** node lists and pages no longer load the CPU ([#121](https://github.com/ostapyrih/Kestrel/issues/121)) ([1454d30](https://github.com/ostapyrih/Kestrel/commit/1454d307a2032da82b7729f8de677672037d3ef0))
+
 ## [0.21.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.5...app-v0.21.0) (2026-12-04)
 
 
@@ -11,7 +40,8 @@ A desktop without a radio can now send through your phone's LoRa, the NomadNet b
 
 ### Compatibility
 
-- Device sync: additive. Older apps ignore the new presence flag and the elay record (they simply never relay); the browser op lora.seen raises the sync semantics version to 3, so an updated app replays the vault once.
+- Device sync: additive. Older apps ignore the new presence flag and the 
+elay record (they simply never relay); the browser op lora.seen raises the sync semantics version to 3, so an updated app replays the vault once.
 - Database schema 12 (new column, migrated automatically).
 - Bridge: no protocol change; any bridge 0.x works as before.
 
