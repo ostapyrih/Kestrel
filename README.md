@@ -218,6 +218,12 @@ removes only the bridged data from the device. Setup and protocol: [bridge/](bri
   or any NomadNet client).
 - **Direct messages (LXMF):** `d2463edc3bd4f25b408612f7f5ecb914`. In Kestrel: Chats, New chat, paste the address.
 
+## Support
+
+Kestrel is free and open source. Donations through
+[GitHub Sponsors](https://github.com/sponsors/ostapyrih) support its development and pay for publishing
+the app on Google Play and the App Store.
+
 ## Development
 
 ```
