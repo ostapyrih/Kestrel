@@ -29,13 +29,12 @@ against the Python reference.
 | ✅ | Internet (TCP) | public entry point by default, own server in Settings |
 | ✅ | LoRa radio (RNode) | Bluetooth on phones, USB on desktop, all radio parameters editable |
 | ✅ | LoRa through another device | a desktop without a radio sends through a paired phone that has one |
-| ✅ | One address on all your devices | device group: shared address, synced chats, read state, deletions, browser data |
+| ✅ | One address on all your devices | device group: shared address; chats, read state, deletions and browser data sync within seconds |
 | ✅ | NomadNet browser | full Micron (tables, images, partials), forms, file downloads, bookmarks, history, identify to a node, LoRa tags |
 | ✅ | Notifications | all platforms; Android runs in the background, desktop hides to the tray |
 | ✅ | Key import and export | compatible with other Reticulum apps |
 | ✅ | Updates | in-app updater on desktop (signed), Obtainium on Android, AltStore on iOS |
 | ✅ | MeshChatX bridge | optional, for people who run MeshChatX on a server |
-| 🟡 | Sync between devices | works; still being made faster and more reliable |
 | 🟡 | iOS background | periodic mail checks only (no push without an Apple Developer account) |
 | 🟡 | New design | seven themes; settings, chats, browser and LoRa done; Nodes tab and rooms next |
 | ⬜ | Reactions and location | reactions on messages, sharing a location |
