@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.21.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.5...app-v0.21.0) (2026-12-04)
+
+
+### Features
+
+* **app:** Micron tables/images/partials, browser redesign, LoRa tags ([#113](https://github.com/ostapyrih/Kestrel/issues/113)) ([33e93a7](https://github.com/ostapyrih/Kestrel/commit/33e93a7322c0c37f26914e80d3ab436d62df0c0d))
+* **app:** send over a sibling's LoRa radio; docs refresh ([#115](https://github.com/ostapyrih/Kestrel/issues/115)) ([37860d5](https://github.com/ostapyrih/Kestrel/commit/37860d59f32ac8f7a46f9a826cbc3c5e144ee954))
+
 ## [0.20.5](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.4...app-v0.20.5) (2026-12-04)
 
 
