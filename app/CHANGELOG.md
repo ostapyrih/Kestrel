@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.22.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.21.0...app-v0.22.0) (2026-12-04)
+
+
+### Features
+
+* **app:** join a group from a desktop by scanning its QR; new screenshots ([#122](https://github.com/ostapyrih/Kestrel/issues/122)) ([8befa88](https://github.com/ostapyrih/Kestrel/commit/8befa882dfd84c6cad20edd0aa917484be84a8ea))
+* Nodes tab; LoRa tab lists everyone heard over a radio ([#120](https://github.com/ostapyrih/Kestrel/issues/120)) ([b5a2b01](https://github.com/ostapyrih/Kestrel/commit/b5a2b0191375cbd58c90d6ac15ee1a14dbef8572))
+
+
+### Bug Fixes
+
+* **app:** keep fallback glyphs on the Micron grid; phone browser lists in place ([#118](https://github.com/ostapyrih/Kestrel/issues/118)) ([cc8ee22](https://github.com/ostapyrih/Kestrel/commit/cc8ee22baaa265461d082f65bcfd1e57019439a6))
+* **app:** node lists and pages no longer load the CPU ([#121](https://github.com/ostapyrih/Kestrel/issues/121)) ([1454d30](https://github.com/ostapyrih/Kestrel/commit/1454d307a2032da82b7729f8de677672037d3ef0))
+
 ## [0.21.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.5...app-v0.21.0) (2026-12-04)
 
 
