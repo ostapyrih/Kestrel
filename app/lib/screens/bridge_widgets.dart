@@ -131,18 +131,19 @@ enum TurnOffChoice { cancel, sendFromB, discard }
 Future<TurnOffChoice?> confirmTurnOffBridge(
   BuildContext context, {
   required int queued,
+  bool forget = false,
 }) {
   final s = Strings.of(context);
   return showDialog<TurnOffChoice>(
     context: context,
     builder: (ctx) => AlertDialog(
       key: const ValueKey('bridge-off-dialog'),
-      title: Text(s.t('bridge_off_title')),
+      title: Text(s.t(forget ? 'bridge_forget_title' : 'bridge_off_title')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.t('bridge_off_body')),
+          Text(s.t(forget ? 'bridge_forget_body' : 'bridge_off_body')),
           if (queued > 0) ...[
             const SizedBox(height: 12),
             Text(
@@ -173,7 +174,11 @@ Future<TurnOffChoice?> confirmTurnOffBridge(
           key: const ValueKey('bridge-off-confirm'),
           onPressed: () => Navigator.of(ctx).pop(TurnOffChoice.discard),
           child: Text(
-            queued > 0 ? s.t('bridge_off_discard') : s.t('bridge_off_confirm'),
+            forget
+                ? s.t('bridge_forget')
+                : queued > 0
+                ? s.t('bridge_off_discard')
+                : s.t('bridge_off_confirm'),
           ),
         ),
       ],

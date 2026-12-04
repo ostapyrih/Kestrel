@@ -407,6 +407,28 @@ void main() {
       await tester.pumpAndSettle();
       expect(bridge.turnedOff, ['discard']);
     });
+
+    testWidgets('disconnect asks first, then forgets the bridge', (
+      tester,
+    ) async {
+      bridge.queuedUnsent = 0;
+      await show(tester, const BridgeSettingsScreen(), enabled: true);
+      await tester.pump();
+      expect(find.text('Підключити інший міст'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('bridge-forget')));
+      await tester.tap(find.byKey(const ValueKey('bridge-forget')));
+      await tester.pumpAndSettle();
+      expect(find.text('Відʼєднати міст?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('bridge-off-cancel')));
+      await tester.pumpAndSettle();
+      expect(bridge.forgotten, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('bridge-forget')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('bridge-off-confirm')));
+      await tester.pumpAndSettle();
+      expect(bridge.forgotten, ['discard']);
+      expect(bridge.turnedOff, isEmpty);
+    });
   });
 
   group('invite pairing', () {

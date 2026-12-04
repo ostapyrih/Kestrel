@@ -231,7 +231,8 @@ class Strings {
     'join_paste_label': 'Або вставте код',
     'join_code_label': 'Код запрошення',
     'join_code_title': 'Код: ',
-    'join_code_hint': 'Порівняйте з кодом на першому пристрої та підтвердіть там.',
+    'join_code_hint':
+        'Порівняйте з кодом на першому пристрої та підтвердіть там.',
     'join_confirm': 'Збігається з кодом на першому пристрої?',
     'join_done': 'Пристрій приєднано. Тепер він використовує вашу адресу.',
     'join_failed': 'Не вдалося приєднатись: {error}',
@@ -343,7 +344,10 @@ class Strings {
     'bridge_mismatch_detail': 'Протокол моста: сервер {server} (підтримує {min}–{max}), застосунок {client}. Оновіть застосунок або міст.',
     'bridge_rejected_detail': 'Міст не приймає цей пристрій: його ще не додано або його відкликано. Підтвердіть його з довіреного пристрою.',
     'bridge_setup': 'Налаштувати міст',
-    'bridge_change': 'Змінити міст',
+    'bridge_change': 'Підключити інший міст',
+    'bridge_forget': 'Відʼєднати',
+    'bridge_forget_title': 'Відʼєднати міст?',
+    'bridge_forget_body': 'Kestrel забуде цей міст: чати облікового запису A зникнуть з цього пристрою, ключі сховища буде видалено. На сервері MeshChatX усе залишиться. Щоб повернутися, міст треба буде налаштувати знову.',
     'bridge_key_hint':
         'Публічний ключ моста (128 hex) або вивід --print-address',
     'bridge_scan': 'Сканувати QR',
@@ -672,7 +676,8 @@ class Strings {
     'join_paste_label': 'Or paste the code',
     'join_code_label': 'Invite code',
     'join_code_title': 'Code: ',
-    'join_code_hint': 'Compare it with the code on the first device and confirm there.',
+    'join_code_hint':
+        'Compare it with the code on the first device and confirm there.',
     'join_confirm': 'Does it match the code on the first device?',
     'join_done': 'Device joined. It now uses your address.',
     'join_failed': 'Could not join: {error}',
@@ -780,7 +785,10 @@ class Strings {
     'bridge_mismatch_detail': 'Bridge protocol: server {server} (supports {min}-{max}), app {client}. Update the app or the bridge.',
     'bridge_rejected_detail': 'The bridge does not accept this device: it was not added yet or it was revoked. Approve it from a trusted device.',
     'bridge_setup': 'Set up the bridge',
-    'bridge_change': 'Change bridge',
+    'bridge_change': 'Connect another bridge',
+    'bridge_forget': 'Disconnect',
+    'bridge_forget_title': 'Disconnect the bridge?',
+    'bridge_forget_body': "Kestrel will forget this bridge: account A's chats are removed from this device and the vault keys are deleted. Everything stays on the MeshChatX server. To come back, set the bridge up again.",
     'bridge_key_hint':
         'Bridge public key (128 hex) or the --print-address output',
     'bridge_scan': 'Scan QR',

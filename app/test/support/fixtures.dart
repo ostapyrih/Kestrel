@@ -402,6 +402,12 @@ class FakeBridge extends Fake implements BridgeService {
   Future<void> turnOff({bool sendQueuedFromB = false}) async =>
       turnedOff.add(sendQueuedFromB ? 'send-from-b' : 'discard');
 
+  final List<String> forgotten = [];
+
+  @override
+  Future<void> forget({bool sendQueuedFromB = false}) async =>
+      forgotten.add(sendQueuedFromB ? 'send-from-b' : 'discard');
+
   @override
   bool get syncing => false;
 

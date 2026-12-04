@@ -284,6 +284,18 @@ class BridgeService {
     await repo.purgeBridgeAccountData();
   }
 
+  /// Disconnects from this bridge for good: [turnOff], then forgets the
+  /// bridge address, its cursors and the vault keys, so the app is back to
+  /// "not set up". Account B's chats stay.
+  Future<void> forget({bool sendQueuedFromB = false}) async {
+    await turnOff(sendQueuedFromB: sendQueuedFromB);
+    await repo.setSetting(SettingKeys.bridgePubkey, '');
+    await repo.setSetting(SettingKeys.bridgeStateId, '');
+    await repo.setSetting(SettingKeys.bridgeCursor, '0');
+    await repo.setSetting(SettingKeys.bridgeRevoked, '0');
+    await vault.forgetKeys();
+  }
+
   /// True while a sync from the bridge is running (progress indicator).
   bool get syncing => _syncing;
   Stream<bool> get syncingChanges => _syncCtl.stream;

@@ -681,6 +681,52 @@ class _DeviceNameState extends ConsumerState<DeviceNameField> {
 // ----------------------------------------------------------------- bridge
 
 /// The optional MeshChatX bridge: switch, setup, its devices and the vault.
+class _BridgeActions extends StatelessWidget {
+  const _BridgeActions({
+    required this.configured,
+    required this.onSetup,
+    required this.onForget,
+  });
+  final bool configured;
+  final VoidCallback onSetup;
+  final VoidCallback onForget;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Strings.of(context);
+    final c = KestrelColors.of(context);
+    final desktop = SettingsPage.isDesktopPane(context);
+    final setup = OutlinedButton(
+      key: const ValueKey('bridge-setup'),
+      onPressed: onSetup,
+      child: Text(configured ? s.t('bridge_change') : s.t('bridge_setup')),
+    );
+    final forget = OutlinedButton(
+      key: const ValueKey('bridge-forget'),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: c.danger,
+        side: BorderSide(color: c.danger),
+      ),
+      onPressed: onForget,
+      child: Text(s.t('bridge_forget')),
+    );
+    if (desktop) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [setup, if (configured) forget],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        setup,
+        if (configured) ...[const SizedBox(height: 8), forget],
+      ],
+    );
+  }
+}
+
 class BridgeSettingsScreen extends ConsumerWidget {
   const BridgeSettingsScreen({super.key});
 
@@ -805,15 +851,25 @@ class BridgeSettingsScreen extends ConsumerWidget {
             ),
           ),
         if (configured && bridge) const VaultSettingsSection(),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton(
-            key: const ValueKey('bridge-setup'),
-            onPressed: () => open(const BridgeSetupScreen()),
-            child: Text(
-              configured ? s.t('bridge_change') : s.t('bridge_setup'),
-            ),
-          ),
+        // BridgeSettings.dc.html: full-width "connect another" + "disconnect"
+        // buttons at the bottom; the desktop pane keeps them compact.
+        _BridgeActions(
+          configured: configured,
+          onSetup: () => open(const BridgeSetupScreen()),
+          onForget: () async {
+            final svc = ref.read(bridgeProvider);
+            final n = await svc.queuedSendCount();
+            if (!context.mounted) return;
+            final choice = await confirmTurnOffBridge(
+              context,
+              queued: n,
+              forget: true,
+            );
+            if (choice == null || choice == TurnOffChoice.cancel) return;
+            await svc.forget(
+              sendQueuedFromB: choice == TurnOffChoice.sendFromB,
+            );
+          },
         ),
       ],
     );
