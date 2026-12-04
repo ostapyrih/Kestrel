@@ -119,6 +119,10 @@ class IdentityStore {
     return id;
   }
 
+  /// Replaces the device key (leaving a group: a new device to the network).
+  Future<void> saveDeviceKey(Identity id) =>
+      secrets.write(_deviceKey, base64.encode(id.privateKey!));
+
   /// The old identity B, if it must still be used towards the bridge.
   Future<Identity?> loadLegacy() async {
     final v = await secrets.read(_legacyKey);

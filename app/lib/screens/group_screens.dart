@@ -12,7 +12,6 @@ import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import '../providers.dart';
 import 'bridge_setup_screen.dart';
-import 'profile_screen.dart';
 import 'settings_screen.dart' show DeviceNameField;
 
 /// Progress of the history backfill on a freshly paired device (null while
@@ -106,6 +105,9 @@ class _MyDevicesState extends ConsumerState<MyDevicesScreen> {
   /// Desktop: the pairing card is shown under the buttons.
   bool _pairing = false;
 
+  /// "Leave the group" is telling the other devices.
+  bool _leaving = false;
+
   void _add(bool desktop) {
     if (desktop) {
       setState(() => _pairing = !_pairing);
@@ -189,6 +191,13 @@ class _MyDevicesState extends ConsumerState<MyDevicesScreen> {
                   danger: true,
                   onTap: () => _remove(context, d),
                 ),
+              if (own && g.isGroup)
+                MenuCardItem(
+                  s.t('group_leave'),
+                  key: const ValueKey('device-leave'),
+                  danger: true,
+                  onTap: () => _leave(context),
+                ),
             ],
           ),
           leading: Container(
@@ -246,6 +255,14 @@ class _MyDevicesState extends ConsumerState<MyDevicesScreen> {
           ),
         ),
         KCardList(children: [for (final d in g.devices) row(d)]),
+        if (_leaving) ...[
+          const RepaintBoundary(child: LinearProgressIndicator(minHeight: 2)),
+          Text(
+            s.t('group_leaving'),
+            key: const ValueKey('group-leaving'),
+            style: TextStyle(color: c.muted, fontSize: 13),
+          ),
+        ],
         if (bf != null && bf.active && !bf.done)
           RepaintBoundary(
             child: LinearProgressIndicator(
@@ -324,10 +341,39 @@ class _MyDevicesState extends ConsumerState<MyDevicesScreen> {
     );
     if (ok != true) return;
     await node.removeDevice(d.id);
-    if (!context.mounted) return;
-    // the honest limit: the removed device still holds the address key
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+  }
+
+  /// This device leaves: it is told what goes, the rest of the group keeps
+  /// everything.
+  Future<void> _leave(BuildContext context) async {
+    final s = Strings.of(context);
+    final node = ref.read(nodeProvider);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const ValueKey('leave-group-dialog'),
+        title: Text(s.t('group_leave_title')),
+        content: Text(s.t('group_leave_body')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(s.t('cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey('leave-group-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(s.t('group_leave')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    if (context.mounted) setState(() => _leaving = true);
+    try {
+      await node.leaveGroup();
+    } finally {
+      if (mounted) setState(() => _leaving = false);
+    }
   }
 }
 

@@ -293,6 +293,48 @@ class Repo {
   Future<void> setBridgeEnabled(bool v) =>
       setSetting(SettingKeys.bridgeEnabled, v ? '1' : '0');
 
+  /// This device left the group (or was removed): deletes everything it got
+  /// as a member. Chats and messages of every account, the histories of the
+  /// other devices, outgoing queues, the sync bookkeeping and the bridge's
+  /// device list go; the network view (peers, heard, NomadNet nodes, pages,
+  /// bookmarks) and the settings stay. The remaining devices keep it all.
+  Future<void> wipeGroupData() async {
+    await _db.transaction((txn) async {
+      for (final t in const [
+        'delivery_log',
+        'outbox',
+        'messages',
+        'chats',
+        'vault_messages',
+        'vault_chats',
+        'vault_seen',
+        'vault_upload',
+        'vault_pending',
+        'vault_tombstones',
+        'vault_delete_out',
+        'a_tombstones',
+        'group_legacy_devices',
+        'browser_sync',
+        'bridge_devices',
+        'rrc_messages',
+        'rrc_rooms',
+      ]) {
+        await txn.delete(t);
+      }
+      for (final e in {
+        SettingKeys.vaultCursor: '0',
+        SettingKeys.vaultLastSeq: '0',
+        SettingKeys.browserBackfilled: '',
+      }.entries) {
+        await txn.insert('settings', {
+          'key': e.key,
+          'value': e.value,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+    });
+    adb.notify();
+  }
+
   /// Turning the bridge off: removes everything that belongs to account A
   /// (chats, messages, delivery log, outbox, RRC rooms and messages, the
   /// device-list cache, sync cursors and state id; per-chat ids and read
