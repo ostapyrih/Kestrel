@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kestrel
+GenericName=Messenger
+Comment=Private messenger for the Reticulum mesh network, over the internet or LoRa
+Exec=kestrel
+Icon=com.ostapyrih.kestrel
+Categories=Network;InstantMessaging;Chat;
+Keywords=Reticulum;LXMF;mesh;LoRa;RNode;NomadNet;messenger;
+StartupWMClass=kestrel
+Terminal=false

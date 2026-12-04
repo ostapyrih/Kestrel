@@ -8,6 +8,25 @@ const double wideLayoutBreakpoint = 900;
 bool get isDesktop =>
     Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
+/// Installed from a store (Snap Store, Flathub, Microsoft Store): the store
+/// updates the app, so its own updater stays off.
+bool get storeManaged => storeManagedFor(
+  Platform.environment,
+  Platform.resolvedExecutable,
+  windows: Platform.isWindows,
+);
+
+/// [storeManaged] for a given environment and executable path (tests).
+bool storeManagedFor(
+  Map<String, String> env,
+  String executable, {
+  bool windows = false,
+}) {
+  if (env.containsKey('SNAP') || env.containsKey('FLATPAK_ID')) return true;
+  // an MSIX package runs from C:\Program Files\WindowsApps\<package>\
+  return windows && executable.toLowerCase().contains(r'\windowsapps\');
+}
+
 /// sqflite has no desktop plugin; on desktop it runs on `sqlite3` via FFI
 /// (the sqlite3 package bundles the native library). Mobile is unchanged.
 void initDatabaseFactory() {

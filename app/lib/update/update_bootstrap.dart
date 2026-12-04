@@ -11,12 +11,13 @@ import 'update_service.dart';
 import 'version.dart';
 
 /// Builds the updater for this platform. Mobile gets an inert service (iOS
-/// updates through AltStore, Android through Obtainium).
+/// updates through AltStore, Android through Obtainium), and so does a store
+/// install (Snap Store, Flathub, Microsoft Store update it themselves).
 Future<UpdateService> createUpdateService(
   Repo repo, {
   void Function()? exitApp,
 }) async {
-  if (!isDesktop) return UpdateService.disabled();
+  if (!isDesktop || storeManaged) return UpdateService.disabled();
   final info = await PackageInfo.fromPlatform();
   final current = AppVersion.tryParse(info.version);
   final platform = currentUpdatePlatform();

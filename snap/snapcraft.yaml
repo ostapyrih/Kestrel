@@ -1,0 +1,60 @@
+# Snap Store package. Built by .github/workflows/release-app.yml from the
+# Linux bundle of the release (app/build/linux/x64/release/bundle, which
+# also carries share/ with the desktop entry, metainfo and icon).
+name: kestrel
+title: Kestrel
+base: core22
+adopt-info: kestrel
+summary: Private messenger that keeps working without the internet
+description: |
+  Kestrel is a messenger for Reticulum, the cryptographic mesh network, and
+  its messaging protocol LXMF. There are no accounts, phone numbers or central
+  servers: your address is a key that lives on your device, and every message
+  is end-to-end encrypted. Messages travel over the internet or over a LoRa
+  radio (an RNode) when there is no internet at all.
+
+  A USB RNode needs serial access: sudo snap connect kestrel:raw-usb
+license: MIT
+website: https://github.com/ostapyrih/Kestrel
+source-code: https://github.com/ostapyrih/Kestrel
+issues: https://github.com/ostapyrih/Kestrel/issues
+donation: https://github.com/sponsors/ostapyrih
+grade: stable
+confinement: strict
+architectures:
+  - build-on: amd64
+
+apps:
+  kestrel:
+    command: kestrel/kestrel
+    extensions: [gnome]
+    common-id: com.ostapyrih.kestrel
+    desktop: usr/share/applications/com.ostapyrih.kestrel.desktop
+    plugs:
+      - network
+      - network-bind
+      - password-manager-service
+      - raw-usb
+      - serial-port
+
+parts:
+  kestrel:
+    plugin: nil
+    source: app/build/linux/x64/release/bundle
+    override-build: |
+      version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' "$CRAFT_PROJECT_DIR/app/pubspec.yaml")"
+      craftctl set version="$version"
+      mkdir -p "$CRAFT_PART_INSTALL/kestrel"
+      cp -a . "$CRAFT_PART_INSTALL/kestrel/"
+      share="$CRAFT_PART_BUILD/share"
+      usr="$CRAFT_PART_INSTALL/usr/share"
+      icon=icons/hicolor/512x512/apps/com.ostapyrih.kestrel.png
+      desktop=applications/com.ostapyrih.kestrel.desktop
+      install -Dm644 "$share/$icon" "$usr/$icon"
+      install -Dm644 "$share/metainfo/com.ostapyrih.kestrel.metainfo.xml" \
+        "$usr/metainfo/com.ostapyrih.kestrel.metainfo.xml"
+      install -Dm644 "$share/$desktop" "$usr/$desktop"
+      sed -i "s|^Icon=.*|Icon=\${SNAP}/usr/share/$icon|" "$usr/$desktop"
+    stage-packages:
+      - libsecret-1-0
+      - libayatana-appindicator3-1
