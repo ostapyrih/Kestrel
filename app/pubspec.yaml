@@ -75,6 +75,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  msix: ^3.18.0
 
 # Regenerate with: dart run flutter_launcher_icons (source: ../assets/icon, tools/make_icon.py)
 flutter_launcher_icons:
@@ -155,3 +156,21 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Microsoft Store package (dart run msix:create --store); see packaging/README.md.
+# The identity values come from Partner Center (Product identity); they are
+# not secret. The Store signs the package.
+msix_config:
+  display_name: Kestrel
+  publisher_display_name: Thulaak Entertainment
+  identity_name: 26883apaukraine.KestrelMessenger
+  publisher: CN=9F0B7D5D-37E2-44C3-A42D-83A2DAF6CD5A
+  logo_path: ../assets/icon/kestrel-512.png
+  capabilities: internetClient,internetClientServer,privateNetworkClientServer
+  languages: en-us,uk-ua
+  store: true
+  # notifications: the same activator the unpackaged app registers
+  toast_activator:
+    clsid: 6f1b7a3e-5d1e-4b7e-9a57-2c3d0f6e8a41
+    arguments: "-ToastActivated"
+    display_name: Kestrel

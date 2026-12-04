@@ -8,7 +8,7 @@ the app's own updater (`storeManaged` in `app/lib/platform.dart`).
 | --- | --- | --- | --- |
 | Snap Store | `kestrel` | [`snap/snapcraft.yaml`](../snap/snapcraft.yaml) | `release-app.yml`, Linux job |
 | Flathub | `com.ostapyrih.kestrel` | [`flatpak/com.ostapyrih.kestrel.yml`](flatpak/com.ostapyrih.kestrel.yml) | Flathub, from the release tar.gz |
-| Microsoft Store | reserved name in Partner Center | (MSIX, to do) | |
+| Microsoft Store | Kestrel Messenger (`26883apaukraine.KestrelMessenger`) | `msix_config` in [`app/pubspec.yaml`](../app/pubspec.yaml) | `release-app.yml`, Windows job (artifact `store-windows-msix`) |
 
 The Linux bundle of every release carries `share/` with the desktop entry, the AppStream metainfo (with
 that release added) and the icon, from [`linux/`](linux). CI validates both files.
@@ -42,3 +42,11 @@ update pull request for each new release (`x-checker-data`); merging it publishe
 
 Optional verified badge: Flathub asks for a token at
 `https://ostapyrih.com/.well-known/org.flathub.VerifiedApps.txt`.
+
+## Microsoft Store
+
+The Windows job builds an unsigned MSIX (`dart run msix:create --store`); the Store signs it. It is a
+workflow artifact (`store-windows-msix`), not a release asset. Submit it in Partner Center: the app,
+*Start your submission*, *Packages*, upload `kestrel-<version>-windows-x64-store.msix`. The identity in
+`msix_config` must match *Product identity* in Partner Center; `publisher_display_name` must match the
+account's publisher display name.

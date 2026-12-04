@@ -257,6 +257,23 @@ jobs:
             windows/installer/kestrel.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           Get-ChildItem ../dist
+      # Microsoft Store: an unsigned MSIX (the Store signs it), kept as a
+      # workflow artifact for the Partner Center submission, not a release
+      # asset (it cannot be installed outside the Store).
+      - name: Build MSIX for the Microsoft Store
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ../store | Out-Null
+          dart run msix:create --store --build-windows false `
+            --output-path ../store --output-name "kestrel-$env:VERSION-windows-x64-store"
+          if ($LASTEXITCODE -ne 0) { throw "msix failed" }
+          Get-ChildItem ../store
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-windows-msix
+          path: store/*.msix
+          if-no-files-found: error
+          compression-level: 0
       - name: Upload Windows assets to release
         if: ${{ !inputs.dry_run }}
         working-directory: .
