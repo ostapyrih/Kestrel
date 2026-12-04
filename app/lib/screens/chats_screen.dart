@@ -541,7 +541,10 @@ class StatusChips extends ConsumerWidget {
     final s = Strings.of(context);
     final conn = ref.watch(connectionProvider).value ?? NodeConnection.offline;
     final lora = switch (ref.watch(loraViewProvider)) {
-      AsyncData(:final value) when value.connected => value.settings.txPower,
+      // what the board actually transmits (it caps the setting at its
+      // own maximum), as on the LoRa tab
+      AsyncData(:final value) when value.connected =>
+        value.status?.reportedTxPower ?? value.settings.txPower,
       _ => null,
     };
     ref.watch(groupChangesProvider);
