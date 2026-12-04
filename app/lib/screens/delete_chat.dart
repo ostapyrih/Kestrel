@@ -166,7 +166,9 @@ Future<bool> deleteChatsFlow(
               const SizedBox(
                 width: 24,
                 height: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: RepaintBoundary(
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
               const SizedBox(width: 16),
               Text(working),

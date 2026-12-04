@@ -229,7 +229,9 @@ class _InvitePaneState extends ConsumerState<InvitePane> {
         if (_loading)
           const Padding(
             padding: EdgeInsets.all(8),
-            child: CircularProgressIndicator(strokeWidth: 2),
+            child: RepaintBoundary(
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
           )
         else if (expired || _error != null)
           OutlinedButton.icon(
@@ -377,7 +379,9 @@ class _NewDevicePaneState extends ConsumerState<NewDevicePane> {
               const SizedBox(
                 width: 16,
                 height: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                child: RepaintBoundary(
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
               const SizedBox(width: 8),
               Text(s.t('pair_waiting')),

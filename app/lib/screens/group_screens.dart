@@ -247,10 +247,12 @@ class _MyDevicesState extends ConsumerState<MyDevicesScreen> {
         ),
         KCardList(children: [for (final d in g.devices) row(d)]),
         if (bf != null && bf.active && !bf.done)
-          LinearProgressIndicator(
-            key: const ValueKey('group-backfill'),
-            value: bf.total > 0 ? bf.applied / bf.total : null,
-            minHeight: 2,
+          RepaintBoundary(
+            child: LinearProgressIndicator(
+              key: const ValueKey('group-backfill'),
+              value: bf.total > 0 ? bf.applied / bf.total : null,
+              minHeight: 2,
+            ),
           ),
         if (desktop)
           Wrap(spacing: 8, runSpacing: 8, children: [sync, add, join])

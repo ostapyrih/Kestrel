@@ -1128,12 +1128,16 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (c.loading)
-                  LinearProgressIndicator(
-                    key: const ValueKey('nn-progress'),
-                    minHeight: 2,
-                    value: (p != null && p.phase == NomadPhase.receiving)
-                        ? p.progress
-                        : null,
+                  // its own layer: the running bar repaints every frame,
+                  // without it the whole window (page, lists) repaints too
+                  RepaintBoundary(
+                    child: LinearProgressIndicator(
+                      key: const ValueKey('nn-progress'),
+                      minHeight: 2,
+                      value: (p != null && p.phase == NomadPhase.receiving)
+                          ? p.progress
+                          : null,
+                    ),
                   ),
                 if (status.isNotEmpty)
                   Padding(

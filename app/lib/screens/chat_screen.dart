@@ -320,7 +320,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         Expanded(
           child: msgs.when(
             data: messages,
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const Center(
+              child: RepaintBoundary(child: CircularProgressIndicator()),
+            ),
             error: (e, _) => Center(child: Text('$e')),
           ),
         ),

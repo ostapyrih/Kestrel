@@ -209,7 +209,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             itemBuilder: (_, i) => tile(list[i]),
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(
+          child: RepaintBoundary(child: CircularProgressIndicator()),
+        ),
         error: (e, _) => Center(child: Text('$e')),
       );
     }
@@ -250,9 +252,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           if (bridgeMode && _filter != ChatFilter.rooms) ...[
             const AccountSwitcher(),
             if (ref.watch(bridgeSyncingProvider).value ?? false)
-              LinearProgressIndicator(
-                key: const ValueKey('bridge-syncing'),
-                semanticsLabel: s.t('bridge_syncing'),
+              RepaintBoundary(
+                child: LinearProgressIndicator(
+                  key: const ValueKey('bridge-syncing'),
+                  semanticsLabel: s.t('bridge_syncing'),
+                ),
               ),
           ],
           // history sync runs by itself (it resumes when a sibling device
@@ -260,11 +264,13 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           // text; its state lives in Settings -> My devices
           if (ref.watch(historyBackfillProvider) case AsyncData(:final value?)
               when value.active && !value.done && value.issue == null)
-            LinearProgressIndicator(
-              key: const ValueKey('history-syncing'),
-              minHeight: 2,
-              value: (value.fraction ?? 0) > 0 ? value.fraction : null,
-              semanticsLabel: s.t('history_syncing'),
+            RepaintBoundary(
+              child: LinearProgressIndicator(
+                key: const ValueKey('history-syncing'),
+                minHeight: 2,
+                value: (value.fraction ?? 0) > 0 ? value.fraction : null,
+                semanticsLabel: s.t('history_syncing'),
+              ),
             ),
           Expanded(child: body),
         ],

@@ -214,10 +214,12 @@ class UpdateDialog extends ConsumerWidget {
                 const SizedBox(height: 16),
                 Text(status),
                 const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: st.status == UpdateStatus.downloading
-                      ? st.progress
-                      : null,
+                RepaintBoundary(
+                  child: LinearProgressIndicator(
+                    value: st.status == UpdateStatus.downloading
+                        ? st.progress
+                        : null,
+                  ),
                 ),
               ],
               if (st.status == UpdateStatus.error) ...[
