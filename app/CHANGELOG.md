@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.20.4](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.3...app-v0.20.4) (2026-12-04)
+
+
+The LoRa tab now follows the redesign: a state card with the switch and the radio's live
+numbers as tiles, and a channel card that opens the channel page with presets, parameters,
+the legal power hint and the frequency rules. On desktop the channel is edited right on the
+tab. The bridge page has a clear "Connect another bridge" button and a new "Disconnect"
+button that forgets the bridge after asking (the MeshChatX server keeps everything).
+
+### Compatibility
+
+No protocol changes: works with bridge 0.x as before (`protocol_version` unchanged).
+
+### Bug Fixes
+
+* **app:** bridge buttons and the LoRa tab match the mockups ([#109](https://github.com/ostapyrih/Kestrel/issues/109)) ([416a97a](https://github.com/ostapyrih/Kestrel/commit/416a97a37a32ace70f43d3afd7618b4189b9ae5a))
+
 ## [0.20.3](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.2...app-v0.20.3) (2026-12-03)
 
 
