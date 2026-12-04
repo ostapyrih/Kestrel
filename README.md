@@ -31,7 +31,7 @@ against the Python reference.
 | ✅ | One-to-one messages | LXMF, works with Sideband, MeshChatX, NomadNet, rettui; delivery status and route per message |
 | ✅ | Offline delivery | propagation node picked automatically or by hand |
 | ✅ | Internet (TCP) | public entry point by default, own server in Settings |
-| ✅ | LoRa radio (RNode) | Bluetooth on phones, USB on desktop, all radio parameters editable |
+| ✅ | LoRa radio (RNode) | Bluetooth on phones and macOS, USB on desktop, all radio parameters editable |
 | ✅ | LoRa through another device | a desktop without a radio sends through a paired phone that has one |
 | ✅ | One address on all your devices | device group: shared address; chats, read state, deletions and browser data sync within seconds |
 | ✅ | NomadNet browser | full Micron (tables, images, partials), forms, file downloads, bookmarks, history, identify to a node, LoRa tags |
@@ -60,7 +60,7 @@ against the Python reference.
 - **Get messages while you are offline.** Messages for you wait on a *propagation node* and are fetched when
   you come back. Kestrel picks a node automatically or uses the one you choose.
 - **Use it without the internet.** Pair an [RNode](https://unsigned.io/rnode/) LoRa radio over Bluetooth
-  (phones) or USB (desktop) and messages go over the air. The default channel is the EU 869.525 MHz
+  (phones and macOS) or USB (desktop) and messages go over the air. The default channel is the EU 869.525 MHz
   sub-band with a 10 % duty cycle; every radio parameter can be changed. Battery, channel load and signal
   are shown while connected.
 - **One address on all your devices.** Pair your phone, laptop and desktop into a *device group*: they share
@@ -211,6 +211,12 @@ the chats and rooms of that server's identity and can answer as it, in addition 
 chats are marked *MeshChatX*. The bridge is an add-on: Kestrel works fully without it, and turning it off
 removes only the bridged data from the device. Setup and protocol: [bridge/](bridge/) and
 [docs/bridge-protocol.md](docs/bridge-protocol.md).
+
+## Contact
+
+- **NomadNet site:** `6453b0ae79b8c05052620d7d9d994843:/page/index.mu` (paste it into the Kestrel browser
+  or any NomadNet client).
+- **Direct messages (LXMF):** `d2463edc3bd4f25b408612f7f5ecb914`. In Kestrel: Chats, New chat, paste the address.
 
 ## Development
 

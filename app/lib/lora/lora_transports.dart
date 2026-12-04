@@ -8,7 +8,8 @@ import 'serial_link.dart';
 
 /// What the platform can do to reach an RNode; faked in tests.
 abstract class LoraTransports {
-  /// Transports usable here: BLE on Android/iOS, USB serial on desktop.
+  /// Transports usable here: BLE on Android, iOS and macOS, USB serial on
+  /// desktop.
   Set<LoraKind> get supported;
 
   /// BLE scan results (a growing list until the scan ends).
@@ -26,11 +27,12 @@ abstract class LoraTransports {
       kind == LoraKind.ble ? const RNodeTiming.ble() : const RNodeTiming();
 }
 
-/// flutter_blue_plus (mobile) and flutter_libserialport (desktop).
+/// flutter_blue_plus (mobile and macOS) and flutter_libserialport (desktop).
 class PluginLoraTransports extends LoraTransports {
   @override
   Set<LoraKind> get supported => {
-    if (Platform.isAndroid || Platform.isIOS) LoraKind.ble,
+    // flutter_blue_plus has no Windows backend
+    if (Platform.isAndroid || Platform.isIOS || Platform.isMacOS) LoraKind.ble,
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS)
       LoraKind.usb,
   };

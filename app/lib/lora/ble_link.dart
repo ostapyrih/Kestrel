@@ -96,7 +96,10 @@ class BleRNodeLink implements RNodeLink {
     // Bluetooth were off.
     await waitForBluetooth();
     var device = BluetoothDevice.fromId(remoteId);
-    if (Platform.isIOS) device = await _rediscover(device);
+    // CoreBluetooth (iOS, macOS) connects only to a peripheral it has seen
+    if (Platform.isIOS || Platform.isMacOS) {
+      device = await _rediscover(device);
+    }
     await device.connect(timeout: const Duration(seconds: 15), mtu: 247);
     try {
       if (Platform.isAndroid) {
@@ -229,7 +232,10 @@ Future<void> waitForBluetooth() async {
   if (state == BluetoothAdapterState.on) return;
   throw StateError(switch (state) {
     BluetoothAdapterState.unauthorized =>
-      'Bluetooth access is not allowed for Kestrel (Settings > Kestrel)',
+      Platform.isMacOS
+          ? 'Bluetooth access is not allowed for Kestrel (System Settings > '
+                'Privacy & Security > Bluetooth)'
+          : 'Bluetooth access is not allowed for Kestrel (Settings > Kestrel)',
     BluetoothAdapterState.unavailable => 'Bluetooth is not available',
     _ => 'Bluetooth is off',
   });
