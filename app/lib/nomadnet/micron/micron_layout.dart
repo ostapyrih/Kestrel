@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'micron_parser.dart';
+import 'micron_table.dart';
+
+export 'micron_table.dart' show displayColumns, runeColumns;
 
 /// Bundled monospace page font (JetBrains Mono, SIL OFL 1.1).
 const micronFontFamily = 'JetBrainsMono';
@@ -25,49 +28,6 @@ void registerMicronFontLicense() {
     );
     yield LicenseEntryWithLineBreaks(['Inter'], text);
   });
-}
-
-/// Width of [rune] in terminal cells: 0 for combining marks, 2 for East Asian
-/// wide and emoji, else 1.
-int runeColumns(int r) {
-  if (r == 0) return 0;
-  if ((r >= 0x0300 && r <= 0x036F) ||
-      (r >= 0x1AB0 && r <= 0x1AFF) ||
-      (r >= 0x1DC0 && r <= 0x1DFF) ||
-      (r >= 0x20D0 && r <= 0x20FF) ||
-      (r >= 0xFE00 && r <= 0xFE0F) ||
-      (r >= 0xFE20 && r <= 0xFE2F) ||
-      r == 0x200B ||
-      r == 0x200C ||
-      r == 0x200D) {
-    return 0;
-  }
-  if ((r >= 0x1100 && r <= 0x115F) ||
-      (r >= 0x2E80 && r <= 0x303E) ||
-      (r >= 0x3041 && r <= 0x33FF) ||
-      (r >= 0x3400 && r <= 0x4DBF) ||
-      (r >= 0x4E00 && r <= 0x9FFF) ||
-      (r >= 0xA000 && r <= 0xA4CF) ||
-      (r >= 0xAC00 && r <= 0xD7A3) ||
-      (r >= 0xF900 && r <= 0xFAFF) ||
-      (r >= 0xFE30 && r <= 0xFE6F) ||
-      (r >= 0xFF00 && r <= 0xFF60) ||
-      (r >= 0xFFE0 && r <= 0xFFE6) ||
-      (r >= 0x1F300 && r <= 0x1F64F) ||
-      (r >= 0x1F900 && r <= 0x1F9FF) ||
-      (r >= 0x20000 && r <= 0x3FFFD)) {
-    return 2;
-  }
-  return 1;
-}
-
-/// Width of [s] in monospace columns (wide characters count 2).
-int displayColumns(String s) {
-  var n = 0;
-  for (final r in s.runes) {
-    n += runeColumns(r);
-  }
-  return n;
 }
 
 bool _isBoxOrBlock(int r) =>

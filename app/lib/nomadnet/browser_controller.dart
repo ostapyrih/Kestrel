@@ -29,7 +29,7 @@ typedef NomadFetchFn =
     NomadFetch Function(
       Uint8List hash,
       String path, {
-      Map<String, String>? data,
+      Map<String, Object?>? data,
       bool identify,
     });
 
@@ -165,7 +165,10 @@ class BrowserController extends ChangeNotifier {
       case NomadLinkKind.anchor:
         pendingAnchor = link.anchor;
         notifyListeners();
-      case NomadLinkKind.rrc || NomadLinkKind.partial || NomadLinkKind.unknown:
+      case NomadLinkKind.partial:
+        // `p:<id>` reloads partials; the page view handles it
+        break;
+      case NomadLinkKind.rrc || NomadLinkKind.unknown:
         _setFailure(null, 'unsupported:${link.raw}');
     }
   }
@@ -335,6 +338,65 @@ class BrowserController extends ChangeNotifier {
       }
     }
     return url.hashHex.substring(0, 8);
+  }
+
+  // ------------------------------------------------- images and partials
+
+  final _images = <String, Uint8List>{};
+  static const _imageCacheSize = 32;
+  static const _fastLinkBitsPerSecond = 10000;
+
+  /// Whether page images load by themselves: like NomadNet's automatic
+  /// mode, only when the last page came quickly (over 10 kbit/s; a cached
+  /// page counts as fast). Otherwise each image waits for a tap.
+  bool get autoLoadImages {
+    if (fromCache) return true;
+    final ms = lastElapsed?.inMilliseconds;
+    final size = lastTransferSize;
+    if (ms == null || size == null) return false;
+    if (ms <= 0) return true;
+    return size * 8 * 1000 / ms > _fastLinkBitsPerSecond;
+  }
+
+  /// Loads an image of the current page from its node's `/media` handler.
+  /// [url] as written in the page (`hash:/path`, `:/path`). Returns the
+  /// image bytes; throws [NomadException] on failure.
+  Future<Uint8List> loadImage(String url) async {
+    final u = NomadUrl.tryParse(url, current: current?.hash);
+    if (u == null) throw NomadException(NomadFailure.badResponse, 'malformed');
+    final key = u.location;
+    final hit = _images.remove(key);
+    if (hit != null) return _images[key] = hit;
+    final node = await store.node(u.hashHex);
+    final f = fetch(
+      u.hash,
+      '/media',
+      data: nomadMediaRequestData(u.path),
+      identify: node?.identify ?? false,
+    );
+    final r = await f.result;
+    _images[key] = r.data;
+    while (_images.length > _imageCacheSize) {
+      _images.remove(_images.keys.first);
+    }
+    return r.data;
+  }
+
+  /// Loads a partial of the current page: Micron text from [url] (resolved
+  /// like a link) with request [data]. Throws [NomadException] on failure.
+  Future<String> loadPartial(String url, Map<String, String>? data) async {
+    final u = NomadUrl.tryParse(url, current: current?.hash);
+    if (u == null) throw NomadException(NomadFailure.badResponse, 'malformed');
+    final node = await store.node(u.hashHex);
+    final merged = <String, String>{...?u.requestData, ...?data};
+    final f = fetch(
+      u.hash,
+      u.path,
+      data: merged,
+      identify: node?.identify ?? false,
+    );
+    final r = await f.result;
+    return utf8.decode(r.data, allowMalformed: true).trimRight();
   }
 
   // -------------------------------------------------------------- downloads

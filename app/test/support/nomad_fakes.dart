@@ -8,7 +8,7 @@ import 'package:reticulum/reticulum.dart';
 class FakeFetch implements NomadFetch {
   FakeFetch(this.path, this.data, this.identify);
   final String path;
-  final Map<String, String>? data;
+  final Map<String, Object?>? data;
   final bool identify;
   final done = Completer<NomadResult>();
   final progressC = StreamController<NomadProgress>.broadcast();
@@ -35,6 +35,14 @@ class FakeFetch implements NomadFetch {
       elapsed: const Duration(milliseconds: 1500),
       transferSize: 100,
       hops: hops,
+    ),
+  );
+
+  void respondBytes(List<int> bytes) => done.complete(
+    NomadResult(
+      data: Uint8List.fromList(bytes),
+      elapsed: const Duration(milliseconds: 300),
+      transferSize: bytes.length,
     ),
   );
 

@@ -10,6 +10,9 @@
 - **Paper messages:** `LxmRouter.paperMessage` writes an `lxm://` URI (one QR code),
   `LxmRouter.ingestPaperUri` imports one; `LXMessage.paperPacked` / `paperUri` /
   `decodePaperUri`. URIs match Python LXMF 1.3.2 byte for byte.
+- `NomadClient.fetch` takes any request data (`Map<String, Object?>`), so pages can load
+  images from a node's `/media` handler (`nomadMediaRequestData`), which allows file-sized
+  responses.
 - `RNodeInterface` accepts a TX power the firmware capped at the board maximum (the
   firmware reports the value it uses); only a higher reported power is a mismatch.
 

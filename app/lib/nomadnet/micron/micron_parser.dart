@@ -10,10 +10,12 @@
 /// `` `r `` `` `a ``), links, input fields, checkboxes and radio buttons,
 /// anchors (`` `:name ``) and the page headers `#!c=`, `#!bg=`, `#!fg=`.
 ///
-/// Known gaps (degrade gracefully): tables (`` `t ``) are shown as plain
-/// monospace text, images (`` `( ``) as an `[image: alt]` placeholder and
-/// partials (`` `{ ``) are dropped.
+/// Tables (`` `t ``) become box-drawn lines (see `micron_table.dart`);
+/// images (`` `( ``) and partials (`` `{ ``) become blocks that the view
+/// loads from the node.
 library;
+
+import 'micron_table.dart';
 
 /// NomadNet's default page cache time (`Browser.DEFAULT_CACHE_TIME`): 12 h.
 const int micronDefaultCacheSeconds = 12 * 60 * 60;
@@ -118,7 +120,48 @@ class MicronChoiceSpan extends MicronSpan {
   final bool radio;
 }
 
-enum MicronBlockKind { text, heading, divider, blank }
+enum MicronBlockKind { text, heading, divider, blank, image, partial }
+
+/// An image line (`` `(alt`w=40`h=10`a=c`url) ``). The page loads it from
+/// the node's `/media` handler; [width] and [height] are in character cells.
+class MicronImage {
+  const MicronImage({
+    required this.alt,
+    required this.url,
+    this.width,
+    this.height,
+  });
+  final String alt;
+
+  /// `hash:/path`, `:/path` (this node) or a bare hash.
+  final String url;
+  final int? width;
+  final int? height;
+}
+
+/// A partial (`` `{url`refresh`fields} ``): a piece of Micron loaded from
+/// [url] after the page, refreshed every [refreshSeconds] when set and on
+/// `p:<id>` links.
+class MicronPartial {
+  const MicronPartial({
+    required this.url,
+    required this.fields,
+    required this.descriptor,
+    this.refreshSeconds,
+    this.id,
+  });
+  final String url;
+  final double? refreshSeconds;
+
+  /// Field list as written (`name`, `k=v`, `*`, `pid=id`).
+  final List<String> fields;
+
+  /// `pid=` value, the target of `p:<id>` links.
+  final String? id;
+
+  /// The partial's spec joined with `|` (identifies it on the page).
+  final String descriptor;
+}
 
 /// One rendered row group (a line of the page).
 class MicronBlock {
@@ -133,9 +176,17 @@ class MicronBlock {
     this.collapsible = false,
     this.collapsedInitially = false,
     this.literal = false,
+    this.image,
+    this.partial,
   });
 
   final MicronBlockKind kind;
+
+  /// For [MicronBlockKind.image].
+  final MicronImage? image;
+
+  /// For [MicronBlockKind.partial].
+  final MicronPartial? partial;
   final List<MicronSpan> spans;
   final MicronAlign align;
 
@@ -303,6 +354,8 @@ class _Parser {
   bool literal = false;
   bool tableMode = false;
   final tableBuffer = <String>[];
+  String? tableAlign;
+  int? tableMaxWidth;
   int depth = 0;
   int? fgColor;
   int? bgColor;
@@ -372,26 +425,42 @@ class _Parser {
         }
       } else if (first == '#') {
         return null;
-      } else {
-        if (line.startsWith('`t')) {
-          if (tableMode) {
-            _flushTable();
-            tableMode = false;
-          } else {
-            tableMode = true;
-            tableBuffer.clear();
-          }
-          return null;
+      }
+      // NomadNet tests these on the line after an escape was removed, but
+      // sections, headings and dividers on the original first character.
+      if (line.startsWith('`t')) {
+        var rest = line.substring(2);
+        String? tAlign;
+        if (rest.isNotEmpty && 'lcr'.contains(rest[0])) {
+          tAlign = rest[0];
+          rest = rest.substring(1);
         }
         if (tableMode) {
-          tableBuffer.add(line);
-          return null;
+          tableMode = false;
+          _flushTable();
+          tableAlign = null;
+          tableMaxWidth = null;
+        } else {
+          tableMode = true;
+          tableBuffer.clear();
+          tableAlign = tAlign;
+          tableMaxWidth = int.tryParse(rest);
         }
-        if (line.startsWith('`{')) return null; // partial (unsupported)
-        if (line.startsWith('`(')) {
-          _image(line.substring(2));
-          return null;
-        }
+        return null;
+      }
+      if (tableMode) {
+        tableBuffer.add(line);
+        return null;
+      }
+      if (line.startsWith('`{')) {
+        _partial(line.substring(2));
+        return null;
+      }
+      if (line.startsWith('`(')) {
+        _image(line.substring(2));
+        return null;
+      }
+      if (!preEscape) {
         if (first == '<') {
           depth = 0;
           final rest = line.substring(1);
@@ -462,18 +531,67 @@ class _Parser {
     return null;
   }
 
+  /// `render_table`: the buffered rows become box-drawn Micron lines, each
+  /// parsed as an ordinary line.
   void _flushTable() {
-    for (final l in tableBuffer) {
-      emit(MicronBlock(
-        kind: MicronBlockKind.text,
-        spans: [MicronText(l, style())],
-        depth: depth,
-        literal: true,
-      ));
-    }
+    final rows = List.of(tableBuffer);
     tableBuffer.clear();
+    if (rows.length < 2) return;
+    final lines = formatMicronTable(
+      rows,
+      align: tableAlign,
+      maxWidth: tableMaxWidth ?? micronTableMaxWidth,
+    );
+    for (final l in lines) {
+      if (l.isEmpty) {
+        line(l);
+      } else {
+        _parseLine(l);
+      }
+    }
   }
 
+  /// `parse_partial`: `` `{url`refresh`fields} ``.
+  void _partial(String rest) {
+    final end = rest.indexOf('}');
+    if (end == -1) return;
+    final comps = rest.substring(0, end).split('`');
+    var url = '';
+    double? refresh;
+    var fields = '';
+    try {
+      if (comps.length == 1) {
+        url = comps[0];
+      } else if (comps.length == 2 || comps.length == 3) {
+        url = comps[0];
+        refresh = double.parse(comps[1]);
+        if (comps.length == 3) fields = comps[2];
+      }
+    } on FormatException {
+      return; // NomadNet drops a partial it cannot parse
+    }
+    if (refresh != null && refresh < 1) refresh = null;
+    final list = fields.split('|');
+    String? id;
+    for (final f in list) {
+      if (f.startsWith('pid=')) id = f.split('=')[1];
+    }
+    if (url.isEmpty) return;
+    emit(MicronBlock(
+      kind: MicronBlockKind.partial,
+      depth: depth,
+      align: align,
+      partial: MicronPartial(
+        url: url,
+        refreshSeconds: refresh,
+        fields: list,
+        id: id,
+        descriptor: comps.join('|'),
+      ),
+    ));
+  }
+
+  /// `parse_image`: `` `(alt`w=..`h=..`a=c`url) ``.
   void _image(String rest) {
     final end = rest.lastIndexOf(')');
     if (end <= 0) return;
@@ -481,11 +599,33 @@ class _Parser {
     if (fields.length < 2) return;
     final alt = fields.first.trim();
     final url = fields.last.trim();
+    int? width;
+    int? height;
+    MicronAlign? imgAlign;
+    for (final p in fields.sublist(1, fields.length - 1)) {
+      final eq = p.indexOf('=');
+      if (eq < 0) continue;
+      final k = p.substring(0, eq).trim();
+      final v = p.substring(eq + 1).trim();
+      switch (k) {
+        case 'w':
+          width = int.tryParse(v);
+        case 'h':
+          height = int.tryParse(v);
+        case 'a':
+          imgAlign = switch (v) {
+            'c' || 'center' => MicronAlign.center,
+            'r' || 'right' => MicronAlign.right,
+            'l' || 'left' => MicronAlign.left,
+            _ => null,
+          };
+      }
+    }
     emit(MicronBlock(
-      kind: MicronBlockKind.text,
-      spans: [MicronText('[image: ${alt.isEmpty ? url : alt}]', style())],
+      kind: MicronBlockKind.image,
       depth: depth,
-      align: align,
+      align: imgAlign ?? align,
+      image: MicronImage(alt: alt, url: url, width: width, height: height),
     ));
   }
 

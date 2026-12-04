@@ -75,7 +75,7 @@ class NomadService {
   NomadFetch _fetch(
     Uint8List hash,
     String path, {
-    Map<String, String>? data,
+    Map<String, Object?>? data,
     bool identify = false,
   }) => _client!.fetch(
     hash,

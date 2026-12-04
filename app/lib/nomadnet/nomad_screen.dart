@@ -902,6 +902,9 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
       wrapAll: _wrapAll,
       onZoomChanged: (z) => _savePrefs(zoom: z),
       onLink: (target, data) => c.followLink(target, data),
+      loadImage: c.loadImage,
+      autoLoadImages: c.autoLoadImages,
+      loadPartial: c.loadPartial,
     );
   }
 }
