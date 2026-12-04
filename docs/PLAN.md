@@ -71,24 +71,39 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | 2, 3a, 3b | Dart RNS core, network layer, LXMF router, standalone messenger | ✅ |
 | 4, 4b | Bridge mode, device pairing over the bridge, E2E history vault | ✅ app 0.5–0.7 |
 | U | Updates: desktop updater (Ed25519 + SHA-256), Obtainium, AltStore | ✅ app 0.6.0 |
-| N | NomadNet browser: pages, forms, files, bookmarks, history, cache | ✅ app 0.8.0; full Micron (tables, images, partials) in 0.20.6 |
-| X | Chat deletion everywhere, no resurrection | ✅ app 0.8.0 |
-| N2 | Browser data sync (bookmarks, favourites, settings, history, LoRa tags) | ✅ app 0.9.0; LoRa tags 0.20.6 |
-| 5 | Propagation nodes: auto/pinned node, send via node, inbox sync | ✅ app 0.9.1 |
-| 6 | RNode: BLE on phones, USB on desktop, editable radio parameters | ✅ app 0.10.0 |
-| 7 | Background + notifications on every platform | ✅ app 0.10.0 (iOS periodic only) |
-| S | Device group without the bridge | ✅ app 0.10.0, follow-ups to 0.16.x |
-| S2 | Sync reliability: live records, prompt gap requests, catch-up on resume | 🟡 works; next if still slow: records over a link |
-| L | LoRa relay: a device without a radio sends through a sibling with one | 🟡 in progress |
-| P | `reticulum` on pub.dev (version = RNS release) | ✅ 1.6.2 published 2026-12-03 |
-| C | RNS 1.6.2 / LXMF 1.3.2 compatibility | 🟡 app done; the bridge stays on `rns==1.6.1` until its integration test passes under 1.6.2 stamp enforcement |
-| D | Desktop builds (Windows, macOS, Linux) | ✅; verify the unsigned macOS keychain on a real Mac |
-| R2 | Refactor: split the big screen `build()` methods | 🟡 settings done; chats, chat, LoRa left |
-| UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | 🟡 R0–R5 done; Nodes tab, rooms, stubs, finish left |
+| X | Chat deletion everywhere, no resurrection | ✅ app 0.8.0; late copies from an offline sibling stay deleted since 0.17.0 |
+| N | NomadNet browser: pages, forms, files, bookmarks, history, cache | ✅ app 0.8.0; full Micron (tables, images, partials) and the redesign in 0.21.0 |
+| N2 | Browser data sync (bookmarks, favourites, settings, history) | ✅ app 0.9.0; LoRa tags of nodes in 0.21.0 |
+| 5 | Propagation nodes: auto/pinned node, send via node, inbox sync | ✅ app 0.9.1; a message for someone offline always waits on the node since 0.20.0 |
+| 6 | RNode: BLE on phones, USB on desktop, editable radio parameters | ✅ app 0.10.0; legal maximum power by default 0.17.1 |
+| 7 | Background + notifications on every platform | ✅ app 0.10.0 (iOS periodic only); timed mutes and tray unread badge 0.20.0 |
+| S | Device group without the bridge | ✅ app 0.10.0, hardening to 0.16.6 |
+| S2 | Sync reliability: live records, prompt gap requests, catch-up on resume, "Sync now", history pulled from every sibling | ✅ app 0.17.0–0.18.0; watch on real devices, next only if still slow: records over a link |
+| L | LoRa relay: a device without a radio sends through a sibling with one | ✅ app 0.21.0; needs a real desktop + phone + RNode test |
+| P | `reticulum` on pub.dev (version = RNS release) | ✅ 1.6.2 (2026-12-03), 1.6.2+1; `sendPacked` and the media request data wait in "Unreleased" |
+| C | RNS 1.6.2 / LXMF 1.3.2 compatibility | ✅ app 0.17.0; the bridge stays on `rns==1.6.1` until its integration test passes under 1.6.2 stamp enforcement |
+| D | Desktop builds (Windows, macOS, Linux) | ✅; own title bar on Windows/Linux 0.20.0; verify the unsigned macOS keychain on a real Mac |
+| UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | 🟡 app 0.18.0–0.21.0: foundation, navigation, settings, chats, browser, LoRa (R0–R5). Left: Nodes tab (R6), rooms (R7), stubs (R8), finish (R9) |
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
-| M | Reactions, location sharing (Sideband telemetry field), paper message UI, later attachments | ⬜ |
+| M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | ⬜ |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
 | V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜ |
 
-Order agreed with the owner: batch releases and leave time to test; `1.0.0` only with the owner's explicit approval.
-After 1.0.0: [post-release-checklist.md](post-release-checklist.md).
+The R2 refactor (split the big screen `build()` methods) was absorbed by the redesign: the screens were rebuilt
+from the shared widgets.
+
+## 4. Next
+
+Proposed order (the owner decides; batch releases and leave time to test):
+
+1. **Test 0.21.0 on real devices**: LoRa relay desktop → phone → RNode, browser, LoRa tags across devices.
+2. **Nodes tab (R6)**: people, pages, mail nodes and RRC hubs heard from announces, with the LoRa tag. People need
+   the receiving interface from LXMF announces (the router does not pass it yet); the tag syncs like the browser's.
+   The relay can then go straight to the phone for people heard over its LoRa, without waiting for a path.
+3. **Rooms (R7) and native RRC**: join hubs from G, rooms in the chat list.
+4. **Sync diagnostics** from [edge-cases.md](edge-cases.md): E17 (send failures are silent), E30 (apply failures are
+   not logged), E31 (path budget for "Sync now").
+5. **Stubs and finish (R8, R9)**, then **M** (reactions, location, paper message UI), **6b**, **V**.
+6. Publish `reticulum` 1.6.2+2 with the "Unreleased" changes; move the bridge to RNS 1.6.2 when its test passes.
+
+`1.0.0` only with the owner's explicit approval. After 1.0.0: [post-release-checklist.md](post-release-checklist.md).
