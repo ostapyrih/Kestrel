@@ -54,7 +54,9 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 - The owner does not use the bridge today: keep it working, low priority.
 
 ### Platform limits
-- iOS: no push without an Apple Developer account; BGAppRefresh checks the inbox periodically.
+- iOS: no server push, by design (no server learns when mail arrives). With an RNode over Bluetooth the app keeps
+  receiving over LoRa in the background (bluetooth-central, app 1.0.0); otherwise BGAppRefresh checks the inbox
+  periodically and notifies.
 - Android: a foreground service keeps Reticulum running.
 - LoRa relies on community gateways with internet uplinks; no own gateway is planned. Radio parameters are editable;
   path discovery over LoRa is slow and the UI shows it.
@@ -76,7 +78,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | N2 | Browser data sync (bookmarks, favourites, settings, history) | ✅ app 0.9.0; LoRa tags of nodes in 0.21.0 |
 | 5 | Propagation nodes: auto/pinned node, send via node, inbox sync | ✅ app 0.9.1; a message for someone offline always waits on the node since 0.20.0 |
 | 6 | RNode: BLE on phones, USB on desktop, editable radio parameters | ✅ app 0.10.0; legal maximum power by default 0.17.1 |
-| 7 | Background + notifications on every platform | ✅ app 0.10.0 (iOS periodic only); timed mutes and tray unread badge 0.20.0 |
+| 7 | Background + notifications on every platform | ✅ app 0.10.0 (iOS periodic; LoRa over Bluetooth in the background 1.0.0); timed mutes and tray unread badge 0.20.0 |
 | S | Device group without the bridge | ✅ app 0.10.0, hardening to 0.16.6 |
 | S2 | Sync reliability: live records, prompt gap requests, catch-up on resume, "Sync now", history pulled from every sibling | ✅ app 0.17.0–0.18.0; watch on real devices, next only if still slow: records over a link |
 | L | LoRa relay: a device without a radio sends through a sibling with one | ✅ app 0.21.0; needs a real desktop + phone + RNode test |
