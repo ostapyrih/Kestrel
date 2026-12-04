@@ -1,9 +1,10 @@
-import 'dart:math' as math;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../node/heard.dart';
+import '../node/heard_providers.dart';
+import '../screens/nodes_screen.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import 'lora_model.dart';
@@ -52,7 +53,7 @@ class LoraScreen extends ConsumerWidget {
     final c = ref.watch(loraControllerProvider);
     final v = ref.watch(loraViewProvider).value ?? c.view;
     if (SettingsPage.isDesktopPane(context)) return _DesktopLora(view: v);
-    final live = v.settings.enabled && v.connected;
+    final heard = ref.watch(loraHeardProvider).value ?? const <HeardRow>[];
     return Scaffold(
       appBar: const _LoraTopBar(),
       // the cards stay put, the heard list scrolls on its own
@@ -69,12 +70,18 @@ class LoraScreen extends ConsumerWidget {
               ),
             ),
           ),
-          if (live) _HeardMap(heard: v.heard),
+          // `Lora.dc.html`: "3 вузли на цьому каналі" and the list. Who
+          // was heard by a sibling's radio shows here too (synced).
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+            child: Text(
+              _heardCount(context, heard.length),
+              key: const ValueKey('lora-heard-count'),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
-        items: [
-          if (live)
-            for (final n in v.heard) _HeardRow(n: n),
-        ],
+        items: [for (final n in heard) _HeardRow(n: n)],
       ),
     );
   }
@@ -118,13 +125,14 @@ class _LoraTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class _DesktopLora extends StatelessWidget {
+class _DesktopLora extends ConsumerWidget {
   const _DesktopLora({required this.view});
   final LoraView view;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = KestrelColors.of(context);
+    final heard = ref.watch(loraHeardProvider).value ?? const <HeardRow>[];
     final s = view.settings;
     final on = s.enabled && s.hasDevice;
     final kind = lt(
@@ -238,14 +246,16 @@ class _DesktopLora extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(lt(context, 'lora_heard'), style: _h2),
-                          const SizedBox(height: 10),
-                          if (view.heard.isEmpty)
-                            Text(
-                              lt(context, 'lora_heard_none'),
-                              style: TextStyle(color: c.muted, fontSize: 13),
-                            )
-                          else
-                            Expanded(child: _HeardList(heard: view.heard)),
+                          const SizedBox(height: 4),
+                          Text(
+                            _heardCount(context, heard.length),
+                            key: const ValueKey('lora-heard-count'),
+                            style: TextStyle(color: c.muted, fontSize: 13),
+                          ),
+                          if (heard.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Expanded(child: _HeardList(heard: heard)),
+                          ],
                         ],
                       ),
                     ),
@@ -739,7 +749,8 @@ class _ChannelCard extends StatelessWidget {
 
 // -------------------------------------------------------------------- heard
 
-String _heardName(LoraHeard h) => h.name ?? '${h.hash.substring(0, 8)}…';
+String _heardName(HeardRow h) =>
+    h.name.isEmpty ? '${h.hash.substring(0, 8)}…' : h.name;
 
 String _ago(BuildContext context, DateTime at, DateTime now) {
   final d = now.difference(at);
@@ -747,14 +758,19 @@ String _ago(BuildContext context, DateTime at, DateTime now) {
   if (d.inMinutes < 60) {
     return lt(context, 'lora_ago_min', {'n': '${d.inMinutes}'});
   }
-  return lt(context, 'lora_ago_hour', {'n': '${d.inHours}'});
+  if (d.inHours < 48) {
+    return lt(context, 'lora_ago_hour', {'n': '${d.inHours}'});
+  }
+  return lt(context, 'lora_ago_day', {'n': '${d.inDays}'});
 }
 
-String _signal(BuildContext context, LoraHeard h) =>
-    lt(context, 'lora_signal', {
-      'rssi': h.rssi == null ? '–' : _num(context, '${h.rssi}'),
-      'snr': h.snr == null ? '–' : _num(context, _trim(h.snr!)),
-    });
+String _signal(BuildContext context, HeardRow h) => lt(context, 'lora_signal', {
+  'rssi': h.loraRssi == null ? '–' : _num(context, '${h.loraRssi}'),
+  'snr': h.loraSnr == null ? '–' : _num(context, _trim(h.loraSnr!)),
+});
+
+DateTime _heardAt(HeardRow h) =>
+    DateTime.fromMillisecondsSinceEpoch(h.loraSeen ?? h.lastSeen);
 
 String _heardCount(BuildContext context, int n) {
   if (n == 0) return lt(context, 'lora_heard_none');
@@ -766,208 +782,89 @@ String _heardCount(BuildContext context, int n) {
   return lt(context, key, {'n': '$n'});
 }
 
-/// `Lora.dc.html`: a grid with this device in the middle and the heard
-/// nodes around it, closer when their signal is stronger (no positions are
-/// known: the direction is only a stable spread by address).
-class _HeardMap extends StatelessWidget {
-  const _HeardMap({required this.heard});
-  final List<LoraHeard> heard;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    final now = DateTime.now();
-    return Semantics(
-      label: lt(context, 'lora_map'),
-      child: Container(
-        key: const ValueKey('lora-map'),
-        height: 168,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          color: c.surface,
-          border: Border.all(color: c.line),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final w = box.maxWidth;
-            final h = box.maxHeight;
-            final cx = w / 2;
-            final cy = h / 2;
-            Widget dot(
-              double x,
-              double y,
-              double size,
-              Color color, {
-              double glow = 0,
-              double opacity = 1,
-            }) => Positioned(
-              left: x - size / 2,
-              top: y - size / 2,
-              child: Opacity(
-                opacity: opacity,
-                child: Container(
-                  width: size,
-                  height: size,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: color,
-                    boxShadow: glow > 0
-                        ? [BoxShadow(color: c.accentSoft, spreadRadius: glow)]
-                        : null,
-                  ),
-                ),
-              ),
-            );
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(painter: _GridPainter(c.line)),
-                ),
-                for (final n in heard.take(16))
-                  () {
-                    final a =
-                        int.parse(n.hash.substring(0, 4), radix: 16) /
-                        0xFFFF *
-                        2 *
-                        math.pi;
-                    final r = (((n.rssi ?? -110).abs() - 60) / 70).clamp(
-                      0.3,
-                      1.0,
-                    );
-                    final old = now.difference(n.at).inMinutes >= 15;
-                    return dot(
-                      cx + math.cos(a) * r * (cx - 16),
-                      cy + math.sin(a) * r * (cy - 16),
-                      10,
-                      c.lora,
-                      opacity: old ? 0.5 : 1,
-                    );
-                  }(),
-                dot(cx, cy, 14, c.accent, glow: 6),
-                Positioned(
-                  left: 10,
-                  bottom: 10,
-                  child: GlassSurface(
-                    borderRadius: BorderRadius.circular(999),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      child: Text(
-                        _heardCount(context, heard.length),
-                        key: const ValueKey('lora-heard-count'),
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _GridPainter extends CustomPainter {
-  _GridPainter(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final p = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    for (var x = 0.0; x < size.width; x += 28) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), p);
-    }
-    for (var y = 0.0; y < size.height; y += 28) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_GridPainter old) => old.color != color;
-}
-
 /// One heard node: name, signal, how long ago.
-class _HeardRow extends StatelessWidget {
+class _HeardRow extends ConsumerWidget {
   const _HeardRow({required this.n, this.avatars = false});
-  final LoraHeard n;
+  final HeardRow n;
 
   /// Desktop (`DesktopLora.dc.html`): an avatar, the signal under the name.
   final bool avatars;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = KestrelColors.of(context);
     final now = DateTime.now();
-    return Padding(
+    final at = _heardAt(n);
+    return InkWell(
       key: ValueKey('lora-heard-${n.hash}'),
-      padding: EdgeInsets.symmetric(horizontal: 4, vertical: avatars ? 10 : 9),
-      child: avatars
-          ? Row(
-              children: [
-                KestrelAvatar(name: _heardName(n), size: 34, lora: true),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _heardName(n),
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
+      onTap: () => openHeard(context, ref, n),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: EdgeInsets.symmetric(
+          horizontal: 4,
+          vertical: avatars ? 10 : 9,
+        ),
+        child: avatars
+            ? Row(
+                children: [
+                  KestrelAvatar(name: _heardName(n), size: 34, lora: true),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _heardName(n),
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
-                      Text(
-                        _signal(context, n),
-                        style: TextStyle(
-                          color: c.muted,
-                          fontSize: 13,
-                          fontFamily: kestrelMonoFamily,
+                        Text(
+                          _signal(context, n),
+                          style: TextStyle(
+                            color: c.muted,
+                            fontSize: 13,
+                            fontFamily: kestrelMonoFamily,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                Text(
-                  _ago(context, n.at, now),
-                  style: TextStyle(color: c.muted, fontSize: 12),
-                ),
-              ],
-            )
-          : Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _heardName(n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
+                      ],
                     ),
                   ),
-                ),
-                Text(
-                  _signal(context, n),
-                  style: TextStyle(color: c.muted, fontSize: 13),
-                ),
-                SizedBox(
-                  width: 54,
-                  child: Text(
-                    _ago(context, n.at, now),
-                    textAlign: TextAlign.right,
-                    style: TextStyle(color: c.lora, fontSize: 13),
+                  Text(
+                    _ago(context, at, now),
+                    style: TextStyle(color: c.muted, fontSize: 12),
                   ),
-                ),
-              ],
-            ),
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _heardName(n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _signal(context, n),
+                    style: TextStyle(color: c.muted, fontSize: 13),
+                  ),
+                  SizedBox(
+                    width: 54,
+                    child: Text(
+                      _ago(context, at, now),
+                      textAlign: TextAlign.right,
+                      style: TextStyle(color: c.lora, fontSize: 13),
+                    ),
+                  ),
+                ],
+              ),
+      ),
     );
   }
 }
@@ -975,7 +872,7 @@ class _HeardRow extends StatelessWidget {
 /// The heard nodes, scrolling on their own (desktop card).
 class _HeardList extends StatelessWidget {
   const _HeardList({required this.heard});
-  final List<LoraHeard> heard;
+  final List<HeardRow> heard;
 
   @override
   Widget build(BuildContext context) {

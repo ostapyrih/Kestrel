@@ -382,8 +382,8 @@ tombstones are lost, but the deleted conversations are not in MeshChatX either.
 `sync_semantics_version` (Kestrel: `kSyncSemanticsVersion`). When the app starts with a higher value than the stored one, the next connection does a one-time
 full catch-up: bridge cursor to 0 (every tombstone is returned in `deleted` again) and a vault replay from cursor 0 (known records are deduplicated by LXMF hash,
 `delete_chat` blobs applied). Version 2 (kind `browser`, 9.5): an older app skips `browser` blobs yet advances its vault cursor, so it would never see another device's
-bookmarks after it is updated; the bump replays the vault once (browser ops are idempotent). Version 3 (browser op `lora.seen`): same reason, an older app skips the
-unknown op. Bump the constant whenever a change to sync semantics would make stored cursors unsafe. Tombstones MUST be stored durably
+bookmarks after it is updated; the bump replays the vault once (browser ops are idempotent). Version 3 (browser op `lora.seen`) and version 4 (browser op
+`heard.lora`): same reason, an older app skips the unknown op. Bump the constant whenever a change to sync semantics would make stored cursors unsafe. Tombstones MUST be stored durably
 (also for a chat not present yet) and every later insert of a message with `ts <= before_ts` for that peer (account A: `/get_messages`, snapshots, pushes; vault: records of the
 owning device) MUST be dropped. They survive turning the bridge mode off. A manual "Full resync" runs the same catch-up.
 
@@ -546,6 +546,7 @@ integer Unix **milliseconds**. An op is a map with `op` and `ts` plus:
 | `fav.put` | `node` (hex hash), `name` | `f:<node>` |
 | `fav.del` | `node` | `f:<node>` |
 | `lora.seen` | `node`, `name` (`ts` = when first heard over LoRa on the sending device; receivers keep the max) | `l:<node>` |
+| `heard.lora` | `hash`, `kind` (`person`, `page`, `prop`, `hub`), `name`, optional `hops`, `rssi` (dBm), `snr` (dB); `ts` = when heard over a LoRa radio of the sending device (at most every 10 min per destination); receivers keep the newest time and its signal | `r:<hash>` |
 | `node_settings.put` | `node`, `key` (`font_scale` number, `wrap_all` bool, `identify` bool), `value` | `s:<node>:<key>` |
 | `history.add` | `url`, `title` (`ts` = visit time) | none (identity `(url, ts)`) |
 | `history.clear` | | `h:clear` |

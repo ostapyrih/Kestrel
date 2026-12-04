@@ -49,6 +49,7 @@ class NomadService {
 
   NomadClient? _client;
   StreamSubscription<AnnounceEvent>? _sub;
+  StreamSubscription<AnnounceEvent>? _loraSub;
   final _ready = Completer<void>();
 
   NomadClient? get client => _client;
@@ -59,6 +60,11 @@ class NomadService {
       await node.ready;
       _client = NomadClient(node.rns);
       _sub = node.rns.announces.listen(_onAnnounce);
+      // the copy that came over the radio is usually not the accepted one
+      // (TCP was faster): every heard copy counts for the LoRa tag
+      _loraSub = node.rns.heard
+          .where((e) => e.interface is RNodeInterface)
+          .listen(_onAnnounce);
       await cache.purgeExpired();
       if (!_ready.isCompleted) _ready.complete();
     } on Object catch (e, st) {
@@ -94,6 +100,7 @@ class NomadService {
 
   Future<void> stop() async {
     await _sub?.cancel();
+    await _loraSub?.cancel();
     browser.dispose();
     await _client?.close();
   }

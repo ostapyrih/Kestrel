@@ -17,6 +17,7 @@ import 'lora/lora_model.dart';
 import 'lora/lora_providers.dart';
 import 'lora/lora_service.dart';
 import 'lora/lora_transports.dart';
+import 'node/heard.dart';
 import 'node/identity_store.dart';
 import 'node/node_service.dart';
 import 'desktop/desktop_settings.dart';
@@ -82,8 +83,8 @@ Future<void> main() async {
     store: LoraStore(repo),
     node: node,
     transports: PluginLoraTransports(),
-    announces: () => node.rns.announces,
   );
+  final heard = HeardService(store: HeardStore(adb));
   // Closing the window hides it to the tray; every real exit (tray menu,
   // updater, setting off, Cmd+Q) goes through shutdown() and closes the
   // database cleanly.
@@ -95,6 +96,7 @@ Future<void> main() async {
       bridge.vault.flushHistory,
       bridge.stop,
       lora.stop, // radio off before the node goes away
+      heard.stop,
       node.stop,
       adb.close,
     ]) {
@@ -174,6 +176,7 @@ Future<void> main() async {
   }
   unawaited(nomad.start());
   unawaited(lora.start());
+  unawaited(node.ready.then((_) => heard.start(node.rns.heard)));
   // browsing history is uploaded in batches; send what is left on the way out
   AppLifecycleListener(
     onHide: () {

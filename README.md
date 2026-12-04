@@ -36,7 +36,8 @@ against the Python reference.
 | ✅ | Updates | in-app updater on desktop (signed), Obtainium on Android, AltStore on iOS |
 | ✅ | MeshChatX bridge | optional, for people who run MeshChatX on a server |
 | 🟡 | iOS background | periodic mail checks only (no push without an Apple Developer account) |
-| 🟡 | New design | seven themes; settings, chats, browser and LoRa done; Nodes tab and rooms next |
+| ✅ | Nodes | everyone heard on the network: people, pages, mail nodes, room hubs; who is reachable over LoRa, also through another device's radio |
+| 🟡 | New design | seven themes; settings, chats, nodes, browser and LoRa done; rooms next |
 | ⬜ | Reactions and location | reactions on messages, sharing a location |
 | ⬜ | Group chats (RRC rooms) | native, without the bridge |
 | ⬜ | Voice | voice messages (Codec2, also over LoRa) and calls over the internet (LXST) |
