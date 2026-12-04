@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.22.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.22.0...app-v0.22.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **app:** a running progress bar no longer repaints the whole window ([#124](https://github.com/ostapyrih/Kestrel/issues/124)) ([76a77cc](https://github.com/ostapyrih/Kestrel/commit/76a77ccc40f2420c6968545809cf29406f18167c))
+* **app:** the desktop browser list pane keeps one width on every tab ([#123](https://github.com/ostapyrih/Kestrel/issues/123)) ([15b1ee3](https://github.com/ostapyrih/Kestrel/commit/15b1ee3dbbc26e8ff183e33c31b3068e7ee75048))
+
 ## [0.22.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.21.0...app-v0.22.0) (2026-12-04)
 
 
