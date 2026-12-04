@@ -39,7 +39,7 @@ against the Python reference.
 | ✅ | Key import and export | compatible with other Reticulum apps |
 | ✅ | Updates | in-app updater on desktop (signed), Obtainium on Android, AltStore on iOS |
 | ✅ | MeshChatX bridge | optional, for people who run MeshChatX on a server |
-| 🟡 | iOS background | periodic mail checks only (no push without an Apple Developer account) |
+| 🟡 | iOS background | with an RNode connected over Bluetooth the app keeps receiving over LoRa; over the internet only periodic mail checks (no push without an Apple Developer account) |
 | ✅ | Nodes | everyone heard on the network: people, pages, mail nodes, room hubs; who is reachable over LoRa, also through another device's radio |
 | ✅ | New design | seven themes, glass chrome, phone tab bar and desktop rail; planned features already have their place in the layout |
 | ⬜ | Reactions and location | reactions on messages, sharing a location |

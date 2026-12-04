@@ -15,6 +15,19 @@ final Guid nusService = Guid('6E400001-B5A3-F393-E0A9-E50E24DCCA9E');
 final Guid nusRx = Guid('6E400002-B5A3-F393-E0A9-E50E24DCCA9E');
 final Guid nusTx = Guid('6E400003-B5A3-F393-E0A9-E50E24DCCA9E');
 
+/// iOS: keeps the RNode link working in the background (`bluetooth-central`
+/// in Info.plist). With state restoration iOS relaunches the app in the
+/// background when the RNode sends data after the app was terminated. Must
+/// run before any other Bluetooth call.
+Future<void> enableBleBackground() async {
+  if (!Platform.isIOS) return;
+  try {
+    await FlutterBluePlus.setOptions(restoreState: true);
+  } on Object {
+    // older plugin or no Bluetooth: the link still works in the foreground
+  }
+}
+
 /// Scans for RNodes advertising the UART service. Emits the growing list.
 Stream<List<LoraDevice>> scanBleRNodes({
   Duration timeout = const Duration(seconds: 8),
@@ -54,7 +67,7 @@ Stream<List<LoraDevice>> scanBleRNodes({
 /// characteristics.
 class BleRNodeLink implements RNodeLink {
   BleRNodeLink._(this._device, this._rx)
-      : _noResponse = _rx.properties.writeWithoutResponse;
+    : _noResponse = _rx.properties.writeWithoutResponse;
 
   final BluetoothDevice _device;
   final BluetoothCharacteristic _rx;
@@ -147,15 +160,16 @@ class BleRNodeLink implements RNodeLink {
       }
     });
     try {
+      // by service, not by id: iOS only scans in the background for a
+      // service UUID; the id is matched above
       await FlutterBluePlus.startScan(
-        withRemoteIds: [id],
+        withServices: [nusService],
         timeout: const Duration(seconds: 8),
       );
       return await found.future.timeout(
         const Duration(seconds: 9),
-        onTimeout: () => throw StateError(
-          'RNode not found nearby: is it on and in range?',
-        ),
+        onTimeout: () =>
+            throw StateError('RNode not found nearby: is it on and in range?'),
       );
     } finally {
       await sub.cancel();

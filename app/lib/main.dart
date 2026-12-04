@@ -13,6 +13,7 @@ import 'package:path_provider/path_provider.dart';
 import 'bridge/bridge_connection.dart';
 import 'bridge/bridge_service.dart';
 import 'l10n/strings.dart';
+import 'lora/ble_link.dart' show enableBleBackground;
 import 'lora/lora_model.dart';
 import 'lora/lora_providers.dart';
 import 'lora/lora_service.dart';
@@ -50,6 +51,9 @@ import 'update/update_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // iOS: before any Bluetooth call, so a connected RNode keeps the app
+  // running in the background
+  await enableBleBackground();
   initDatabaseFactory();
   registerMicronFontLicense();
   final dir = await getApplicationSupportDirectory();
