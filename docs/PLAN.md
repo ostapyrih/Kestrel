@@ -83,7 +83,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | P | `reticulum` on pub.dev (version = RNS release) | ✅ 1.6.2 (2026-12-03), 1.6.2+1; `sendPacked` and the media request data wait in "Unreleased" |
 | C | RNS 1.6.2 / LXMF 1.3.2 compatibility | ✅ app 0.17.0; the bridge stays on `rns==1.6.1` until its integration test passes under 1.6.2 stamp enforcement |
 | D | Desktop builds (Windows, macOS, Linux) | ✅; own title bar on Windows/Linux 0.20.0; verify the unsigned macOS keychain on a real Mac |
-| UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | 🟡 app 0.18.0–0.21.0: foundation, navigation, settings, chats, browser, LoRa (R0–R5). Left: Nodes tab (R6), rooms (R7), stubs (R8), finish (R9) |
+| UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | 🟡 app 0.18.0–0.21.0: foundation, navigation, settings, chats, browser, LoRa (R0–R5); Nodes tab (R6) next release. Left: rooms (R7), stubs (R8), finish (R9) |
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
 | M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | ⬜ |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
@@ -97,9 +97,9 @@ from the shared widgets.
 Proposed order (the owner decides; batch releases and leave time to test):
 
 1. **Test 0.21.0 on real devices**: LoRa relay desktop → phone → RNode, browser, LoRa tags across devices.
-2. **Nodes tab (R6)**: people, pages, mail nodes and RRC hubs heard from announces, with the LoRa tag. People need
-   the receiving interface from LXMF announces (the router does not pass it yet); the tag syncs like the browser's.
-   The relay can then go straight to the phone for people heard over its LoRa, without waiting for a path.
+2. **Nodes tab (R6)**: done (next release). `Reticulum.heard` reports every copy of an announce, so a radio copy
+   counts even when TCP was faster; table `heard`, op `heard.lora` with the signal. Follow-up: the relay can go
+   straight to the phone for people heard over its LoRa, without waiting for a path. The map waits for 6b.
 3. **Rooms (R7) and native RRC**: join hubs from G, rooms in the chat list.
 4. **Sync diagnostics** from [edge-cases.md](edge-cases.md): E17 (send failures are silent), E30 (apply failures are
    not logged), E31 (path budget for "Sync now").

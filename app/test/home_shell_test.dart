@@ -60,7 +60,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('tab-nodes')));
     await tester.pump();
     expect(find.byType(NodesScreen), findsOneWidget);
-    expect(find.text('Скоро'), findsOneWidget);
+    expect(find.byKey(const ValueKey('nodes-filter-0')), findsOneWidget);
   });
 
   testWidgets('phone: back on another section returns to the chats', (

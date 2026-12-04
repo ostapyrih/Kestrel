@@ -35,6 +35,9 @@ const _maxUrl = 2048;
 const _maxText = 1024;
 const _clearKey = 'h:clear';
 
+/// Kinds of the `heard` table (op `heard.lora`).
+const heardKinds = {'person', 'page', 'prop', 'hub'};
+
 /// True when a record with ([ts], [deleted], [canon]) replaces the stored one
 /// ([curTs], [curDeleted], [curCanon]); a null [curTs] means nothing stored.
 bool lwwWins({
@@ -117,6 +120,27 @@ abstract final class BrowserOps {
     'ts': ts,
   };
 
+  /// [hash] (a person, page, mail node or hub: [kind]) was heard over a
+  /// LoRa radio of the sending device at [ts], with that packet's signal.
+  static Map<String, Object?> heardLora(
+    String hash,
+    String kind,
+    String name,
+    int ts, {
+    int? hops,
+    int? rssi,
+    double? snr,
+  }) => {
+    'op': 'heard.lora',
+    'hash': hash,
+    'kind': kind,
+    'name': name,
+    'ts': ts,
+    'hops': ?hops,
+    'rssi': ?rssi,
+    'snr': ?snr,
+  };
+
   static Map<String, Object?> settingPut(
     String node,
     String key,
@@ -189,6 +213,34 @@ _Op? _parse(Object? raw) {
       final nm = raw['name'] is String ? raw['name']! as String : '';
       if (node == null || nm.length > _maxText) return null;
       return _Op(name, BrowserOps.loraSeen(node, nm, ts), 'l:$node', ts);
+    case 'heard.lora':
+      final hash = str('hash', 64);
+      final kind = str('kind', 16);
+      final nm = raw['name'] is String ? raw['name']! as String : '';
+      if (hash == null || kind == null || nm.length > _maxText) return null;
+      if (!heardKinds.contains(kind)) return null;
+      int? whole(String k, int lo, int hi) {
+        final v = raw[k];
+        return v is num && v.isFinite && v >= lo && v <= hi ? v.round() : null;
+      }
+
+      final snr = raw['snr'];
+      return _Op(
+        name,
+        BrowserOps.heardLora(
+          hash,
+          kind,
+          nm,
+          ts,
+          hops: whole('hops', 0, 255),
+          rssi: whole('rssi', -200, 50),
+          snr: snr is num && snr.isFinite && snr.abs() < 100
+              ? snr.toDouble()
+              : null,
+        ),
+        'r:$hash',
+        ts,
+      );
     case 'node_settings.put':
       final node = str('node', 64);
       final key = str('key', 32);
@@ -506,7 +558,7 @@ class BrowserSyncStore {
       if (historyChanged) await prune(t);
     });
     // the browser's lists watch the NomadNet topic: show what arrived
-    if (n > 0) adb.notify(DbTopics.onlyNomad);
+    if (n > 0) adb.notify(const {DbTopics.nomad, DbTopics.heard});
     return n;
   }
 
@@ -577,6 +629,33 @@ class BrowserSyncStore {
           "name = CASE WHEN name = '' THEN ? ELSE name END "
           'WHERE hash = ?',
           [op.ts, m['name'], m['node']],
+        );
+      case 'heard.lora':
+        await t.rawInsert(
+          'INSERT INTO heard(hash, kind, name, hops, last_seen, lora_seen, '
+          'lora_rssi, lora_snr) VALUES (?, ?, ?, ?, ?, ?, ?, ?) '
+          'ON CONFLICT(hash) DO UPDATE SET '
+          "name = CASE WHEN heard.name = '' THEN excluded.name "
+          'ELSE heard.name END, '
+          'hops = COALESCE(heard.hops, excluded.hops), '
+          'lora_rssi = CASE WHEN excluded.lora_seen >= '
+          'COALESCE(heard.lora_seen, 0) THEN excluded.lora_rssi '
+          'ELSE heard.lora_rssi END, '
+          'lora_snr = CASE WHEN excluded.lora_seen >= '
+          'COALESCE(heard.lora_seen, 0) THEN excluded.lora_snr '
+          'ELSE heard.lora_snr END, '
+          'lora_seen = MAX(COALESCE(heard.lora_seen, 0), excluded.lora_seen), '
+          'last_seen = MAX(heard.last_seen, excluded.last_seen)',
+          [
+            m['hash'],
+            m['kind'],
+            m['name'],
+            m['hops'],
+            op.ts,
+            op.ts,
+            m['rssi'],
+            m['snr'],
+          ],
         );
       case 'node_settings.put':
         final node = m['node']! as String;

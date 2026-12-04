@@ -83,9 +83,12 @@ Rules for every step:
 
 ## R6. Nodes (new tab)
 
-- [ ] Announce list with Люди / Сторінки / Вузли пошти filter, last heard, hops, LoRa tag
-- [ ] Row actions: write, open page, use as mail node
-- [ ] Map view as a stub (planned with 6b)
+- [x] Announce list (table `heard`, every copy of every announce) with Усі / Люди / Сторінки /
+      Кімнати / Пошта filter, search, last heard, hops, LoRa tag (synced, op `heard.lora`)
+- [x] Row actions: write, open page, mail nodes; desktop detail card with the LoRa signal and
+      "copy address"; RRC hubs say "later" until R7
+- [ ] Map view: left out until node positions exist (6b); the fake grid on the LoRa tab was
+      removed, the LoRa tab lists who was heard over a radio (this device's or a sibling's)
 
 ## R7. Rooms
 

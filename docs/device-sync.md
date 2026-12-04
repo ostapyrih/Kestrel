@@ -137,7 +137,7 @@ Known edge cases and risks of the whole device-sync path (presence, election,
 `DeviceSync`, backfill, group runtime, network layer) are listed with priority
 and test coverage in [edge-cases.md](edge-cases.md).
 * The bridge vault is not yet wired as a `SyncTransport` (the interface and `ingest` dedupe exist); the vault keeps uploading the
-  old per-device history semantics (`kSyncSemanticsVersion` 3 only adds the browser op `lora.seen`).
+  old per-device history semantics (`kSyncSemanticsVersion` 3 and 4 only add the browser ops `lora.seen` and `heard.lora`).
 * A sibling that is offline during "Change address" receives the `identity` record when it is next reachable (propagation node or
   gap request); until then it still announces nothing for G (silent) but answers for the old G.
 * Backfill is pulled from one device at a time (siblings one after another); the history is a snapshot per phase (a message arriving meanwhile arrives as a

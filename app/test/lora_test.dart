@@ -9,6 +9,8 @@ import 'package:kestrel/lora/lora_screen.dart';
 import 'package:kestrel/lora/lora_service.dart';
 import 'package:kestrel/lora/lora_transports.dart';
 import 'package:kestrel/main.dart';
+import 'package:kestrel/node/heard.dart';
+import 'package:kestrel/node/heard_providers.dart';
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
@@ -49,8 +51,8 @@ class FakeLora implements LoraController {
     _c.add(_view);
   }
 
-  void setStatus(RNodeStatus s, {List<LoraHeard> heard = const []}) {
-    _view = LoraView(settings: _view.settings, status: s, heard: heard);
+  void setStatus(RNodeStatus s) {
+    _view = LoraView(settings: _view.settings, status: s);
     _c.add(_view);
   }
 }
@@ -259,8 +261,6 @@ void main() {
     late _Node node;
     late _Transports tr;
     late LoraService svc;
-    final announces = StreamController<AnnounceEvent>.broadcast();
-    tearDownAll(announces.close);
 
     setUp(() async {
       final adb = await AppDatabase.open(
@@ -271,30 +271,8 @@ void main() {
       repo = Repo(adb);
       node = _Node();
       tr = _Transports();
-      svc = LoraService(
-        store: LoraStore(repo),
-        node: node,
-        transports: tr,
-        announces: () => announces.stream,
-      );
+      svc = LoraService(store: LoraStore(repo), node: node, transports: tr);
     });
-
-    Future<AnnounceEvent> announceOf(String name, RnsInterface? via) async {
-      final id = await Identity.generate();
-      final dest = Destination.single(id, 'lxmf', const ['delivery']);
-      final app = LxmAnnounceData.pack(displayName: name);
-      final packet = await Announce.build(dest, appData: app);
-      final a = (await Announce.validate(Packet.unpack(packet.pack())))!;
-      return AnnounceEvent(
-        destinationHash: dest.hash,
-        identity: id,
-        appData: app,
-        hops: 1,
-        isPathResponse: false,
-        announce: a,
-        interface: via,
-      );
-    }
 
     const dev = LoraSettings(
       kind: LoraKind.usb,
@@ -340,23 +318,6 @@ void main() {
       expect(svc.iface, isNull);
     });
 
-    test('announces heard over the RNode are listed, others are not', () async {
-      await svc.update(
-        dev.copyWith(enabled: true, regulationsAcknowledged: true),
-      );
-      final i = svc.iface!;
-      await _until(() => i.online);
-      announces.add(await announceOf('Андрій', i));
-      announces.add(await announceOf('Over TCP', null));
-      await _until(() => svc.view.heard.isNotEmpty);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(svc.view.heard.map((h) => h.name), ['Андрій']);
-      expect(svc.view.heard.single.hops, 1);
-      // disconnecting forgets them
-      await svc.update(svc.settings.copyWith(enabled: false));
-      expect(svc.view.heard, isEmpty);
-    });
-
     test('a stored enabled setting reconnects on start', () async {
       await LoraStore(repo)
           .save(dev.copyWith(enabled: true, regulationsAcknowledged: true));
@@ -392,6 +353,7 @@ void main() {
       LoraSettings settings = const LoraSettings(),
       Set<LoraKind> kinds = const {LoraKind.usb},
       Locale locale = const Locale('uk'),
+      List<HeardRow> heard = const [],
     }) async {
       tester.platformDispatcher.localeTestValue = locale;
       tester.platformDispatcher.localesTestValue = [locale];
@@ -403,7 +365,10 @@ void main() {
       final fake = FakeLora(settings: settings, kinds: kinds);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [loraControllerProvider.overrideWithValue(fake)],
+          overrides: [
+            loraControllerProvider.overrideWithValue(fake),
+            loraHeardProvider.overrideWith((ref) => Stream.value(heard)),
+          ],
           child: const KestrelApp(home: LoraScreen()),
         ),
       );
@@ -638,11 +603,36 @@ void main() {
       expect(find.byKey(const ValueKey('lora-pick-device')), findsOneWidget);
     });
 
-    testWidgets('heard on air: the map counts them, the list shows signal', (
+    testWidgets('heard on air: counted, the list shows signal and when', (
       tester,
     ) async {
+      final now = DateTime.now();
+      int ago(int min) =>
+          now.subtract(Duration(minutes: min)).millisecondsSinceEpoch;
       final fake = await show(
         tester,
+        heard: [
+          HeardRow(
+            hash: 'a1b2c3d4e5f60718',
+            kind: HeardKind.person,
+            name: 'Андрій',
+            hops: 1,
+            lastSeen: ago(1),
+            loraSeen: ago(1),
+            loraRssi: -97,
+            loraSnr: 6,
+          ),
+          HeardRow(
+            hash: 'ffee000011112222',
+            kind: HeardKind.page,
+            name: '',
+            hops: 1,
+            lastSeen: ago(4),
+            loraSeen: ago(4),
+            loraRssi: -104,
+            loraSnr: 2.5,
+          ),
+        ],
         settings: const LoraSettings(
           enabled: true,
           kind: LoraKind.ble,
@@ -651,7 +641,6 @@ void main() {
           regulationsAcknowledged: true,
         ),
       );
-      final now = DateTime.now();
       fake.setStatus(
         const RNodeStatus(
           state: InterfaceState.online,
@@ -661,24 +650,6 @@ void main() {
           batteryDrainPerHour: 8.7,
           reportedTxPower: 22,
         ),
-        heard: [
-          LoraHeard(
-            hash: 'a1b2c3d4e5f60718',
-            name: 'Андрій',
-            hops: 1,
-            rssi: -97,
-            snr: 6,
-            at: now.subtract(const Duration(minutes: 1)),
-          ),
-          LoraHeard(
-            hash: 'ffee000011112222',
-            name: null,
-            hops: 1,
-            rssi: -104,
-            snr: 2.5,
-            at: now.subtract(const Duration(minutes: 4)),
-          ),
-        ],
       );
       await tester.pump();
       await tester.pump();

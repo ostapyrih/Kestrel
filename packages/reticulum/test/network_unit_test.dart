@@ -107,6 +107,32 @@ void main() {
       expect(toHex(b.transport.nextHop(d.hash)!), toHex(d.hash));
     });
 
+    test('heard reports every valid copy, announces only path changes',
+        () async {
+      final (a, b, _, _) = await pair();
+      addTearDown(() async {
+        await a.stop();
+        await b.stop();
+      });
+      final d = await serverDest(a);
+      final accepted = <AnnounceEvent>[];
+      final heard = <AnnounceEvent>[];
+      b.announces.listen(accepted.add);
+      b.heard.listen(heard.add);
+      final raw = (await Announce.build(d,
+              appData: [1], timestamp: 1700000000, random: _rb(1)))
+          .pack();
+      final ib = b.interfaces.first;
+      await b.transport.injectInbound(raw, ib);
+      // the same announce again, e.g. over a second interface
+      await b.transport.injectInbound(raw, ib);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(accepted.length, 1);
+      expect(heard.length, 2);
+      expect(heard.every((e) => identical(e.interface, ib)), isTrue);
+      expect(toHex(heard.last.destinationHash), toHex(d.hash));
+    });
+
     test('invalid announce (bad signature) is dropped', () async {
       final (a, b, _, _) = await pair();
       addTearDown(() async {

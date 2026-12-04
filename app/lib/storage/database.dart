@@ -348,6 +348,32 @@ CREATE TABLE group_legacy_devices (
   // When a NomadNet node was last heard over LoRa (an RNode interface), ms;
   // null if never. Drives the "LoRa" tag in the browser's node lists.
   Migration(12, ['ALTER TABLE nomad_nodes ADD COLUMN lora_seen INTEGER']),
+  // Everything heard on the network (the Nodes tab): people (`lxmf.delivery`),
+  // pages (`nomadnetwork.node`), mail nodes (`lxmf.propagation`) and RRC hubs
+  // (`rrc.hub`). `lora_*`: the last time it was heard over a LoRa radio, of
+  // this device or of a sibling (synced op `heard.lora`), with the signal of
+  // that packet. Seeded from what the app already knew.
+  Migration(13, [
+    '''
+CREATE TABLE heard (
+  hash TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  hops INTEGER,
+  last_seen INTEGER NOT NULL,
+  lora_seen INTEGER,
+  lora_rssi INTEGER,
+  lora_snr REAL
+)''',
+    'CREATE INDEX heard_last_seen ON heard(last_seen)',
+    'CREATE INDEX heard_lora_seen ON heard(lora_seen)',
+    "INSERT OR IGNORE INTO heard(hash, kind, name, hops, last_seen) "
+        "SELECT hash, 'person', COALESCE(display_name, ''), hops, last_seen "
+        'FROM peers',
+    "INSERT OR IGNORE INTO heard(hash, kind, name, hops, last_seen, lora_seen) "
+        "SELECT hash, 'page', name, hops, last_seen, lora_seen "
+        'FROM nomad_nodes WHERE announced = 1',
+  ]),
 ];
 
 /// Version of the SYNC SEMANTICS this app implements (what the bridge change
@@ -370,7 +396,10 @@ CREATE TABLE group_legacy_devices (
 ///
 /// Version 3: browser op `lora.seen` (a node heard over LoRa). Older apps skip
 /// the unknown op; the bump replays the vault once so they pick it up.
-const int kSyncSemanticsVersion = 3;
+///
+/// Version 4: browser op `heard.lora` (anyone heard over LoRa, with the
+/// signal), same reason.
+const int kSyncSemanticsVersion = 4;
 
 /// The one statement that may delete chats outside the user's own delete
 /// flows: only LXMF chats with zero messages and zero outbox rows.
@@ -465,6 +494,10 @@ abstract final class DbTopics {
   /// NomadNet nodes, bookmarks, history and page cache.
   static const nomad = 'nomad';
 
+  /// Everything heard on the network (the Nodes tab, the LoRa list). Like
+  /// [peers], written on every announce.
+  static const heard = 'heard';
+
   /// Announced peers. Written on every announce heard (thousands an hour
   /// on a busy network) and read only by the peer watchers, so these writes
   /// never wake unscoped watchers.
@@ -473,10 +506,11 @@ abstract final class DbTopics {
   static const Set<String> onlySettings = {settings};
   static const Set<String> onlyNomad = {nomad};
   static const Set<String> onlyPeers = {peers};
+  static const Set<String> onlyHeard = {heard};
 
   /// Topics nothing else reads: unscoped watchers ignore writes that touch
   /// only these.
-  static const Set<String> isolated = {peers};
+  static const Set<String> isolated = {peers, heard};
 }
 
 /// The app database: opens, migrates and notifies listeners about changes.
