@@ -68,17 +68,18 @@ Rules for every step:
 
 ## R4. Browser
 
-- [ ] Вузли / Закладки / Історія tabs, search
-- [ ] Address bar, back, reload, bookmark, identify button ("Представлено") with the
+- [x] Вузли / Закладки / Історія tabs, search
+- [x] Address bar, back, reload, bookmark, identify button ("Представлено") with the
       confirmation dialog
-- [ ] Micron page in the theme colours (page colours still win where the page sets them)
-- [ ] Desktop: node list pane + page
+- [x] Micron page in the theme colours (page colours still win where the page sets them)
+- [x] Desktop: node list pane + page
+- [x] LoRa tag on nodes heard over LoRa (synced between devices)
 
 ## R5. LoRa
 
-- [ ] Status card (signal, channel load, battery), connect / disconnect
-- [ ] Device scan (BLE / USB), channel presets and parameters, legal-limit dialog
-- [ ] Desktop: LoRa section + connect page
+- [x] Status card (signal, channel load, battery), connect / disconnect
+- [x] Device scan (BLE / USB), channel presets and parameters, legal-limit dialog
+- [x] Desktop: LoRa section + connect page
 
 ## R6. Nodes (new tab)
 
@@ -103,5 +104,5 @@ Rules for every step:
 ## R9. Finish
 
 - [ ] Remove the old screens and unused widgets
-- [ ] Screenshots of the new look in the README
+- [x] Screenshots of the new look in the README (`test/screenshots_test.dart`, also used by the AltStore source)
 - [ ] Check on Android, iOS, Windows, macOS, Linux; slow-phone check with less transparency

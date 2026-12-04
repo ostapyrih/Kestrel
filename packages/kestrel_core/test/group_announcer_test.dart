@@ -44,12 +44,14 @@ void main() {
     ]);
     final stateB = GroupState.fromMap(stateA.toMap())!;
 
-    GroupAnnouncer announcer(Reticulum rns, Identity key, GroupState state) =>
+    GroupAnnouncer announcer(Reticulum rns, Identity key, GroupState state,
+            {bool lora = false}) =>
         GroupAnnouncer(
           rns: rns,
           deviceKey: key,
           state: state,
           internet: () => true,
+          lora: () => lora,
           interval: const Duration(milliseconds: 200),
           deadAfter: const Duration(seconds: 2),
           startupGrace: const Duration(milliseconds: 300),
@@ -58,7 +60,7 @@ void main() {
           onRole: (_) {},
         );
 
-    final annA = announcer(a, keyA, stateA);
+    final annA = announcer(a, keyA, stateA, lora: true);
     final annB = announcer(b, keyB, stateB);
     addTearDown(annA.stop);
     addTearDown(annB.stop);
@@ -75,6 +77,9 @@ void main() {
           annB.heard[idA]?.viaAnnounce == true,
       timeout: const Duration(seconds: 10),
     );
+    // A advertises its LoRa radio (`lr`), B has none
+    expect(annB.heard[idA]!.lora, isTrue);
+    expect(annA.heard[idB]!.lora, isFalse);
 
     // Exactly one announcer, and it is the lower device id.
     await until(
@@ -111,12 +116,14 @@ void main() {
     ]);
     final stateB = GroupState.fromMap(stateA.toMap())!;
 
-    GroupAnnouncer announcer(Reticulum rns, Identity key, GroupState state) =>
+    GroupAnnouncer announcer(Reticulum rns, Identity key, GroupState state,
+            {bool lora = false}) =>
         GroupAnnouncer(
           rns: rns,
           deviceKey: key,
           state: state,
           internet: () => true,
+          lora: () => lora,
           interval: const Duration(milliseconds: 200),
           deadAfter: const Duration(seconds: 2),
           startupGrace: const Duration(milliseconds: 300),
@@ -125,7 +132,7 @@ void main() {
           onRole: (_) {},
         );
 
-    final annA = announcer(a, keyA, stateA);
+    final annA = announcer(a, keyA, stateA, lora: true);
     final annB = announcer(b, keyB, stateB);
     addTearDown(annA.stop);
     addTearDown(annB.stop);

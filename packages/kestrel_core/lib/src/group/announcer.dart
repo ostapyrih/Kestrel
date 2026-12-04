@@ -15,6 +15,7 @@ class SiblingInfo {
     required this.announcing,
     this.viaAnnounce = false,
     this.interval,
+    this.lora = false,
   });
   final String id;
 
@@ -37,6 +38,10 @@ class SiblingInfo {
   /// a LoRa-only sibling ticks much slower than a TCP one, so its liveness
   /// window is derived from its interval, not ours.
   final int? interval;
+
+  /// The sibling has a LoRa radio online (`lr`): it can send for the group
+  /// to peers only reachable over LoRa.
+  final bool lora;
 
   /// How far the sibling's clock is ahead of ours (negative = behind).
   int get offset => wall - heardWall;
@@ -95,6 +100,7 @@ class GroupAnnouncer {
     required this.internet,
     required this.onRole,
     this.onSiblingOnline,
+    this.lora,
     this.interval = const Duration(seconds: 8),
     this.deadAfter = const Duration(seconds: 25),
     this.clockTolerance = 30,
@@ -120,6 +126,9 @@ class GroupAnnouncer {
   /// True while this device has an internet (TCP) path, false when it only
   /// reaches the network over LoRa or nothing.
   final bool Function() internet;
+
+  /// True while this device has a LoRa radio online (advertised as `lr`).
+  final bool Function()? lora;
 
   /// Called when the role changes: true = announce G, answer path requests
   /// for it and sync its inbox; false = silent. Announce immediately when it
@@ -204,8 +213,9 @@ class GroupAnnouncer {
       ? _max(presenceAnnounceRetry, loraAnnounceRetry)
       : presenceAnnounceRetry;
 
-  Duration get _retryCap =>
-      _lora ? _max(presenceAnnounceMax, loraAnnounceEvery) : presenceAnnounceMax;
+  Duration get _retryCap => _lora
+      ? _max(presenceAnnounceMax, loraAnnounceEvery)
+      : presenceAnnounceMax;
 
   Duration get _aliveGap => _lora
       ? _max(presenceAnnounceEvery, loraAnnounceEvery)
@@ -279,6 +289,7 @@ class GroupAnnouncer {
         'ann': offline ? false : _announcing,
         'ep': state.epoch,
         'iv': effectiveInterval.inSeconds,
+        if (!offline && (lora?.call() ?? false)) 'lr': true,
         if (offline) 'bye': true,
       });
 
@@ -300,9 +311,7 @@ class GroupAnnouncer {
     _timer?.cancel();
     if (!_started) return;
     _timer = Timer(effectiveInterval, () {
-      unawaited(tick()
-          .catchError((Object _) {})
-          .whenComplete(_scheduleTick));
+      unawaited(tick().catchError((Object _) {}).whenComplete(_scheduleTick));
     });
   }
 
@@ -397,6 +406,7 @@ class GroupAnnouncer {
       announcing: o['ann'] == true,
       viaAnnounce: true,
       interval: o['iv'] is int ? o['iv']! as int : null,
+      lora: o['lr'] == true,
     );
     unawaited(evaluate());
     if (!wasOnline) {
@@ -514,6 +524,7 @@ class GroupAnnouncer {
         internet: b['net'] == true,
         announcing: b['ann'] == true,
         interval: b['iv'] is int ? b['iv']! as int : null,
+        lora: b['lr'] == true,
       );
       await evaluate();
       if (!wasOnline) {
@@ -586,8 +597,7 @@ class GroupAnnouncer {
         final grace = startupGrace ?? iv * 2;
         // Stagger promotion by election rank so the winner promotes first and
         // the others hear it before promoting themselves.
-        final wait =
-            grace + Duration(milliseconds: iv.inMilliseconds * _rank);
+        final wait = grace + Duration(milliseconds: iv.inMilliseconds * _rank);
         final waiting = state.devices.active.length > 1 &&
             (alive.isEmpty || betterRecent) &&
             DateTime.now().difference(_startedAt) < wait;

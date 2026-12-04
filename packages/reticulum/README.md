@@ -148,6 +148,8 @@ for synchronous SHA/HMAC. `pointycastle` was not needed.
 * PAPER: `paperMessage(recipient: ...)` writes a signed message encrypted for the recipient as an
   `lxm://` URI that fits one QR code; `ingestPaperUri(uri)` imports one (stamps are not enforced for
   paper messages, like the reference).
+* `sendPacked(bytes)` queues a message that another holder of the same identity already packed
+  (bytes and hash unchanged, so the recipient dedupes copies that also arrive another way).
 * PROPAGATED (client side of LXMF propagation, see below). Tickets: not implemented
   (incoming ticket fields are ignored, no ticket stamps generated).
 

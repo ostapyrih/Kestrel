@@ -33,6 +33,10 @@ abstract final class SyncKind {
   static const deleteChat = 'delete_chat';
   static const browser = 'browser';
   static const read = 'read';
+
+  /// Targeted: "send this packed message of G for me" to a sibling with a
+  /// LoRa radio (`{hash, packed}`), when this device has no path to the peer.
+  static const relay = 'relay';
   static const backfillRequest = 'backfill_req';
   static const backfill = 'backfill';
 }

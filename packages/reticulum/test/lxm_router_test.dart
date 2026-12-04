@@ -12,8 +12,8 @@ const _cfg = LxmRouterConfig(
   pathRequestWait: Duration(milliseconds: 500),
 );
 
-const _noStamps =
-    TransportConfig(stampAnnounces: false, stampPathRequests: false, stampLinkRequests: false);
+const _noStamps = TransportConfig(
+    stampAnnounces: false, stampPathRequests: false, stampLinkRequests: false);
 
 class _Pair {
   _Pair(this.a, this.b, this.ra, this.rb, this.ia, this.ib);
@@ -186,6 +186,38 @@ void main() {
       await again.done.timeout(const Duration(seconds: 10));
       expect(got.length, 2);
       expect(got.map((e) => e.message.contentAsString), ['once', 'second']);
+    });
+
+    test('sendPacked sends bytes signed elsewhere unchanged', () async {
+      p = await _pair();
+      final got = p.rb.incoming.first;
+      // another holder of A's identity packed it (a sibling device)
+      final msg = LXMessage(
+        destinationHash: p.rb.address,
+        sourceHash: p.ra.address,
+        content: 'via sibling',
+        desiredMethod: LxmfMethod.opportunistic,
+      );
+      await msg.pack(p.ra.identity);
+      final o = await p.ra.sendPacked(msg.packed!, tag: 'relay');
+      expect(toHex(o.hash), toHex(msg.hash!));
+      // queued twice: the same handle
+      expect(identical(await p.ra.sendPacked(msg.packed!), o), isTrue);
+      final r = await got.timeout(const Duration(seconds: 10));
+      expect(r.message.contentAsString, 'via sibling');
+      expect(toHex(r.message.hash!), toHex(msg.hash!));
+      await o.done.timeout(const Duration(seconds: 10));
+      expect(o.state, LxmState.delivered);
+
+      // a message of another identity is refused
+      final foreign = LXMessage(
+        destinationHash: p.rb.address,
+        sourceHash: p.rb.address,
+        content: 'x',
+        desiredMethod: LxmfMethod.opportunistic,
+      );
+      await foreign.pack(p.rb.identity);
+      expect(() => p.ra.sendPacked(foreign.packed!), throwsArgumentError);
     });
 
     test('stamp is generated when the peer announces a cost', () async {

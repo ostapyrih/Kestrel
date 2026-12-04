@@ -1,21 +1,20 @@
 # Kestrel app
 
-Flutter client for Reticulum/LXMF. Phase 3b: **Standalone mode** (identity B, the phone), with a
-data model that is ready for the bridge (Phase 4).
+The Flutter client (Android, iOS, Windows, macOS, Linux). Overview and install: [../README.md](../README.md).
 
-* `lib/storage` - SQLite schema per `docs/PLAN.md` section 4 with a migrations list. Switching
-  `settings.bridge_enabled` never deletes chats or messages (tested, and no delete path exists).
-* `lib/node` - `NodeService`: Reticulum over `TcpClientInterface` (default `rns.ostapyrih.com:4242`,
-  editable in settings), the `LxmRouter` from `packages/reticulum`, every state transition written
-  to `messages` + `delivery_log`. Identity B's private key lives only in the platform keystore.
-* `lib/screens` - chats list (account chips, identity badges, connection indicator), chat detail
-  (sender / route / transport / status per message, details sheet with timeline), new chat,
-  settings (display name, server, address, public key + QR, stored bridge toggle).
+* `lib/node` - `NodeService`: Reticulum (TCP, RNode), the LXMF router of the main identity, the outbox
+  and every delivery transition (`messages` + `delivery_log`), the device group runtime and the LoRa
+  relay through a sibling.
+* `lib/group` - device group: pairing, `GroupRuntime` (sync records, announcer election), history backfill.
+* `lib/lora` - RNode over BLE (phones) and USB serial (desktop), radio settings, heard nodes.
+* `lib/nomadnet` - NomadNet browser: Micron parser and view, page cache, bookmarks, history, browser sync.
+* `lib/bridge` - optional MeshChatX bridge client and the history vault.
+* `lib/storage` - SQLite schema (a migrations list in `database.dart`) and `Repo`.
+* `lib/screens`, `lib/theme` - screens and the shared widgets of the mockups (`docs/design/components.md`).
+* `lib/notifications`, `lib/desktop`, `lib/update` - notifications, tray and window, the desktop updater.
 * `lib/l10n` - Ukrainian (default) and English strings.
 
 Tests: `flutter test` (DB, NodeService with in-memory interfaces, widgets). Tests tagged
 `integration` start `tools/it/lxmf_peer.py` (needs `tools/.venv`, skipped otherwise).
-Screenshots: `KESTREL_SCREENSHOTS=1 FLUTTER_ROOT=<sdk> flutter test test/screenshots_test.dart`
+Screenshots for the AltStore source: `KESTREL_SCREENSHOTS=1 flutter test test/screenshots_test.dart`
 writes `docs/screenshots/*.png`.
-
-Deferred: QR scanning of addresses, background service, bridge (A) features, propagation.

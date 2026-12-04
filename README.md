@@ -11,6 +11,12 @@ It runs on Android, iOS, Windows, macOS and Linux, talks to other Reticulum apps
 NomadNet, rettui) and is written in Flutter with a pure-Dart Reticulum implementation verified byte for byte
 against the Python reference.
 
+<p align="center">
+  <img src="docs/screenshots/chats.png" width="230" alt="Chat list">
+  <img src="docs/screenshots/chat.png" width="230" alt="A chat">
+  <img src="docs/screenshots/settings.png" width="230" alt="Settings">
+</p>
+
 > **Status: beta (0.x).** Kestrel is used daily by its author, but expect rough edges and breaking changes
 > before 1.0. Bug reports are welcome.
 
@@ -22,15 +28,17 @@ against the Python reference.
 | ✅ | Offline delivery | propagation node picked automatically or by hand |
 | ✅ | Internet (TCP) | public entry point by default, own server in Settings |
 | ✅ | LoRa radio (RNode) | Bluetooth on phones, USB on desktop, all radio parameters editable |
+| ✅ | LoRa through another device | a desktop without a radio sends through a paired phone that has one |
 | ✅ | One address on all your devices | device group: shared address, synced chats, read state, deletions, browser data |
-| ✅ | NomadNet browser | pages, links, forms, file downloads, bookmarks, history, identify to a node |
+| ✅ | NomadNet browser | full Micron (tables, images, partials), forms, file downloads, bookmarks, history, identify to a node, LoRa tags |
 | ✅ | Notifications | all platforms; Android runs in the background, desktop hides to the tray |
 | ✅ | Key import and export | compatible with other Reticulum apps |
 | ✅ | Updates | in-app updater on desktop (signed), Obtainium on Android, AltStore on iOS |
 | ✅ | MeshChatX bridge | optional, for people who run MeshChatX on a server |
 | 🟡 | Sync between devices | works; still being made faster and more reliable |
 | 🟡 | iOS background | periodic mail checks only (no push without an Apple Developer account) |
-| ⬜ | New design | themes, reactions, sharing a location |
+| 🟡 | New design | seven themes; settings, chats, browser and LoRa done; Nodes tab and rooms next |
+| ⬜ | Reactions and location | reactions on messages, sharing a location |
 | ⬜ | Group chats (RRC rooms) | native, without the bridge |
 | ⬜ | Voice | voice messages (Codec2, also over LoRa) and calls over the internet (LXST) |
 | ⬜ | LoRa channel picker | with a map of nearby nodes |
@@ -54,9 +62,11 @@ against the Python reference.
 - **One address on all your devices.** Pair your phone, laptop and desktop into a *device group*: they share
   one address and one name, decide among themselves which device answers for the address, and keep chats,
   read state, deletions and browser data in sync, directly over Reticulum and end-to-end encrypted.
-  A newly paired device pulls the history from the others.
-- **Browse NomadNet.** Open pages hosted on NomadNet nodes (Micron markup, links, forms, file downloads),
-  with bookmarks and history. It works over LoRa too.
+  A newly paired device pulls the history from the others. A device without a radio (a desktop) hands a
+  message to a paired phone with an RNode when the recipient can only be reached over LoRa.
+- **Browse NomadNet.** Open pages hosted on NomadNet nodes (Micron markup with tables, images and partials,
+  links, forms, file downloads), with bookmarks and history synced across your devices. Nodes heard over
+  LoRa are tagged. It works over LoRa too.
 - **Notifications and background.** New-message notifications on every platform; Android keeps the network
   running in the background; iOS checks for mail periodically; desktop apps hide to the tray.
 - **Optional: MeshChatX bridge.** If you run [MeshChatX](https://github.com/liamcottle/reticulum-meshchat) on a
@@ -204,7 +214,7 @@ packages/reticulum/     pure-Dart Reticulum + LXMF (no Flutter), on pub.dev as `
 packages/kestrel_core/  device group sync and bridge vault crypto
 bridge/                 kestrel-bridge sidecar (Python, Docker)
 tools/                  golden-vector generators, release and AltStore tools
-docs/                   plan, device sync design, bridge protocol, edge cases
+docs/                   plan, device sync design, bridge protocol, edge cases, design mockups
 ```
 
 App (Flutter stable; on Windows `flutter test` needs the Visual Studio C++ toolchain):

@@ -822,6 +822,46 @@ class LxmRouter {
     return handle;
   }
 
+  /// Queues an already packed message of this router's identity (a message
+  /// another holder of the same identity signed, e.g. a sibling device that
+  /// has no path to the recipient). The bytes are sent unchanged, so the
+  /// message hash stays the same and the recipient dedupes copies that also
+  /// arrive another way. A message already queued here is returned as is.
+  /// Throws [ArgumentError] when [packed] is not from [address].
+  Future<LxmOutbound> sendPacked(
+    Uint8List packed, {
+    int method = LxmfMethod.opportunistic,
+    String? tag,
+    bool fallback = false,
+  }) async {
+    final m = await LXMessage.unpackFromBytes(packed);
+    if (toHex(m.sourceHash) != toHex(address)) {
+      throw ArgumentError('not a message of this identity');
+    }
+    final h = toHex(m.hash!);
+    for (final o in _pending) {
+      if (toHex(o.handle.hash) == h) return o.handle;
+    }
+    m
+      ..incoming = false
+      ..desiredMethod = method;
+    _classify(m);
+    final handle = LxmOutbound._(m, tag);
+    final rec = LxmOutboundRecord(
+      hash: m.hash!,
+      destinationHash: m.destinationHash,
+      packed: Uint8List.fromList(packed),
+      desiredMethod: method,
+      createdAt: DateTime.now(),
+      tag: tag,
+    );
+    final o = _Out(handle, rec)..noFallback = !fallback;
+    _pending.add(o);
+    _emit(o, LxmState.outbound, 'ready');
+    _kick();
+    return handle;
+  }
+
   Future<void> _prepare(_Out o, double? stampCost) async {
     try {
       final cost = stampCost ?? peer(o.msg.destinationHash)?.stampCost;

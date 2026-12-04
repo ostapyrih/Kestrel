@@ -475,6 +475,38 @@ void main() {
     },
   );
 
+  test('relay: sends a sibling\'s packed message only with a radio', () async {
+    await exchangeAnnounces();
+    final msg = LXMessage(
+      destinationHash: peer.address,
+      sourceHash: node.router.address,
+      content: 'from the desktop',
+      desiredMethod: LxmfMethod.opportunistic,
+    );
+    await msg.pack(node.identity); // the sibling holds the same G
+    // no radio here: not this device's job
+    await node.relayForSibling(msg.packed!, 'desk');
+    expect(node.router.pending, isEmpty);
+
+    await node.addInterface(MemoryInterface('radio'));
+    await until(() async => node.router.pending.isEmpty);
+    final got = peer.incoming.first.timeout(const Duration(seconds: 15));
+    await node.relayForSibling(msg.packed!, 'desk');
+    final r = await got;
+    expect(r.message.contentAsString, 'from the desktop');
+    expect(toHex(r.message.hash!), toHex(msg.hash!));
+    // recorded here as delivered (the group learns it the same way)
+    await until(() async {
+      final chats = await repo.chats();
+      if (chats.isEmpty) return false;
+      final m = await repo.messages(chats.single.id);
+      return m.isNotEmpty && m.single.status == MsgStatus.delivered;
+    });
+    final m = (await repo.messages((await repo.chats()).single.id)).single;
+    expect(m.lxmfHash, toHex(msg.hash!));
+    expect(m.text, 'from the desktop');
+  });
+
   test('address validation', () {
     expect(NodeService.isValidAddress('a' * 32), isTrue);
     expect(NodeService.isValidAddress(' ${'A' * 32} '), isTrue);
