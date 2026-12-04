@@ -766,7 +766,7 @@ class Strings {
     'pair_code_body': 'New device "{name}" ({platform}) wants to join. The code on it is {code}. Does it match?',
     'pair_match': 'It matches',
     'pair_no': 'No',
-    'join_hint': 'Paste the code text from the device you are joining. This device old chats become read-only history.',
+    'join_hint': 'Paste the code text from the device you are joining. This device\'s old chats become read-only history.',
     'join_button': 'Join',
     'join_paste_label': 'Or paste the code',
     'join_code_label': 'Invite code',

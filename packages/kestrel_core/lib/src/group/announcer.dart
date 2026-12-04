@@ -193,6 +193,13 @@ class GroupAnnouncer {
   Duration? _backoff;
   String? _devicesKey;
   final Map<String, DateTime> _pathAsked = {};
+  final Map<String, DateTime> _slowAsked = {};
+  final Map<String, DateTime> _firstAsked = {};
+  DateTime? _lastSlowPresence;
+
+  /// A radio link (an RNode over LoRa): kilobits per second, where every
+  /// broadcast costs airtime that is limited by law.
+  static bool _slow(RnsInterface i) => i.bitrate > 0 && i.bitrate < 50000;
   String? _ownersKey;
   Map<String, String> _owners = const {};
 
@@ -225,16 +232,45 @@ class GroupAnnouncer {
   Duration get nextPresenceAnnounceGap =>
       alive.isEmpty ? (_backoff ?? _retryStart) : _aliveGap;
 
-  /// Requests a path, at most once per [pathRequestGap] per destination.
+  /// Requests a path to [hash], internet first.
+  ///
+  /// The internet interfaces are asked at most once per [pathRequestGap].
+  /// The radio is asked only when there is no internet, or when the internet
+  /// has not found the path for one [pathRequestGap]; then at most once per
+  /// ten gaps. A sibling that is simply off must not keep the radio busy.
   void _askPath(Uint8List hash) {
     final k = toHex(hash);
     final now = DateTime.now();
-    final gap = _lora ? pathRequestGap * 10 : pathRequestGap;
-    final last = _pathAsked[k];
-    if (last != null && now.difference(last) < gap) return;
-    _pathAsked[k] = now;
-    unawaited(rns.requestPath(hash).catchError((Object _) {}));
+    final online = rns.interfaces.where((i) => i.online).toList();
+    final fast = online.where((i) => !_slow(i)).toList();
+    final slow = online.where(_slow).toList();
+    final first = _firstAsked.putIfAbsent(k, () => now);
+    if (fast.isNotEmpty) {
+      final last = _pathAsked[k];
+      if (last == null || now.difference(last) >= pathRequestGap) {
+        _pathAsked[k] = now;
+        _requestOn(hash, fast);
+      }
+    }
+    if (slow.isEmpty) return;
+    if (fast.isNotEmpty && now.difference(first) < pathRequestGap) return;
+    final last = _slowAsked[k];
+    if (last != null && now.difference(last) < pathRequestGap * 10) return;
+    _slowAsked[k] = now;
+    _requestOn(hash, slow);
   }
+
+  void _requestOn(Uint8List hash, List<RnsInterface> on) {
+    for (final i in on) {
+      unawaited(
+        rns.transport.requestPath(hash, on: i).catchError((Object _) {}),
+      );
+    }
+  }
+
+  /// The path to [hash] is known again: the next miss starts over on the
+  /// internet.
+  void _found(Uint8List hash) => _firstAsked.remove(toHex(hash));
 
   String get ownId => toHex(deviceKey.hash);
   bool get isAnnouncer => _announcing;
@@ -394,7 +430,10 @@ class GroupAnnouncer {
     // channel is a different destination, so ask for its path right away
     // if missing or if the sibling just came back online.
     if (!wasOnline || !rns.transport.hasPath(dev.lxmfAddress)) {
-      if (!wasOnline) _pathAsked.remove(toHex(dev.lxmfAddress));
+      if (!wasOnline) {
+        _pathAsked.remove(toHex(dev.lxmfAddress));
+        _firstAsked.remove(toHex(dev.lxmfAddress));
+      }
       _askPath(dev.lxmfAddress);
     }
     _seen[id] = SiblingInfo(
@@ -465,6 +504,12 @@ class GroupAnnouncer {
     final body = presenceAppData(offline: offline);
     final sig = await deviceKey.sign(body);
     final packet = packb([body, sig]);
+    final now = DateTime.now();
+    final slowDue = offline ||
+        _lastSlowPresence == null ||
+        now.difference(_lastSlowPresence!) >=
+            loraInterval - const Duration(seconds: 1);
+    if (slowDue) _lastSlowPresence = now;
     for (final d in state.devices.active) {
       if (d.id == ownId) continue;
       final h = rns.rememberDestination(d.publicKey, app, aspects);
@@ -478,7 +523,29 @@ class GroupAnnouncer {
         _askPath(dest.hash);
       }
       try {
-        await rns.transport.sendData(dest, packet, createReceipt: false);
+        if (rns.transport.hasPath(dest.hash)) {
+          // the known way, internet or radio
+          _found(dest.hash);
+          await rns.transport.sendData(dest, packet, createReceipt: false);
+        } else {
+          // Pathless: the packet is broadcast and only reaches a sibling on
+          // the same segment. With the internet up it goes there only (the
+          // radio waits for a path); without, on the radio at most every
+          // LoRa interval.
+          final online = rns.interfaces.where((i) => i.online).toList();
+          final fast = online.where((i) => !_slow(i)).toList();
+          final targets = fast.isNotEmpty
+              ? fast
+              : (slowDue ? online : const <RnsInterface>[]);
+          for (final i in targets) {
+            await rns.transport.sendData(
+              dest,
+              packet,
+              createReceipt: false,
+              attached: i,
+            );
+          }
+        }
       } on Object {
         // best effort
       }
