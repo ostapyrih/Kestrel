@@ -14,10 +14,12 @@ import '../platform.dart';
 import '../providers.dart';
 import '../storage/repo.dart' show shortHash;
 import '../theme/kestrel_theme.dart';
+import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_widgets.dart';
 import 'chat_screen.dart';
 import 'group_screens.dart' show agoText;
 import 'home_shell.dart';
+import 'nodes_map_screen.dart';
 import 'propagation_nodes_screen.dart';
 
 /// A filter of the Nodes tab: everything, or one [HeardKind].
@@ -156,6 +158,9 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
   HeardKind? _kind;
   String? _selected;
 
+  /// Desktop: the map in the right pane instead of a node.
+  bool _map = false;
+
   @override
   void dispose() {
     _search.dispose();
@@ -196,7 +201,19 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     final c = KestrelColors.of(context);
     final newest = rows.isEmpty ? null : rows.first.lastSeen;
     return Scaffold(
-      appBar: TabTopBar(title: s.t('tab_nodes_full')),
+      appBar: TabTopBar(
+        title: s.t('tab_nodes_full'),
+        actions: [
+          RoundIconButton(
+            key: const ValueKey('nodes-map-open'),
+            kicon: KIcons.map,
+            tooltip: s.t('nodes_map'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const NodesMapScreen()),
+            ),
+          ),
+        ],
+      ),
       body: HeaderListLayout(
         card: false,
         padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
@@ -253,6 +270,20 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
               s.t('nodes_heard_short', {'n': '$total'}),
               key: const ValueKey('nodes-count'),
             ),
+            actions: [
+              RoundIconButton(
+                key: const ValueKey('nodes-map-open'),
+                kicon: KIcons.map,
+                tooltip: s.t('nodes_map'),
+                size: 32,
+                iconSize: 17,
+                filled: _map,
+                onPressed: () => setState(() {
+                  _map = !_map;
+                  if (_map) _selected = null;
+                }),
+              ),
+            ],
             segments: _segments(s),
             search: _searchField(s, dense: true),
             child: rows.isEmpty
@@ -263,12 +294,17 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
                       row: rows[i],
                       desktop: true,
                       selected: rows[i].hash == _selected,
-                      onTap: () => setState(() => _selected = rows[i].hash),
+                      onTap: () => setState(() {
+                        _selected = rows[i].hash;
+                        _map = false;
+                      }),
                     ),
                   ),
           ),
           Expanded(
-            child: sel == null
+            child: _map
+                ? const NodesMapView()
+                : sel == null
                 ? Center(
                     child: Text(
                       s.t('nodes_pick'),

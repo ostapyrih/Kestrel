@@ -112,6 +112,9 @@ abstract final class KIcons {
     'M10 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M3 20a7 7 0 0 1 11-5.7M15 18l2 2 4-4',
   );
   static const bookmark = KIconData('M6 3h12v18l-6-4-6 4z');
+  static const map = KIconData(
+    'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14',
+  );
   static const more = KIconData(
     'M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2'
     'M19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2',

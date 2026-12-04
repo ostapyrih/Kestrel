@@ -230,9 +230,13 @@ class DesktopListPane extends StatelessWidget {
     this.segments,
     this.search,
     this.footer,
+    this.actions = const [],
   });
 
   static const width = 360.0;
+
+  /// Small buttons after the note (Nodes: the map).
+  final List<Widget> actions;
 
   final String title;
   final Widget? note;
@@ -274,6 +278,7 @@ class DesktopListPane extends StatelessWidget {
                         style: TextStyle(color: c.muted, fontSize: 13),
                         child: note!,
                       ),
+                    for (final a in actions) ...[const SizedBox(width: 8), a],
                   ],
                 ),
                 if (segments != null) ...[

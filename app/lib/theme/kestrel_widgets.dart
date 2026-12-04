@@ -1811,9 +1811,12 @@ class AddressField extends StatelessWidget {
 
 /// `.topbar` with the `.h1` of a tab (LoRa, Nodes).
 class TabTopBar extends StatelessWidget implements PreferredSizeWidget {
-  const TabTopBar({super.key, required this.title});
+  const TabTopBar({super.key, required this.title, this.actions = const []});
 
   final String title;
+
+  /// Round buttons at the right of the title (`Nodes.dc.html`: the map).
+  final List<Widget> actions;
 
   @override
   Size get preferredSize => const Size.fromHeight(64);
@@ -1831,16 +1834,20 @@ class TabTopBar extends StatelessWidget implements PreferredSizeWidget {
           bottom: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
                 ),
-              ),
+                for (final a in actions) ...[const SizedBox(width: 8), a],
+              ],
             ),
           ),
         ),

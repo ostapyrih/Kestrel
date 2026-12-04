@@ -159,6 +159,27 @@ void main() {
     expect(nomad.browser.target?.hashHex, _page);
   });
 
+  testWidgets('phone: the map button opens the planned map', (tester) async {
+    await show(tester);
+    await tester.tap(find.byKey(const ValueKey('nodes-map-open')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('nodes-map')), findsOneWidget);
+    expect(find.text('Карта вузлів'), findsOneWidget);
+  });
+
+  testWidgets('desktop: the map takes the right pane until a node is picked', (
+    tester,
+  ) async {
+    await show(tester, size: const Size(1300, 860));
+    await tester.tap(find.byKey(const ValueKey('nodes-map-open')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('nodes-map')), findsOneWidget);
+    await tester.tap(find.text('Оксана'));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('nodes-map')), findsNothing);
+    expect(find.byKey(const ValueKey('nodes-detail-$_person')), findsOneWidget);
+  });
+
   testWidgets('phone: a hub says rooms come later', (tester) async {
     await show(tester);
     await tester.tap(find.text('Київ RRC'));
