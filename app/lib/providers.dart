@@ -185,6 +185,11 @@ final bridgeSyncingProvider = StreamProvider<bool>((ref) async* {
 typedef IdentityInfo = ({String address, String publicKey});
 
 /// Rebuilds when the group (device list, name, keys) changes.
+/// This device left its group or was removed ([NodeService.groupLeft]).
+final groupLeftProvider = StreamProvider<GroupLeft>(
+  (ref) => ref.watch(nodeProvider).groupLeft,
+);
+
 final groupChangesProvider = StreamProvider<int>((ref) async* {
   final g = ref.watch(nodeProvider).group;
   var n = 0;

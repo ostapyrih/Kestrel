@@ -26,6 +26,17 @@ class GroupService {
 
   static const stateKey = 'kestrel.group.state';
 
+  /// Namespace of the sync log and backfill state in the RNS storage. Empty
+  /// on installs that never left a group (the original keys); a device that
+  /// left gets its new device id here, so nothing of the old group's log can
+  /// ever be served to a new one.
+  static const storageNsKey = 'kestrel.group.storage_ns';
+  String _ns = '';
+
+  /// The storage the device sync of this group uses.
+  RnsStorage runtimeStorage(RnsStorage base) =>
+      _ns.isEmpty ? base : PrefixedStorage(base, 'g/$_ns/');
+
   late Identity _g;
   late Identity _device;
   late GroupState _state;
@@ -79,6 +90,7 @@ class GroupService {
     _g = await ids.loadOrCreate();
     _device = await ids.loadOrCreateDeviceKey();
     _legacy = await ids.loadLegacy();
+    _ns = await secrets.read(storageNsKey) ?? '';
     final raw = await secrets.read(stateKey);
     GroupState? s;
     if (raw != null && raw.isNotEmpty) {
@@ -305,6 +317,30 @@ class GroupService {
   Future<void> dispose() async {
     await _changes.close();
   }
+
+  // ------------------------------------------------------------ leaving
+
+  /// Starts over outside the group (this device left or was removed): a new
+  /// address G, a new device key (the old one is a tombstone in the group),
+  /// a group of one and a fresh sync namespace. The caller deleted the group
+  /// data and restarts the router afterwards.
+  Future<void> startOver() async {
+    final g = await Identity.generate();
+    final device = await Identity.generate();
+    await ids.saveGroupIdentity(g);
+    await ids.saveDeviceKey(device);
+    await ids.clearLegacy();
+    _g = g;
+    _device = device;
+    _legacy = null;
+    _ns = toHex(device.hash);
+    await secrets.write(storageNsKey, _ns);
+    _state = GroupState.create(
+      GroupDevice.of(device, name: await _deviceName(), platform: platformId()),
+      displayName: _state.displayName,
+    );
+    await _save();
+  }
 }
 
 /// The notice an address change sends to recent contacts.
@@ -320,4 +356,22 @@ String? parseAddressChangeNotice(String text) {
   final m = RegExp(r'My new Kestrel address(?: \([^)]*\))?: ([0-9a-f]{32})')
       .firstMatch(text);
   return m?.group(1);
+}
+
+/// [RnsStorage] with every key under [prefix].
+class PrefixedStorage implements RnsStorage {
+  PrefixedStorage(this.base, this.prefix);
+
+  final RnsStorage base;
+  final String prefix;
+
+  @override
+  Future<Map<String, Object?>?> read(String key) => base.read('$prefix$key');
+
+  @override
+  Future<void> write(String key, Map<String, Object?> value) =>
+      base.write('$prefix$key', value);
+
+  @override
+  Future<void> delete(String key) => base.delete('$prefix$key');
 }

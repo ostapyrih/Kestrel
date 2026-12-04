@@ -106,6 +106,16 @@ class FakeNode extends Fake implements NodeService {
   @override
   Future<void> get ready async {}
 
+  // ---- leaving the group ----
+  final groupLeftC = StreamController<GroupLeft>.broadcast();
+  int leaveCalls = 0;
+
+  @override
+  Stream<GroupLeft> get groupLeft => groupLeftC.stream;
+
+  @override
+  Future<void> leaveGroup() async => leaveCalls++;
+
   @override
   PropagationView get propagation => view;
 

@@ -61,6 +61,7 @@ class GroupRuntime {
     this.lora,
     this.onRelay,
     this.onDelivered,
+    this.onRemoved,
     this.presenceInterval = const Duration(seconds: 10),
   });
 
@@ -95,6 +96,9 @@ class GroupRuntime {
 
   /// A sibling reports an outgoing message as delivered (stop sending it).
   final void Function(String hash)? onDelivered;
+
+  /// A sibling removed this device from the group ([byDevice] = its id).
+  final Future<void> Function(String byDevice)? onRemoved;
   final Duration presenceInterval;
 
   late LxmRouter deviceRouter;
@@ -165,6 +169,7 @@ class GroupRuntime {
       group: groupRouter.destination,
       onIdentity: onIdentity,
       onRecord: _apply,
+      onRemoved: onRemoved,
       onGapSkipped: _onGapSkipped,
       onStateChanged: () {
         unawaited(group.persist());

@@ -28,6 +28,14 @@ abstract final class SyncKind {
   static const name = 'name';
   static const ratchets = 'ratchets';
   static const rekey = 'rekey';
+
+  /// This device leaves the group (no data): the remaining device with the
+  /// lowest id removes it and rotates the key.
+  static const leave = 'leave';
+
+  /// Targeted to a device being removed, under the key it still has
+  /// (`{by}`): it deletes the group data and starts over with a new address.
+  static const removed = 'removed';
   static const identity = 'identity';
   static const messages = 'messages';
   static const deleteChat = 'delete_chat';
@@ -157,6 +165,7 @@ class DeviceSync {
     this.onStateChanged,
     this.onIdentity,
     this.onRecord,
+    this.onRemoved,
     this.gapDelay = const Duration(seconds: 3),
     this.headInterval = const Duration(minutes: 5),
     this.onGapSkipped,
@@ -186,6 +195,10 @@ class DeviceSync {
   /// in-order record, ensuring SQLite persistence completes before `seen`
   /// advances.
   final Future<void> Function(SyncRecord record)? onRecord;
+
+  /// A sibling removed this device (a `removed` record, [byDevice] = its id).
+  /// The app wipes the group data and starts over with a new address.
+  final Future<void> Function(String byDevice)? onRemoved;
 
   /// Called when the gap cap gave up on records `from..to` of a device (they
   /// could not be recovered, e.g. pruned by the sender). The app can pull
@@ -350,7 +363,8 @@ class DeviceSync {
     await _fanOut(0, packed, epoch ?? state.epoch, to: to);
   }
 
-  Future<void> _fanOut(
+  /// Returns the LXMF messages handed to the router (one per sibling).
+  Future<List<LxmOutbound>> _fanOut(
     int seq,
     Uint8List packed,
     int epoch, {
@@ -358,6 +372,7 @@ class DeviceSync {
   }) async {
     final env = await _envelope(seq, packed, epoch);
     final targets = to?.toSet();
+    final out = <LxmOutbound>[];
     final futures = <Future<void>>[
       for (final t in extraTransports)
         t.send(env, to: to).catchError((Object _) {}),
@@ -365,9 +380,14 @@ class DeviceSync {
     for (final d in state.devices.active) {
       if (d.id == ownId) continue;
       if (targets != null && !targets.contains(d.id)) continue;
-      futures.add(_send(d, env));
+      futures.add(
+        _send(d, env).then((o) {
+          if (o != null) out.add(o);
+        }),
+      );
     }
     await Future.wait(futures);
+    return out;
   }
 
   Future<Map<String, Object?>> _envelope(
@@ -401,13 +421,13 @@ class DeviceSync {
     };
   }
 
-  Future<void> _send(GroupDevice d, Map<String, Object?> env) async {
+  Future<LxmOutbound?> _send(GroupDevice d, Map<String, Object?> env) async {
     rns.rememberDestination(d.publicKey, 'lxmf', const ['delivery']);
     if (!rns.transport.hasPath(d.lxmfAddress)) {
       unawaited(rns.requestPath(d.lxmfAddress).catchError((_) {}));
     }
     try {
-      await router.send(
+      return await router.send(
         destinationHash: d.lxmfAddress,
         content: '',
         fields: {
@@ -419,6 +439,7 @@ class DeviceSync {
     } on Object {
       // queued messages survive in the router; a failed hand-over is healed
       // by the gap request of the receiver
+      return null;
     }
   }
 
@@ -768,6 +789,11 @@ class DeviceSync {
               await onIdentity?.call(c);
             }
           }
+        case SyncKind.leave:
+          await _onLeave(r.origin);
+        case SyncKind.removed:
+          // only a record sent to this device alone (seq 0) counts
+          if (r.seq == 0) await onRemoved?.call(r.origin);
         case SyncKind.rekey:
           final d = r.data;
           if (d is Map && d['wrapped'] is Uint8List) {
@@ -836,8 +862,20 @@ class DeviceSync {
   /// receives the new chain wrapped to its own device key (encrypted with the
   /// old epoch, targeted, so the removed device never sees it), then the
   /// device list with the tombstone follows under the new key.
-  Future<GroupDevice?> removeDevice(String id) async {
-    if (id == ownId) return null;
+  ///
+  /// First the removed device itself is told ([SyncKind.removed], under the
+  /// key it still has), so it leaves the group on its own side: it deletes
+  /// the group data and takes a new address. [notify] false skips that (it
+  /// left by itself).
+  Future<GroupDevice?> removeDevice(String id, {bool notify = true}) async {
+    if (id == ownId || !state.devices.isActive(id)) return null;
+    if (notify) {
+      try {
+        await publishTargeted(SyncKind.removed, {'by': ownId}, [id]);
+      } on Object {
+        // best effort: the removal itself must not fail on delivery
+      }
+    }
     final oldEpoch = state.epoch;
     final d = state.removeDevice(id);
     if (d == null) return null;
@@ -857,5 +895,47 @@ class DeviceSync {
     }
     await publishDevices();
     return d;
+  }
+
+  /// Leaves the group: tells every sibling ([SyncKind.leave]). The caller
+  /// then deletes the group data and starts over with a new address; the
+  /// remaining devices keep everything.
+  ///
+  /// Waits (up to [timeout]) until every sibling got it directly or it lies
+  /// on the propagation node: the caller stops this router right after.
+  /// Returns how many siblings it reached.
+  Future<int> leave({Duration timeout = const Duration(seconds: 30)}) async {
+    _ownSeq += 1;
+    final seq = _ownSeq;
+    await store.saveOwnSeq(seq);
+    final packed = packb({
+      'kind': SyncKind.leave,
+      'ts': DateTime.now().millisecondsSinceEpoch / 1000,
+      'data': const <String, Object?>{},
+    });
+    await store.saveRecord(seq, packed);
+    final sent = await _fanOut(seq, packed, state.epoch);
+    var ok = 0;
+    await Future.wait([
+      for (final o in sent)
+        o.done.timeout(timeout).then((m) {
+          if (m.state == LxmState.delivered || m.state == LxmState.sent) {
+            ok++;
+          }
+        }).catchError((Object _) {}),
+    ]);
+    return ok;
+  }
+
+  /// [origin] left: the remaining device with the lowest id removes it (one
+  /// key rotation, not one per device); the others get the device list.
+  Future<void> _onLeave(String origin) async {
+    if (origin == ownId || !state.devices.isActive(origin)) return;
+    final rest = [
+      for (final d in state.devices.active)
+        if (d.id != origin) d.id,
+    ]..sort();
+    if (rest.isEmpty || rest.first != ownId) return;
+    await removeDevice(origin, notify: false);
   }
 }

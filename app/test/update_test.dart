@@ -414,6 +414,41 @@ void main() {
       '/Applications/Kestrel.app',
     );
   });
+
+  test('sandboxed macOS opens the verified disk image and quits', () async {
+    final calls = <List<String>>[];
+    var exited = false;
+    final i = MacInstaller(
+      sandboxed: true,
+      run: (exe, args) async {
+        calls.add([exe, ...args]);
+        return ProcessResult(1, 0, '', '');
+      },
+    );
+    await i.install(
+      File('/tmp/kestrel-9.9.9-macos.dmg'),
+      exitApp: () {
+        exited = true;
+      },
+    );
+    expect(calls, [
+      ['open', '/tmp/kestrel-9.9.9-macos.dmg'],
+    ]);
+    expect(exited, isTrue);
+  });
+
+  test('sandboxed macOS: a failed open is reported, the app stays', () async {
+    var exited = false;
+    final i = MacInstaller(
+      sandboxed: true,
+      run: (exe, args) async => ProcessResult(1, 1, '', 'denied'),
+    );
+    await expectLater(
+      i.install(File('/tmp/x.dmg'), exitApp: () => exited = true),
+      throwsA(isA<InstallException>()),
+    );
+    expect(exited, isFalse);
+  });
 }
 
 class _FakeInstaller implements UpdateInstaller {

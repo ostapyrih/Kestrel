@@ -58,6 +58,7 @@ const _uk = <String, String>{
       'Контрольна сума файлу не збігається. Оновлення скасовано.',
   'upd_err_permission':
       'Немає прав на запис до місця встановлення. Оновіть вручну.',
+  'upd_mac_drag': 'Kestrel закриється й відкриє образ диска з новою версією: перетягніть Kestrel у «Програми» і виберіть «Замінити».',
   'upd_err_install': 'Не вдалося встановити оновлення.',
   'upd_failed': 'Оновлення до {v} не встановилося: запущено стару версію.',
   'upd_failed_log': 'Журнал: {path}',
@@ -95,6 +96,7 @@ const _en = <String, String>{
   'upd_err_checksum': 'The file checksum does not match. Update cancelled.',
   'upd_err_permission':
       'No permission to write to the install location. Update manually.',
+  'upd_mac_drag': 'Kestrel closes and opens the disk image with the new version: drag Kestrel onto Applications and choose Replace.',
   'upd_err_install': 'Could not install the update.',
   'upd_failed': 'Update to {v} failed: the old version is still running.',
   'upd_failed_log': 'Log: {path}',
