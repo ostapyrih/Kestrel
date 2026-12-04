@@ -178,17 +178,6 @@ class _NomadScreenState extends ConsumerState<NomadScreen> {
     super.dispose();
   }
 
-  void _push(Widget Function(void Function(NomadUrl) open) page) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (ctx) => page((url) {
-          _browser.go(url);
-          Navigator.of(ctx).pop();
-        }),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
@@ -220,14 +209,7 @@ class _NomadScreenState extends ConsumerState<NomadScreen> {
         ),
       );
     }
-    return Scaffold(
-      body: BrowserPane(
-        controller: c,
-        onNodes: () => _push((open) => BrowserNodesScreen(onOpen: open)),
-        onBookmarks: () =>
-            _push((open) => BrowserBookmarksScreen(onOpen: open)),
-      ),
-    );
+    return Scaffold(body: BrowserPane(controller: c));
   }
 }
 
@@ -455,17 +437,19 @@ int _nodeCount(WidgetRef ref) =>
         .where((n) => n.announced || n.favourite)
         .length;
 
-/// `BrowserNodes.dc.html`: search, "Recent / By name" and the nodes.
-class BrowserNodesScreen extends ConsumerStatefulWidget {
-  const BrowserNodesScreen({super.key, required this.onOpen});
+/// `BrowserNodes.dc.html` without its top bar: search, "Recent / By name"
+/// and the nodes. Shown in place of the page by the phone browser's
+/// "Nodes" segment.
+class BrowserNodesList extends ConsumerStatefulWidget {
+  const BrowserNodesList({super.key, required this.onOpen});
 
   final void Function(NomadUrl url) onOpen;
 
   @override
-  ConsumerState<BrowserNodesScreen> createState() => _BrowserNodesState();
+  ConsumerState<BrowserNodesList> createState() => _BrowserNodesState();
 }
 
-class _BrowserNodesState extends ConsumerState<BrowserNodesScreen> {
+class _BrowserNodesState extends ConsumerState<BrowserNodesList> {
   final _search = TextEditingController();
   _Sort _sort = _Sort.seen;
 
@@ -479,47 +463,39 @@ class _BrowserNodesState extends ConsumerState<BrowserNodesScreen> {
   Widget build(BuildContext context) {
     final all = ref.watch(nomadNodesProvider).value ?? const [];
     final list = _filterNodes(all, _search.text, _sort);
-    return Scaffold(
-      appBar: TopBarNav(
-        title: nt(context, 'nn_tab_nodes'),
-        actions: [StatusChip('${_nodeCount(ref)}')],
-      ),
-      body: HeaderListLayout(
-        header: [
-          _SearchField(
-            fieldKey: const ValueKey('nn-search'),
-            controller: _search,
-            hint: nt(context, 'nn_search_nodes'),
-            onChanged: (_) => setState(() {}),
+    return HeaderListLayout(
+      header: [
+        _SearchField(
+          fieldKey: const ValueKey('nn-search'),
+          controller: _search,
+          hint: nt(context, 'nn_search_nodes'),
+          onChanged: (_) => setState(() {}),
+        ),
+        KestrelSegmented<_Sort>(
+          keyPrefix: 'nn-sort',
+          values: _Sort.values,
+          labels: [nt(context, 'nn_sort_recent'), nt(context, 'nn_sort_name')],
+          selected: _sort,
+          onChanged: (v) => setState(() => _sort = v),
+        ),
+      ],
+      empty: _Empty(nt(context, 'nn_nodes_empty')),
+      items: [
+        for (final n in list)
+          _NodeRow(
+            node: n,
+            onOpen: () =>
+                widget.onOpen(NomadUrl(fromHex(n.hash), nomadDefaultPath)),
           ),
-          KestrelSegmented<_Sort>(
-            keyPrefix: 'nn-sort',
-            values: _Sort.values,
-            labels: [
-              nt(context, 'nn_sort_recent'),
-              nt(context, 'nn_sort_name'),
-            ],
-            selected: _sort,
-            onChanged: (v) => setState(() => _sort = v),
-          ),
-        ],
-        empty: _Empty(nt(context, 'nn_nodes_empty')),
-        items: [
-          for (final n in list)
-            _NodeRow(
-              node: n,
-              onOpen: () =>
-                  widget.onOpen(NomadUrl(fromHex(n.hash), nomadDefaultPath)),
-            ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-/// `Bookmarks.dc.html`: bookmarks, then history, then "Clear history".
-class BrowserBookmarksScreen extends ConsumerWidget {
-  const BrowserBookmarksScreen({super.key, required this.onOpen});
+/// `Bookmarks.dc.html` without its top bar: bookmarks, then history, then
+/// "Clear history". Shown in place of the page by the "Bookmarks" segment.
+class BrowserBookmarksList extends ConsumerWidget {
+  const BrowserBookmarksList({super.key, required this.onOpen});
 
   final void Function(NomadUrl url) onOpen;
 
@@ -529,52 +505,48 @@ class BrowserBookmarksScreen extends ConsumerWidget {
     final history = ref.watch(nomadHistoryProvider).value ?? const [];
     final store = ref.read(nomadServiceProvider).store;
     final s = Strings.of(context);
-    return Scaffold(
-      appBar: TopBarNav(title: nt(context, 'nn_bookmarks_title')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
-          SectionTitle(nt(context, 'nn_tab_bookmarks')),
-          const SizedBox(height: 8),
-          if (marks.isEmpty)
-            _Empty(nt(context, 'nn_bookmarks_empty'))
-          else
-            KCardList(
-              children: [
-                for (final b in marks)
-                  _BookmarkRow(bookmark: b, onOpen: onOpen),
-              ],
-            ),
-          const SizedBox(height: 16),
-          SectionTitle(nt(context, 'nn_tab_history')),
-          const SizedBox(height: 8),
-          if (history.isEmpty)
-            _Empty(nt(context, 'nn_history_empty'))
-          else ...[
-            KCardList(
-              children: [
-                for (final h in history)
-                  KestrelRow(
-                    key: ValueKey('nn-history-${h.id}'),
-                    title: h.title.isEmpty ? h.url : h.title,
-                    subtitle: '${formatDay(s, h.ts)}, ${_hm(h.ts)}',
-                    trailing: const SizedBox.shrink(),
-                    onTap: () {
-                      final u = NomadUrl.tryParse(h.url);
-                      if (u != null) onOpen(u);
-                    },
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              key: const ValueKey('nn-clear-history'),
-              onPressed: store.clearHistory,
-              child: Text(nt(context, 'nn_clear_history')),
-            ),
-          ],
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      children: [
+        SectionTitle(nt(context, 'nn_tab_bookmarks')),
+        const SizedBox(height: 8),
+        if (marks.isEmpty)
+          _Empty(nt(context, 'nn_bookmarks_empty'))
+        else
+          KCardList(
+            children: [
+              for (final b in marks) _BookmarkRow(bookmark: b, onOpen: onOpen),
+            ],
+          ),
+        const SizedBox(height: 16),
+        SectionTitle(nt(context, 'nn_tab_history')),
+        const SizedBox(height: 8),
+        if (history.isEmpty)
+          _Empty(nt(context, 'nn_history_empty'))
+        else ...[
+          KCardList(
+            children: [
+              for (final h in history)
+                KestrelRow(
+                  key: ValueKey('nn-history-${h.id}'),
+                  title: h.title.isEmpty ? h.url : h.title,
+                  subtitle: '${formatDay(s, h.ts)}, ${_hm(h.ts)}',
+                  trailing: const SizedBox.shrink(),
+                  onTap: () {
+                    final u = NomadUrl.tryParse(h.url);
+                    if (u != null) onOpen(u);
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            key: const ValueKey('nn-clear-history'),
+            onPressed: store.clearHistory,
+            child: Text(nt(context, 'nn_clear_history')),
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -956,20 +928,16 @@ Future<bool> confirmIdentify(BuildContext context, {String? name}) async {
 // ------------------------------------------------------------------ browser
 
 /// The page with its bar: the glass top bar of `Browser.dc.html` on a phone
-/// ([onNodes] / [onBookmarks] open those pages), the header of
-/// `DesktopBrowser.dc.html` on desktop.
+/// (its "Page / Nodes / Bookmarks" segments switch the content below in
+/// place), the header of `DesktopBrowser.dc.html` on desktop.
 class BrowserPane extends ConsumerStatefulWidget {
   const BrowserPane({
     super.key,
     required this.controller,
     this.desktop = false,
-    this.onNodes,
-    this.onBookmarks,
   });
   final BrowserController controller;
   final bool desktop;
-  final VoidCallback? onNodes;
-  final VoidCallback? onBookmarks;
 
   @override
   ConsumerState<BrowserPane> createState() => _BrowserPaneState();
@@ -986,7 +954,20 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
   double _zoom = 1;
   bool _wrapAll = false;
 
+  /// Phone segment: 0 the page, 1 the nodes, 2 bookmarks and history.
+  int _seg = 0;
+
   BrowserController get c => widget.controller;
+
+  void _showSeg(int i) {
+    if (i != _seg) setState(() => _seg = i);
+  }
+
+  /// Opens [url] from the nodes or bookmarks list and goes back to the page.
+  void _openFromList(NomadUrl url) {
+    c.go(url);
+    _showSeg(0);
+  }
 
   @override
   void initState() {
@@ -1138,10 +1119,9 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
         final status = nomadStatusText(context, c);
         final p = c.progress;
         final kc = KestrelColors.of(context);
-        return Column(
+        final page = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            widget.desktop ? _desktopBar(context) : _phoneBar(context),
             if (c.loading)
               LinearProgressIndicator(
                 key: const ValueKey('nn-progress'),
@@ -1168,6 +1148,46 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
             if (c.download != null) _downloadBanner(context),
             Expanded(child: _body(context)),
           ],
+        );
+        if (widget.desktop) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _desktopBar(context),
+              Expanded(child: page),
+            ],
+          );
+        }
+        // The lists replace the page below the bar; the page stays alive
+        // (scroll position, form fields) while they are shown.
+        return PopScope(
+          canPop: _seg == 0,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _showSeg(0);
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _phoneBar(context),
+              Expanded(
+                child: IndexedStack(
+                  index: _seg,
+                  sizing: StackFit.expand,
+                  children: [
+                    page,
+                    BrowserNodesList(
+                      key: const ValueKey('nn-nodes-list'),
+                      onOpen: _openFromList,
+                    ),
+                    BrowserBookmarksList(
+                      key: const ValueKey('nn-bookmarks-list'),
+                      onOpen: _openFromList,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );
@@ -1377,11 +1397,8 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
                     nt(context, 'nn_seg_nodes', {'n': '${_nodeCount(ref)}'}),
                     nt(context, 'nn_tab_bookmarks'),
                   ],
-                  selected: 0,
-                  onChanged: (i) {
-                    if (i == 1) widget.onNodes?.call();
-                    if (i == 2) widget.onBookmarks?.call();
-                  },
+                  selected: _seg,
+                  onChanged: _showSeg,
                 ),
               ],
             ),
@@ -1589,11 +1606,11 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: KestrelColors.of(context).muted),
               ),
-              if (widget.onNodes != null) ...[
+              if (!widget.desktop) ...[
                 const SizedBox(height: 14),
                 FilledButton(
                   key: const ValueKey('nn-open-nodes'),
-                  onPressed: widget.onNodes,
+                  onPressed: () => _showSeg(1),
                   child: Text(nt(context, 'nn_open_nodes')),
                 ),
               ],
