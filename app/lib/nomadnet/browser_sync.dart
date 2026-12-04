@@ -494,6 +494,8 @@ class BrowserSyncStore {
       }
       if (historyChanged) await prune(t);
     });
+    // the browser's lists watch the NomadNet topic: show what arrived
+    if (n > 0) adb.notify(DbTopics.onlyNomad);
     return n;
   }
 

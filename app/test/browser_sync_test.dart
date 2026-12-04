@@ -132,6 +132,17 @@ void main() {
         BrowserOps.bookmarkPut(url1, '$title$ts', ts, ts);
     Map<String, Object?> del(int ts) => BrowserOps.bookmarkDel(url1, ts);
 
+    test('ops from another device refresh the open lists', () async {
+      final seen = <int>[];
+      final sub = s.watch(s.bookmarks).listen((l) => seen.add(l.length));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(seen, [0]);
+      await b.apply([put(10)]);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await sub.cancel();
+      expect(seen, [0, 1]);
+    });
+
     test('last writer wins per key, whatever the arrival order', () async {
       expect(await b.apply([put(10), put(30), put(20)]), 2);
       expect((await s.bookmarks()).single.title, 't30');
