@@ -59,7 +59,6 @@
       "release-type": "dart",
       "component": "app",
       "package-name": "kestrel",
-      "release-as": "1.0.0",
       "tag-separator": "-",
       "bump-minor-pre-major": true,
       "include-component-in-tag": true
