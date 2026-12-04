@@ -80,9 +80,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       children: [
         for (final s in HomeSection.values)
           _visited.contains(s)
-              ? KeyedSubtree(
-                  key: ValueKey('section-${s.name}'),
-                  child: _page(s),
+              // A hidden section keeps its state, but its tickers stop and
+              // Riverpod pauses its subscriptions: lists that follow every
+              // announce do not rebuild off screen.
+              ? TickerMode(
+                  enabled: s == section,
+                  child: KeyedSubtree(
+                    key: ValueKey('section-${s.name}'),
+                    child: _page(s),
+                  ),
                 )
               : const SizedBox.shrink(),
       ],

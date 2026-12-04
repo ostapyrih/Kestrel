@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../storage/database.dart';
 import 'nomad_service.dart';
 import 'nomad_store.dart';
 
@@ -10,7 +11,7 @@ final nomadServiceProvider = Provider<NomadService>(
 
 final nomadNodesProvider = StreamProvider<List<NomadNodeRow>>((ref) {
   final s = ref.watch(nomadServiceProvider).store;
-  return s.watch(s.nodes);
+  return s.watch(s.nodes, coalesce: AppDatabase.announceCoalesce);
 });
 
 final nomadBookmarksProvider = StreamProvider<List<NomadBookmark>>((ref) {

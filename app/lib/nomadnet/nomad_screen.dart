@@ -1116,34 +1116,47 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
     return ListenableBuilder(
       listenable: c,
       builder: (context, _) {
-        final status = nomadStatusText(context, c);
-        final p = c.progress;
         final kc = KestrelColors.of(context);
+        // progress ticks rebuild only the bar and the status line
+        final progress = ListenableBuilder(
+          listenable: c.progressChanges,
+          builder: (context, _) {
+            final status = nomadStatusText(context, c);
+            final p = c.progress;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (c.loading)
+                  LinearProgressIndicator(
+                    key: const ValueKey('nn-progress'),
+                    minHeight: 2,
+                    value: (p != null && p.phase == NomadPhase.receiving)
+                        ? p.progress
+                        : null,
+                  ),
+                if (status.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      widget.desktop ? 18 : 16,
+                      6,
+                      16,
+                      0,
+                    ),
+                    child: Text(
+                      status,
+                      key: const ValueKey('nn-status'),
+                      style: TextStyle(fontSize: 12, color: kc.muted),
+                    ),
+                  ),
+              ],
+            );
+          },
+        );
         final page = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (c.loading)
-              LinearProgressIndicator(
-                key: const ValueKey('nn-progress'),
-                minHeight: 2,
-                value: (p != null && p.phase == NomadPhase.receiving)
-                    ? p.progress
-                    : null,
-              ),
-            if (status.isNotEmpty)
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  widget.desktop ? 18 : 16,
-                  6,
-                  16,
-                  0,
-                ),
-                child: Text(
-                  status,
-                  key: const ValueKey('nn-status'),
-                  style: TextStyle(fontSize: 12, color: kc.muted),
-                ),
-              ),
+            progress,
             if (c.phase == BrowserPhase.failed) _failureBanner(context),
             if (c.download != null) _downloadBanner(context),
             Expanded(child: _body(context)),
@@ -1175,14 +1188,22 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
                   sizing: StackFit.expand,
                   children: [
                     page,
-                    BrowserNodesList(
-                      key: const ValueKey('nn-nodes-list'),
-                      onOpen: _openFromList,
-                    ),
-                    BrowserBookmarksList(
-                      key: const ValueKey('nn-bookmarks-list'),
-                      onOpen: _openFromList,
-                    ),
+                    // built only while shown: a hidden list would still
+                    // follow every announce
+                    if (_seg == 1)
+                      BrowserNodesList(
+                        key: const ValueKey('nn-nodes-list'),
+                        onOpen: _openFromList,
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    if (_seg == 2)
+                      BrowserBookmarksList(
+                        key: const ValueKey('nn-bookmarks-list'),
+                        onOpen: _openFromList,
+                      )
+                    else
+                      const SizedBox.shrink(),
                   ],
                 ),
               ),

@@ -61,6 +61,36 @@ class NomadNodeRow {
   bool get viaLora => loraSeen != null;
 
   String get title => name.isEmpty ? hash : name;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NomadNodeRow &&
+      other.hash == hash &&
+      other.name == name &&
+      other.hops == hops &&
+      other.firstSeen == firstSeen &&
+      other.lastSeen == lastSeen &&
+      other.announced == announced &&
+      other.favourite == favourite &&
+      other.identify == identify &&
+      other.fontScale == fontScale &&
+      other.wrapAll == wrapAll &&
+      other.loraSeen == loraSeen;
+
+  @override
+  int get hashCode => Object.hash(
+    hash,
+    name,
+    hops,
+    firstSeen,
+    lastSeen,
+    announced,
+    favourite,
+    identify,
+    fontScale,
+    wrapAll,
+    loraSeen,
+  );
 }
 
 class NomadBookmark {
@@ -69,6 +99,17 @@ class NomadBookmark {
   final String url;
   final String title;
   final int created;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NomadBookmark &&
+      other.id == id &&
+      other.url == url &&
+      other.title == title &&
+      other.created == created;
+
+  @override
+  int get hashCode => Object.hash(id, url, title, created);
 }
 
 class NomadHistoryEntry {
@@ -77,6 +118,17 @@ class NomadHistoryEntry {
   final String url;
   final String title;
   final int ts;
+
+  @override
+  bool operator ==(Object other) =>
+      other is NomadHistoryEntry &&
+      other.id == id &&
+      other.url == url &&
+      other.title == title &&
+      other.ts == ts;
+
+  @override
+  int get hashCode => Object.hash(id, url, title, ts);
 }
 
 /// SQL of the NomadNet browser: nodes, bookmarks, history and the page
@@ -88,8 +140,8 @@ class NomadStore implements PageCacheStore {
 
   /// Runs [query] now and after NomadNet data changes (coalesced, see
   /// [AppDatabase.watch]).
-  Stream<T> watch<T>(Future<T> Function() query) =>
-      adb.watch(query, on: DbTopics.onlyNomad);
+  Stream<T> watch<T>(Future<T> Function() query, {Duration? coalesce}) =>
+      adb.watch(query, on: DbTopics.onlyNomad, coalesce: coalesce);
 
   // -------------------------------------------------------------------- nodes
 
@@ -127,7 +179,7 @@ class NomadStore implements PageCacheStore {
     } else {
       await _upsertAnnounced(_db, hash, name, hops, now, lora: false);
     }
-    adb.notify(DbTopics.onlyNomad);
+    adb.notify(DbTopics.nomadAnnounce);
   }
 
   static Future<void> _upsertAnnounced(

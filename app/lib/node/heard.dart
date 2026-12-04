@@ -69,6 +69,30 @@ class HeardRow {
   final double? loraSnr;
 
   bool get viaLora => loraSeen != null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is HeardRow &&
+      other.hash == hash &&
+      other.kind == kind &&
+      other.name == name &&
+      other.hops == hops &&
+      other.lastSeen == lastSeen &&
+      other.loraSeen == loraSeen &&
+      other.loraRssi == loraRssi &&
+      other.loraSnr == loraSnr;
+
+  @override
+  int get hashCode => Object.hash(
+    hash,
+    kind,
+    name,
+    hops,
+    lastSeen,
+    loraSeen,
+    loraRssi,
+    loraSnr,
+  );
 }
 
 /// One announce to record.
@@ -147,7 +171,7 @@ class HeardStore {
         );
       }
     });
-    adb.notify(DbTopics.onlyHeard);
+    adb.notify(DbTopics.heardAnnounce);
   }
 
   /// Queues a `heard.lora` op for the other devices unless one went out for
@@ -241,8 +265,8 @@ class HeardStore {
     if (n > 0) adb.notify(DbTopics.onlyHeard);
   }
 
-  Stream<T> watch<T>(Future<T> Function() query) =>
-      adb.watch(query, on: DbTopics.onlyHeard);
+  Stream<T> watch<T>(Future<T> Function() query, {Duration? coalesce}) =>
+      adb.watch(query, on: DbTopics.onlyHeard, coalesce: coalesce);
 }
 
 final _delivery = toHex(Destination.nameHashFor('lxmf', const ['delivery']));

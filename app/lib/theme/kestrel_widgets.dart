@@ -490,6 +490,9 @@ class HeaderListLayout extends StatefulWidget {
   final double gap;
   final double minList;
 
+  /// More rows than this are built lazily.
+  static const lazyFrom = 30;
+
   @override
   State<HeaderListLayout> createState() => _HeaderListLayoutState();
 }
@@ -516,19 +519,31 @@ class _HeaderListLayoutState extends State<HeaderListLayout> {
       ),
     );
     Widget list({required bool scroll}) {
-      final rows = ListView(
-        key: const ValueKey('header-list-rows'),
-        shrinkWrap: true,
-        primary: false,
-        padding: EdgeInsets.zero,
-        physics: scroll ? null : const NeverScrollableScrollPhysics(),
-        children: [
-          for (final (i, w) in widget.items.indexed) ...[
-            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-            w,
-          ],
-        ],
-      );
+      // A long list is built lazily (only the rows on screen); its card
+      // then fills the space left, which a list that long does anyway.
+      final rows = scroll && widget.items.length > HeaderListLayout.lazyFrom
+          ? ListView.separated(
+              key: const ValueKey('header-list-rows'),
+              primary: false,
+              padding: EdgeInsets.zero,
+              itemCount: widget.items.length,
+              itemBuilder: (_, i) => widget.items[i],
+              separatorBuilder: (_, _) =>
+                  Divider(height: 1, thickness: 1, color: c.line),
+            )
+          : ListView(
+              key: const ValueKey('header-list-rows'),
+              shrinkWrap: true,
+              primary: false,
+              padding: EdgeInsets.zero,
+              physics: scroll ? null : const NeverScrollableScrollPhysics(),
+              children: [
+                for (final (i, w) in widget.items.indexed) ...[
+                  if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+                  w,
+                ],
+              ],
+            );
       if (!widget.card) return rows;
       return Container(
         clipBehavior: Clip.antiAlias,

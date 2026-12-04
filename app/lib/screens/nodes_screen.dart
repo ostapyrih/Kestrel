@@ -1,4 +1,7 @@
 import 'package:flutter/services.dart';
+
+import '../storage/database.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:reticulum/reticulum.dart';
@@ -26,13 +29,19 @@ final heardListProvider = StreamProvider.family<List<HeardRow>, NodesQuery>((
   q,
 ) {
   final s = ref.watch(heardStoreProvider);
-  return s.watch(() => s.list(kind: q.kind, search: q.search));
+  return s.watch(
+    () => s.list(kind: q.kind, search: q.search),
+    coalesce: AppDatabase.announceCoalesce,
+  );
 });
 
 /// How many destinations are known for a filter (all kinds with null).
 final heardCountProvider = StreamProvider.family<int, HeardKind?>((ref, k) {
   final s = ref.watch(heardStoreProvider);
-  return s.watch(() => s.count(kind: k));
+  return s.watch(
+    () => s.count(kind: k),
+    coalesce: AppDatabase.announceCoalesce,
+  );
 });
 
 String _plural(Strings s, String key, int n) {
