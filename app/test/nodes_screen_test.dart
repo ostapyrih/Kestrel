@@ -10,6 +10,7 @@ import 'package:kestrel/nomadnet/nomad_store.dart';
 import 'package:kestrel/screens/home_shell.dart';
 import 'package:kestrel/screens/nodes_screen.dart';
 import 'package:kestrel/storage/database.dart';
+import 'package:kestrel/storage/repo.dart' show shortHash;
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -20,6 +21,7 @@ const _person = 'a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1';
 const _page = 'b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2';
 const _hub = 'c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3';
 const _mail = 'd4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4';
+const _hub2 = 'e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5';
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 4; i++) {
@@ -80,6 +82,13 @@ void main() {
           at: now - 5 * 60000,
         ),
         HeardEntry(
+          hash: _hub2,
+          kind: HeardKind.hub,
+          name: 'Київ RRC',
+          hops: 4,
+          at: now - 7 * 60000,
+        ),
+        HeardEntry(
           hash: _mail,
           kind: HeardKind.prop,
           name: 'Київ-пошта',
@@ -120,8 +129,8 @@ void main() {
 
   testWidgets('phone: everything heard, filters, the LoRa tag', (tester) async {
     await show(tester);
-    expect(rows(), findsNWidgets(4));
-    expect(find.textContaining('4 вузли чути'), findsOneWidget);
+    expect(rows(), findsNWidgets(5));
+    expect(find.textContaining('5 вузлів чути'), findsOneWidget);
     // newest first, the kind and hops under the name
     expect(
       tester.getTopLeft(find.text('Оксана')).dy,
@@ -129,7 +138,9 @@ void main() {
     );
     expect(find.textContaining('людина · 2 стрибки · 1 хв тому'), findsOne);
     expect(find.textContaining('сторінка · 3 стрибки'), findsOne);
-    expect(find.textContaining('хаб кімнат'), findsOne);
+    // two hubs with one name: both show their short address
+    expect(find.textContaining('хаб кімнат · ${shortHash(_hub)}'), findsOne);
+    expect(find.textContaining('хаб кімнат · ${shortHash(_hub2)}'), findsOne);
     expect(find.textContaining('вузол пошти'), findsOne);
     expect(find.byKey(const ValueKey('nodes-lora-$_person')), findsOneWidget);
     expect(find.byKey(const ValueKey('nodes-lora-$_page')), findsNothing);
@@ -159,7 +170,7 @@ void main() {
 
   testWidgets('phone: a hub says rooms come later', (tester) async {
     await show(tester);
-    await tester.tap(find.text('Київ RRC'));
+    await tester.tap(find.text('Київ RRC').first);
     await tester.pump();
     expect(find.textContaining('Кімнати RRC'), findsOneWidget);
   });
@@ -168,7 +179,7 @@ void main() {
     tester,
   ) async {
     await show(tester, size: const Size(1300, 860));
-    expect(find.text('4 чути'), findsOneWidget);
+    expect(find.text('5 чути'), findsOneWidget);
     expect(find.text('Виберіть вузол зі списку'), findsOneWidget);
     await tester.tap(find.text('Оксана'));
     await _settle(tester);
