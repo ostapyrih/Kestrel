@@ -211,6 +211,11 @@ class NodeService {
   /// Completes when identity and router are running.
   Future<void> get ready => _ready.future;
 
+  /// This device left the group or was removed: it started over with a new
+  /// address and no group data (the UI says so).
+  Stream<GroupLeft> get groupLeft => _groupLeft.stream;
+  final _groupLeft = StreamController<GroupLeft>.broadcast();
+
   NodeConnection get connection => _current;
   Stream<NodeConnection> get connectionChanges => _connection.stream;
 
@@ -289,7 +294,7 @@ class NodeService {
       repo: repo,
       group: group,
       groupRouter: _router!,
-      storage: _rnsStorage,
+      storage: group.runtimeStorage(_rnsStorage),
       routerConfig: routerConfig,
       internet: () => _current == NodeConnection.online,
       onRole: setAnnouncer,
@@ -306,6 +311,11 @@ class NodeService {
       lora: () => _anyExtraOnline,
       onRelay: _onRelay,
       onDelivered: (h) => _chain(() => _onSiblingDelivered(h)),
+      onRemoved: (by) async {
+        // starting over stops the runtime that delivered the record: do it
+        // after this record has been fully handled
+        unawaited(Future<void>(() => _startOver(removedBy: by)));
+      },
     );
     _runtime = rt;
     // silent until the election says otherwise
@@ -816,6 +826,61 @@ class NodeService {
     }
     await startGroupRuntimeIfNeeded();
     unawaited(announce());
+  }
+
+  /// Leaves the group: tells the other devices (they remove this one and
+  /// keep everything), then starts over with a new address and without the
+  /// group's chats and history. A device alone in its group has nothing to
+  /// leave.
+  Future<void> leaveGroup() async {
+    await ready;
+    if (!group.isGroup) return;
+    final rt = _runtime;
+    if (rt != null) {
+      try {
+        await rt.sync.leave();
+      } on Object {
+        // the others can still remove this device by hand
+      }
+    }
+    await _startOver();
+  }
+
+  bool _startingOver = false;
+
+  Future<void> _startOver({String? removedBy}) async {
+    if (_startingOver) return;
+    _startingOver = true;
+    try {
+      final by = removedBy == null
+          ? null
+          : group.state.devices[removedBy]?.name ?? removedBy;
+      await _stopRuntime();
+      // unsent messages of the group address are never sent from here
+      for (final c in await repo.chats(accountIdentity: 'B')) {
+        if (c.peerHash != null) {
+          await cancelOutboundHashes(
+            await repo.unsentHashes(c.peerHash!, 1 << 52),
+          );
+        }
+      }
+      final bridgePaired =
+          (await repo.getSetting(SettingKeys.bridgePubkey))?.isNotEmpty ??
+          false;
+      if (bridgePaired) {
+        try {
+          await bridge?.forget();
+        } on Object {
+          // the bridge belongs to the group: its settings go either way
+        }
+      }
+      await repo.wipeGroupData();
+      await group.startOver();
+      await _swapIdentity(group.groupIdentity);
+      if (!_groupLeft.isClosed) _groupLeft.add(GroupLeft(removedBy: by));
+    } finally {
+      _startingOver = false;
+    }
   }
 
   /// Removes another device from the group: it stops receiving syncs and the
@@ -1466,5 +1531,14 @@ class NodeService {
     await _router?.stop();
     await _rns?.stop();
     await _connection.close();
+    await _groupLeft.close();
   }
+}
+
+/// This device is out of its group ([NodeService.groupLeft]).
+class GroupLeft {
+  const GroupLeft({this.removedBy});
+
+  /// The name of the device that removed this one; null when it left itself.
+  final String? removedBy;
 }

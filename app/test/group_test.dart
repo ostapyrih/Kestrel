@@ -120,43 +120,45 @@ void main() {
   });
 
   group('retiring the old identity when joining a group', () {
-    test('own chats become read-only history labelled with the device',
-        () async {
-      final chat = await repo.findOrCreateChat('B', peerA, title: 'Alice');
-      await repo.insertIncoming(
-        identity: 'B',
-        chatId: chat,
-        lxmfHash: 'a1' * 16,
-        text: 'hi',
-        ts: DateTime.fromMillisecondsSinceEpoch(t0),
-        route: 'direct',
-        transport: 'tcp',
-        signatureValid: true,
-      );
-      await repo.insertOutgoing(
-        identity: 'B',
-        chatId: chat,
-        destinationHash: peerA,
-        text: 'queued one',
-        route: 'opportunistic',
-        transport: 'none',
-      );
-      final old = 'cc' * 16;
-      expect(await repo.retireOwnHistory(old, 'Old phone'), 1);
-      expect(await repo.chats(accountIdentity: 'B'), isEmpty);
-      expect(await count('messages'), 0);
-      final remote = await repo.remoteChats();
-      expect(remote.single.remoteDeviceName, 'Old phone');
-      expect(remote.single.peerHash, peerA);
-      final msgs = await repo.messages(remote.single.id);
-      expect(msgs.map((m) => m.text), containsAll(['hi', 'queued one']));
-      expect(
-        msgs.firstWhere((m) => m.text == 'queued one').status,
-        MsgStatus.failed,
-        reason: 'unsent messages become failed history',
-      );
-      expect(await repo.isLegacyDevice(old), isTrue);
-    });
+    test(
+      'own chats become read-only history labelled with the device',
+      () async {
+        final chat = await repo.findOrCreateChat('B', peerA, title: 'Alice');
+        await repo.insertIncoming(
+          identity: 'B',
+          chatId: chat,
+          lxmfHash: 'a1' * 16,
+          text: 'hi',
+          ts: DateTime.fromMillisecondsSinceEpoch(t0),
+          route: 'direct',
+          transport: 'tcp',
+          signatureValid: true,
+        );
+        await repo.insertOutgoing(
+          identity: 'B',
+          chatId: chat,
+          destinationHash: peerA,
+          text: 'queued one',
+          route: 'opportunistic',
+          transport: 'none',
+        );
+        final old = 'cc' * 16;
+        expect(await repo.retireOwnHistory(old, 'Old phone'), 1);
+        expect(await repo.chats(accountIdentity: 'B'), isEmpty);
+        expect(await count('messages'), 0);
+        final remote = await repo.remoteChats();
+        expect(remote.single.remoteDeviceName, 'Old phone');
+        expect(remote.single.peerHash, peerA);
+        final msgs = await repo.messages(remote.single.id);
+        expect(msgs.map((m) => m.text), containsAll(['hi', 'queued one']));
+        expect(
+          msgs.firstWhere((m) => m.text == 'queued one').status,
+          MsgStatus.failed,
+          reason: 'unsent messages become failed history',
+        );
+        expect(await repo.isLegacyDevice(old), isTrue);
+      },
+    );
 
     test('the bridge-off purge keeps retired histories', () async {
       final chat = await repo.findOrCreateChat('B', peerA);
@@ -174,6 +176,99 @@ void main() {
       await repo.purgeBridgeAccountData();
       expect(await count('vault_messages'), 1);
       expect(await count('vault_chats'), 1);
+    });
+  });
+
+  group('leaving the group', () {
+    test(
+      'starting over: new address, new device key, a group of one',
+      () async {
+        final g = GroupService(repo: repo, secrets: secrets);
+        await g.init();
+        final other = await Identity.generate();
+        g.state.devices.put(
+          GroupDevice.of(other, name: 'Phone', platform: 't'),
+        );
+        await g.persist();
+        final oldG = g.groupIdentity.hash;
+        final oldDevice = g.deviceIdentity.hash;
+        await g.setDisplayName('Alice');
+        expect(g.isGroup, isTrue);
+        final base = MemoryStorage();
+        expect(
+          identical(g.runtimeStorage(base), base),
+          isTrue,
+          reason: 'installs that never left keep the original keys',
+        );
+
+        await g.startOver();
+        expect(g.groupIdentity.hash, isNot(oldG));
+        expect(g.deviceIdentity.hash, isNot(oldDevice));
+        expect(g.isGroup, isFalse);
+        expect(g.devices.single.id, toHex(g.deviceIdentity.hash));
+        expect(g.displayName, 'Alice', reason: 'the name stays');
+        // a fresh namespace for the sync log: nothing old is ever served
+        await base.write('sync/own', {'seq': 41});
+        expect(await g.runtimeStorage(base).read('sync/own'), isNull);
+
+        // it all survives a restart
+        final g2 = GroupService(repo: repo, secrets: secrets);
+        await g2.init();
+        expect(g2.groupIdentity.hash, g.groupIdentity.hash);
+        expect(g2.deviceIdentity.hash, g.deviceIdentity.hash);
+        expect(g2.isGroup, isFalse);
+        expect(await g2.runtimeStorage(base).read('sync/own'), isNull);
+      },
+    );
+
+    test('the group data goes, the network view stays', () async {
+      final chat = await repo.findOrCreateChat('B', peerA, title: 'Alice');
+      await repo.insertIncoming(
+        identity: 'B',
+        chatId: chat,
+        lxmfHash: 'a3' * 16,
+        text: 'hi',
+        ts: DateTime.fromMillisecondsSinceEpoch(t0),
+        route: 'direct',
+        transport: 'tcp',
+        signatureValid: true,
+      );
+      await repo.insertOutgoing(
+        identity: 'B',
+        chatId: chat,
+        destinationHash: peerA,
+        text: 'queued',
+        route: 'opportunistic',
+        transport: 'none',
+      );
+      await repo.retireOwnHistory('ee' * 16, 'Old phone');
+      final chat2 = await repo.findOrCreateChat('B', peerA, title: 'Alice');
+      await repo.insertIncoming(
+        identity: 'B',
+        chatId: chat2,
+        lxmfHash: 'a4' * 16,
+        text: 'again',
+        ts: DateTime.fromMillisecondsSinceEpoch(t0 + 1),
+        route: 'direct',
+        transport: 'tcp',
+        signatureValid: true,
+      );
+      await repo.upsertPeer('ab' * 16, displayName: 'Peer');
+      await repo.setSetting(SettingKeys.displayName, 'Me');
+
+      await repo.wipeGroupData();
+      for (final t in [
+        'chats',
+        'messages',
+        'outbox',
+        'vault_chats',
+        'vault_messages',
+        'group_legacy_devices',
+      ]) {
+        expect(await count(t), 0, reason: t);
+      }
+      expect(await count('peers'), 1);
+      expect(await repo.getSetting(SettingKeys.displayName), 'Me');
     });
   });
 
@@ -203,21 +298,23 @@ void main() {
       expect(c.peerHash, peerA);
     });
 
-    test('a message sent on a sibling is outgoing; state moves forward',
-        () async {
-      final h = 'e2' * 16;
-      Future<bool> apply(String state) => repo.applySyncedMessage(
-        rec(h, 'sent there', incoming: false, state: state),
-      );
-      expect(await apply(MsgStatus.sent), isTrue);
-      expect(await apply(MsgStatus.delivered), isTrue);
-      expect(await apply(MsgStatus.sent), isFalse, reason: 'never backwards');
-      final chat = (await repo.chats(accountIdentity: 'B')).single;
-      final m = (await repo.messages(chat.id)).single;
-      expect(m.status, MsgStatus.delivered);
-      expect(m.outgoing, isTrue);
-      expect(await count('outbox'), 0, reason: 'nothing is sent again');
-    });
+    test(
+      'a message sent on a sibling is outgoing; state moves forward',
+      () async {
+        final h = 'e2' * 16;
+        Future<bool> apply(String state) => repo.applySyncedMessage(
+          rec(h, 'sent there', incoming: false, state: state),
+        );
+        expect(await apply(MsgStatus.sent), isTrue);
+        expect(await apply(MsgStatus.delivered), isTrue);
+        expect(await apply(MsgStatus.sent), isFalse, reason: 'never backwards');
+        final chat = (await repo.chats(accountIdentity: 'B')).single;
+        final m = (await repo.messages(chat.id)).single;
+        expect(m.status, MsgStatus.delivered);
+        expect(m.outgoing, isTrue);
+        expect(await count('outbox'), 0, reason: 'nothing is sent again');
+      },
+    );
 
     test('a group delete removes the chat and blocks stale records', () async {
       await repo.applySyncedMessage(rec('e3' * 16, 'one'));

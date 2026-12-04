@@ -73,6 +73,30 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final section = ref.watch(homeSectionProvider);
+    // out of the group (left here, or removed by another device): say so
+    ref.listen(groupLeftProvider, (_, next) {
+      final left = next.value;
+      if (left == null) return;
+      final s = Strings.of(context);
+      final by = left.removedBy;
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          key: const ValueKey('group-left-dialog'),
+          content: Text(
+            by == null
+                ? s.t('group_left')
+                : s.t('group_removed_by', {'name': by}),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(s.t('ok')),
+            ),
+          ],
+        ),
+      );
+    });
     _visited.add(section);
     final wide = MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
     final pages = IndexedStack(

@@ -52,9 +52,20 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
 * **Joining**: the new device cancels unsent messages, moves its old chats to the read-only histories under its old device id
   (labelled with its name, `group_legacy_devices`; kept when the bridge is turned off), adopts G and the state, and restarts its router.
   Existing vault histories of other devices stay.
-* **Remove device**: tombstone + new random key epoch; each remaining device receives the new chain wrapped to its device key in a
-  targeted (`seq` 0) `rekey` record encrypted under the old epoch (the removed device is not a recipient), then the device list.
-  The removed device still holds G: the UI offers **Change address**.
+* **Remove device**: first a targeted (`seq` 0) `removed` record `{by}` goes to the device being removed, under the key it still
+  has; then tombstone + new random key epoch; each remaining device receives the new chain wrapped to its device key in a
+  targeted `rekey` record encrypted under the old epoch (the removed device is not a recipient), then the device list.
+  On `removed` the device **starts over**: it deletes the group data (all chats and messages, the other devices' histories,
+  outgoing queues, sync bookkeeping; the bridge pairing if any) and takes a new address G, a new device key (its old id is a
+  tombstone) and a group of one; peers, heard nodes, NomadNet nodes, pages and bookmarks stay. An offline device gets the record
+  from the propagation node when it comes back. A lost or stolen device may ignore it: it still holds G, so the UI keeps the
+  advice to **Change address**.
+* **Leave group** (own device, only when the group has more than one device): a `leave` record in the sequence to every sibling;
+  the device waits (up to 30 s) until each sibling got it directly or it lies on the propagation node, then starts over as
+  above. The remaining device with the lowest id removes it (one key rotation, no `removed` notice); the remaining devices
+  keep G and all history. Older apps ignore `leave` and `removed`: the device stays listed until removed by hand.
+* **Sync namespace**: the sync log and backfill state live under the RNS storage root on installs that never left a group;
+  after starting over they move to `g/<new device id>/`, so nothing of the old group's log can be served to a new group.
 * **Change address**: new G; an LXMF notice ("My new Kestrel address: <hex>") goes from the old G to the 50 most recent contacts, then
   the router restarts on the new G and announces. Old chats stay. The device that ran it then publishes an `identity` record (below), so
   the whole group follows; the notice is sent once, by that device only.
