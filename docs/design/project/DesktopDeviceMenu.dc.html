@@ -39,10 +39,10 @@
 <div style="position: absolute; left: 420px; top: 318px; z-index: 4"><dc-import name="MenuCard" items="{{menu}}" w="{{ 220 }}" theme="{{theme}}" hint-size="220px,88px"></dc-import></div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"device":{"editor":"enum","options":["other","own"],"default":"other"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { theme: this.props.theme ?? 'kestrel', menu: [{ label: 'Перейменувати' }, { label: 'Видалити з групи', danger: true }], qr: '111101111100100001101101101101001101110111101011000101100111100101010100110110111'.split('').map((b) => ({ on: b === '1', off: b !== '1' })) };
+    return { theme: this.props.theme ?? 'kestrel', menu: (this.props.device ?? 'other') === 'own' ? [{ label: 'Перейменувати' }, { label: 'Вийти з групи', danger: true }] : [{ label: 'Перейменувати' }, { label: 'Видалити з групи', danger: true }], qr: '111101111100100001101101101101001101110111101011000101100111100101010100110110111'.split('').map((b) => ({ on: b === '1', off: b !== '1' })) };
   }
 }
 </script>

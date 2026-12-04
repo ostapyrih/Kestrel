@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент ListRow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}.lr:hover{background:var(--line)}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: {{w}}px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <a class="lr" href="{{href}}" style="display: flex; align-items: center; gap: {{gap}}; padding: {{padY}} {{padR}} {{padY}} 16px; text-decoration: none; color: inherit; background: {{bg}}">
+    <sc-if value="{{isLetter}}" hint-placeholder-val="{{ true }}"><span class="avatar" style="flex: none; width: {{size}}; height: {{size}}; font-size: 14px; border-radius: {{radius}}; background: {{avBg}}; color: {{avFg}}">{{lead}}</span></sc-if>
+    <sc-if value="{{isBookmark}}" hint-placeholder-val="{{ false }}"><span style="flex: none; width: {{size}}; display: flex; justify-content: center; color: var(--accent-text)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></span></sc-if>
+    <sc-if value="{{isTime}}" hint-placeholder-val="{{ false }}"><span class="muted mono" style="flex: none; width: {{size}}; font-size: 12px">{{lead}}</span></sc-if>
+    <span class="row-main">
+      <span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span style="font-size: {{titleSize}}; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{title}}</span><sc-if value="{{tagInline}}" hint-placeholder-val="{{ false }}"><span class="tag-lora">LoRa</span></sc-if></span>
+      <sc-if value="{{hasSub}}" hint-placeholder-val="{{ true }}"><span class="muted {{subCls}}" style="font-size: {{subSize}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sub}}</span></sc-if>
+    </span>
+    <sc-if value="{{tagEnd}}" hint-placeholder-val="{{ false }}"><span class="tag-lora">LoRa</span></sc-if>
+    <sc-if value="{{hasStar}}" hint-placeholder-val="{{ false }}"><button class="icon-btn" aria-label="{{starLabel}}" style="color: {{starColor}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="{{starFill}}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"></path></svg></button></sc-if>
+  </a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"title":{"editor":"text","default":"Оксана"},"sub":{"editor":"text","default":"людина · 2 стрибки · 1 хв тому"},"kind":{"editor":"enum","options":["person","page","prop","hub","node","bookmark","time"],"default":"person"},"lead":{"editor":"text","default":""},"lora":{"editor":"boolean","default":false},"selected":{"editor":"boolean","default":false},"dense":{"editor":"boolean","default":false},"mono":{"editor":"boolean","default":false},"star":{"editor":"enum","options":["","on","off"],"default":""},"href":{"editor":"text","default":"#"},"w":{"editor":"int","default":390},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":60}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const kind = p.kind ?? 'person';
+    const dense = !!p.dense;
+    const title = p.title ?? 'Оксана';
+    const look = {
+      person: ['50%', 'var(--surface-2)', 'var(--text)'],
+      page: ['29%', 'var(--accent-soft)', 'var(--accent-text)'],
+      node: ['29%', 'var(--accent-soft)', 'var(--accent-text)'],
+      prop: ['29%', 'var(--lora-soft)', 'var(--lora)'],
+      hub: ['29%', 'var(--surface-2)', 'var(--text)']
+    }[kind] || ['50%', 'var(--surface-2)', 'var(--text)'];
+    const sub = p.sub ?? (p.title == null ? 'людина · 2 стрибки · 1 хв тому' : '');
+    return {
+      theme: p.theme ?? 'kestrel',
+      w: p.w ?? 390,
+      href: p.href ?? '#',
+      title,
+      sub,
+      hasSub: !!sub,
+      subCls: p.mono || kind === 'bookmark' || kind === 'time' ? 'mono' : '',
+      lead: p.lead || title.trim().charAt(0).toUpperCase(),
+      isLetter: !['bookmark', 'time'].includes(kind),
+      isBookmark: kind === 'bookmark',
+      isTime: kind === 'time',
+      size: dense ? '36px' : '38px',
+      radius: look[0], avBg: look[1], avFg: look[2],
+      gap: dense ? '10px' : '12px',
+      padY: dense ? '9px' : '10px',
+      padR: p.star ? '8px' : '16px',
+      titleSize: dense ? '14px' : '15px',
+      subSize: dense ? '12px' : '13px',
+      bg: p.selected ? 'var(--accent-soft)' : 'transparent',
+      tagInline: !!p.lora && !dense,
+      tagEnd: !!p.lora && dense,
+      hasStar: !!p.star,
+      starLabel: p.star === 'on' ? 'Прибрати з обраних' : 'В обрані',
+      starColor: p.star === 'on' ? 'var(--accent)' : 'var(--muted)',
+      starFill: p.star === 'on' ? 'currentColor' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -31,7 +31,6 @@ class ChatsScreen extends ConsumerStatefulWidget {
 class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   /// Multi-select mode: ids of the selected chats (null = not selecting).
   Set<int>? _sel;
-  ChatTarget? _draft;
   ChatFilter _filter = ChatFilter.all;
   bool _searching = false;
   String _query = '';
@@ -102,11 +101,11 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     );
     if (!mounted || target == null) return;
     if (target.chatId != null) {
-      setState(() => _draft = null);
+      ref.read(draftChatProvider.notifier).open(null);
       ref.read(selectedChatProvider.notifier).select(target.chatId);
     } else {
       ref.read(selectedChatProvider.notifier).select(null);
-      setState(() => _draft = target);
+      ref.read(draftChatProvider.notifier).open(target);
     }
   }
 
@@ -125,6 +124,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final chats = ref.watch(chatsProvider);
     final wide = MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
     final selected = ref.watch(selectedChatProvider);
+    final draft = ref.watch(draftChatProvider);
     final bridgeMode = ref.watch(bridgeModeProvider);
     final roomsOn =
         bridgeMode && (ref.watch(bridgeConfiguredProvider).value ?? false);
@@ -143,7 +143,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           ? () => isDeletable(chat) ? _toggle(chat.id) : null
           : wide
           ? () {
-              setState(() => _draft = null);
+              ref.read(draftChatProvider.notifier).open(null);
               ref.read(selectedChatProvider.notifier).select(chat.id);
             }
           : null,
@@ -294,12 +294,12 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           Expanded(
             child: selected != null
                 ? ChatScreen(key: ValueKey('chat-$selected'), chatId: selected)
-                : _draft != null
+                : draft != null
                 ? ChatScreen(
-                    key: ValueKey('draft-${_draft!.draftKey}'),
-                    draft: _draft,
+                    key: ValueKey('draft-${draft.draftKey}'),
+                    draft: draft,
                     onCreated: (id) {
-                      if (mounted) setState(() => _draft = null);
+                      ref.read(draftChatProvider.notifier).open(null);
                       ref.read(selectedChatProvider.notifier).select(id);
                     },
                   )
@@ -411,14 +411,10 @@ class _ChatsHeader extends ConsumerWidget {
                 ),
                 if (searching) ...[
                   const SizedBox(height: 10),
-                  TextField(
+                  SearchField(
                     key: const ValueKey('chat-search-field'),
                     autofocus: true,
-                    style: const TextStyle(fontSize: 15),
-                    decoration: InputDecoration(
-                      hintText: s.t('search_hint'),
-                      isDense: true,
-                    ),
+                    hint: s.t('search_hint'),
                     onChanged: onQuery,
                   ),
                 ],
@@ -504,17 +500,10 @@ class _DesktopListHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          TextField(
+          SearchField(
             key: const ValueKey('chat-search-field'),
-            style: const TextStyle(fontSize: 14),
-            decoration: InputDecoration(
-              hintText: '${s.t('search_chats')} (Ctrl+K)',
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 12,
-                vertical: 8,
-              ),
-            ),
+            hint: '${s.t('search_chats')} (Ctrl+K)',
+            dense: true,
             onChanged: onQuery,
           ),
           const SizedBox(height: 12),

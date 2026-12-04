@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент InfoRow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: {{w}}px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <div style="display: flex; gap: 12px; padding: 14px 18px; border-top: {{border}}">
+    <span class="muted" style="flex: 0 0 150px; font-size: 14px">{{label}}</span>
+    <span class="{{valueCls}}" style="flex: 1; text-align: right; font-size: {{size}}; color: {{color}}; overflow-wrap: anywhere">{{value}}</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"label":{"editor":"text","default":"Адреса"},"value":{"editor":"text","default":"a3f2c81d0b7e4f6a92d5e1c07b3f9c1e"},"mono":{"editor":"boolean","default":true},"tint":{"editor":"enum","options":["text","lora"],"default":"text"},"first":{"editor":"boolean","default":true},"w":{"editor":"int","default":620},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":620,"height":50}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const mono = p.mono ?? (p.label == null);
+    return {
+      theme: p.theme ?? 'kestrel',
+      w: p.w ?? 620,
+      label: p.label ?? 'Адреса',
+      value: p.value ?? 'a3f2c81d0b7e4f6a92d5e1c07b3f9c1e',
+      valueCls: mono ? 'mono' : '',
+      size: mono ? '13.5px' : '14px',
+      color: p.tint === 'lora' ? 'var(--lora)' : 'var(--text)',
+      border: (p.first ?? true) ? '0' : '1px solid var(--line)'
+    };
+  }
+}
+</script>
+</body>
+</html>

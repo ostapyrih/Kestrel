@@ -13,18 +13,7 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-  <nav class="glass" aria-label="Розділи" style="flex: 0 0 84px; border-width: 0 1px 0 0; box-shadow: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0">
-    <div style="width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">K</div>
-    <sc-for list="{{rail}}" as="r" hint-placeholder-count="5">
-      <a href="{{r.href}}" title="{{r.hint}}" style="position: relative; width: 68px; padding: 8px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: {{r.bg}}; color: {{r.fg}}">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg>
-        <span style="font-size: 11px; font-weight: 600">{{r.label}}</span>
-        <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge" style="position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; font-size: 11px">{{r.badge}}</span></sc-if>
-      </a>
-    </sc-for>
-    <div style="flex: 1"></div>
-    <span class="muted" style="font-size: 11px">Ctrl+1…5</span>
-  </nav>
+  <div style="flex: none"><dc-import name="DesktopRail" active="lora" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
 
   <main style="flex: 1; min-width: 0; padding: 28px 36px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
     <div style="display: flex; align-items: center; gap: 12px">
@@ -76,14 +65,6 @@
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
-    const active = 'lora';
-    const rail = [
-      { id: 'chats', label: 'Чати', hint: 'Повідомлення (Ctrl+1)', href: 'Desktop.dc.html', icon: 'M4 5h16v11H9l-5 4z', badge: 3 },
-      { id: 'nodes', label: 'Вузли', hint: 'Вузли (Ctrl+2)', href: 'DesktopNodes.dc.html', icon: 'M5 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M19 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4M6.7 7l3.6 2M17.3 7l-3.6 2M12 12v4' },
-      { id: 'browser', label: 'Браузер', hint: 'Браузер (Ctrl+3)', href: 'DesktopBrowser.dc.html', icon: 'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18' },
-      { id: 'lora', label: 'LoRa', hint: 'LoRa (Ctrl+4)', href: 'DesktopLora.dc.html', icon: 'M12 21v-9M8.5 8.5a5 5 0 0 1 7 0M5.5 5.5a9 9 0 0 1 13 0' },
-      { id: 'settings', label: 'Налашт.', hint: 'Налаштування (Ctrl+5)', href: 'DesktopSettings.dc.html', icon: 'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4' }
-    ];
     const peers = [
       { name: 'Андрій', sig: '-97 dBm · SNR 6.5', when: '1 хв' },
       { name: 'Погода на горі', sig: '-112 dBm · SNR -4', when: '6 хв' },
@@ -93,7 +74,6 @@ class Component extends DCLogic {
     ];
     return {
       theme: this.props.theme ?? 'kestrel',
-      rail: rail.map((r) => ({ ...r, bg: r.id === active ? 'var(--accent-soft)' : 'transparent', fg: r.id === active ? 'var(--accent-text)' : 'var(--muted)', hasBadge: !!r.badge, badge: r.badge || 0 })),
       stats: [
         { label: 'Потужність', value: '22 dBm', sub: 'максимум плати' },
         { label: 'Ефір зайнятий', value: '3.2 %', sub: 'за 10 хв' },

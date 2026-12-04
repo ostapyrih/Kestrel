@@ -7,6 +7,7 @@ import 'bridge/codec.dart';
 import 'bridge/vault_service.dart';
 import 'node/node_service.dart';
 import 'platform.dart';
+import 'storage/chat_target.dart';
 import 'storage/database.dart';
 import 'storage/repo.dart';
 
@@ -42,6 +43,20 @@ class SelectedChat extends Notifier<int?> {
 
 final selectedChatProvider = NotifierProvider<SelectedChat, int?>(
   SelectedChat.new,
+);
+
+/// A conversation not created yet, open in the right-hand pane of the wide
+/// layout (shown when no chat is selected). Set from the chat list's "new
+/// chat" dialog and from the Nodes tab's "Message".
+class DraftChat extends Notifier<ChatTarget?> {
+  @override
+  ChatTarget? build() => null;
+
+  void open(ChatTarget? draft) => state = draft;
+}
+
+final draftChatProvider = NotifierProvider<DraftChat, ChatTarget?>(
+  DraftChat.new,
 );
 
 /// Composer text of draft conversations that was typed but not sent. Kept in

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: компонент SearchField</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}}" style="width: {{w}}px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <label style="position: relative; display: block">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+    <input class="input" placeholder="{{placeholder}}" aria-label="{{placeholder}}" style="font-size: 14px; padding: {{pad}} 12px {{pad}} 38px; width: 100%; box-sizing: border-box">
+  </label>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"placeholder":{"editor":"text","default":"Пошук"},"dense":{"editor":"boolean","default":false},"w":{"editor":"int","default":358},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":358,"height":44}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      w: this.props.w ?? 358,
+      placeholder: this.props.placeholder ?? 'Пошук',
+      pad: this.props.dense ? '9px' : '11px'
+    };
+  }
+}
+</script>
+</body>
+</html>

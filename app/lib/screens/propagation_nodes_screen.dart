@@ -146,13 +146,9 @@ class _PropagationNodesScreenState
       // the nodes scroll on their own card, the search stays put
       items: v == null ? null : children,
       children: [
-        TextField(
+        SearchField(
           key: const ValueKey('mail-search'),
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: pt(context, 'mail_search'),
-            isDense: true,
-          ),
+          hint: pt(context, 'mail_search'),
           onChanged: (q) => setState(() => _query = q),
         ),
         if (v == null)

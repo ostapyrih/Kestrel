@@ -6,17 +6,16 @@ one `project/*.dc.html` file.
 
 ## Pages and screens
 
-| Page | Files |
+| Page | Rows and files |
 |---|---|
-| Main (phone tabs) | `Main` (chat list), `Nodes` (announces: people, pages, propagation nodes), `Chat`, `Browser`, `Lora`, `Settings`, `TabBar` (imported by the tab screens: `active`, `unread`, `loraOn`) |
-| New and planned | `ReactSheet` (reactions and message actions), `AttachSheet`, `LocationShare` (once or live), `PaperMessage`, `Call`, `NodesMap` |
-| Chats | `NewChat`, `ChatSelect` (multi-select), `DeleteChat` (dialog), `ContactSheet`, `MessageSheet` |
-| Settings | `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `About`, `UpdateDialog` |
-| Browser and LoRa | `BrowserNodes`, `Bookmarks`, `LoraDevice` (BLE/USB scan), `LoraChannel` (presets, parameters, legal max), `LoraRegs` (dialog) |
-| RRC rooms and bridge | `Rooms`, `Room`, `RoomJoin`, `BridgeSettings`, `BridgeSetup`. Rooms are first-class chats (Усі / Люди / Кімнати filter) and are joined directly from your address; bridge rooms from MeshChatX are a second source in the same list (plan: phase RRC) |
-| Desktop | Chats: `Desktop`, `DesktopNewChat`, `DesktopContact`, `DesktopMuteMenu` (mute duration, anchored to the switch), `DesktopMessageMenu` (right click, at the pointer), `DesktopLocation`, `DesktopAttach` (the + menu), `DesktopVoice` (stub), `DesktopCall`. Rooms: `DesktopRoom`, `DesktopJoinRoom`. Sections: `DesktopNodes`, `DesktopBrowser`, `DesktopBrowserHistory`, `DesktopLora`, `DesktopLoraConnect`. Settings: `DesktopProfile`, `DesktopDevices`, `DesktopDeviceMenu` (device actions), `DesktopJoinGroup` (modal), `DesktopNetwork`, `DesktopIntervalMenu` (mail check interval), `DesktopNotifications`, `DesktopSettings` (appearance), `DesktopBridge`, `DesktopAbout` |
-| Desktop parts | `DesktopRail`, `DesktopChatList`, `DesktopChatPane`, `DesktopSettingsNav`: imported by the desktop screens, edit once |
+| Phone | Tabs: `Main` (chat list), `Nodes` (everything heard: people, pages, room hubs, mail nodes), `Chat`, `Browser`, `Lora`, `Settings`. Chats and rooms: `NewChat`, `ChatSelect`, `DeleteChat`, `ContactSheet`, `MessageSheet`, `ReactSheet`, `AttachSheet`, `LocationShare`, `PaperMessage`, `Call`, `Rooms`, `Room`, `RoomJoin`. Settings: `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `BridgeSettings`, `BridgeSetup`, `About`, `UpdateDialog`. Nodes, browser and LoRa: `NodesMap`, `BrowserNodes`, `Bookmarks`, `BrowserIdentify`, `LoraDevice`, `LoraChannel`, `LoraRegs` |
+| Desktop | Chats and rooms: `Desktop`, `DesktopNewChat`, `DesktopContact`, `DesktopMessageMenu` (right click), `DesktopMuteMenu`, `DesktopLocation`, `DesktopAttach`, `DesktopVoice`, `DesktopCall`, `DesktopRoom`, `DesktopJoinRoom`. Sections: `DesktopNodes` (list and the selected node), `DesktopBrowser`, `DesktopBrowserHistory`, `DesktopLora`, `DesktopLoraConnect`. Settings: `DesktopProfile`, `DesktopDevices`, `DesktopDeviceMenu` (tweak `device`: another device or this one, with "leave group"), `DesktopJoinGroup`, `DesktopNetwork`, `DesktopIntervalMenu`, `DesktopNotifications`, `DesktopSettings` (appearance), `DesktopBridge`, `DesktopAbout` |
+| Components | Shared by the mockups and the app: `TabBar`, `TopBarNav`, `ChatTopBar`, `MessageBubble`, `Composer`, `ReactionBar`, `MenuCard`, `AttachTile`, `AddressField`, `StatusChips`; lists: `SearchField`, `ListRow` (people, pages, mail nodes, hubs, browser nodes, bookmarks, history), `InfoRow` (label and value on a detail card). Desktop parts imported by the desktop screens (edit once): `DesktopRail`, `DesktopChatList`, `DesktopChatPane`, `DesktopSettingsNav`, `DesktopListPane` (the 360 px list of Nodes and Browser) |
 | Palette | `ThemeCompare` (all themes side by side), `Palette` (tune colours live) |
+
+Screens of features not built yet (RRC rooms, calls, voice, paper messages, the node map) sit
+in the row of their section like the rest; inside them a dashed outline and a "Скоро" chip
+mark what is still a stub.
 
 Back buttons, rows and tabs are prototype links between the files, so the canvas can play
 the flows.
