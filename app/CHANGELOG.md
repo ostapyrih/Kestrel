@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.21.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.5...app-v0.21.0) (2026-12-04)
+
+
+A desktop without a radio can now send through your phone's LoRa, the NomadNet browser is redesigned and renders full Micron, and nodes heard over LoRa are tagged on every device.
+
+- **LoRa through another device:** when this device has no radio and no path to the recipient, a paired device with an RNode sends the message over LoRa; the chat shows it delivered with the LoRa tag.
+- **Browser:** new look on phone and desktop (address pill, Page / Nodes / Bookmarks, desktop list pane with history by day, "identify yourself" dialog). Micron tables, images (loaded automatically on fast links) and partials; centred and right-aligned ASCII art no longer drifts.
+- **Sync:** bookmarks and history from another device show up at once; LoRa tags sync between devices.
+
+### Compatibility
+
+- Device sync: additive. Older apps ignore the new presence flag and the elay record (they simply never relay); the browser op lora.seen raises the sync semantics version to 3, so an updated app replays the vault once.
+- Database schema 12 (new column, migrated automatically).
+- Bridge: no protocol change; any bridge 0.x works as before.
+
+### Features
+
+* **app:** Micron tables/images/partials, browser redesign, LoRa tags ([#113](https://github.com/ostapyrih/Kestrel/issues/113)) ([33e93a7](https://github.com/ostapyrih/Kestrel/commit/33e93a7322c0c37f26914e80d3ab436d62df0c0d))
+* **app:** send over a sibling's LoRa radio; docs refresh ([#115](https://github.com/ostapyrih/Kestrel/issues/115)) ([37860d5](https://github.com/ostapyrih/Kestrel/commit/37860d59f32ac8f7a46f9a826cbc3c5e144ee954))
+
 ## [0.20.5](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.4...app-v0.20.5) (2026-12-04)
 
 
