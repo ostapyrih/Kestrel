@@ -8,6 +8,7 @@ import '../platform.dart';
 import '../providers.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
+import 'installer.dart' show macSandboxed;
 import 'release_key.dart';
 import 'releases.dart';
 import 'update_outcome.dart';
@@ -228,6 +229,13 @@ class UpdateDialog extends ConsumerWidget {
                   updateErrorText(context, st),
                   key: const ValueKey('update-error'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              if (macSandboxed && st.status != UpdateStatus.error) ...[
+                const SizedBox(height: 16),
+                Text(
+                  ut(context, 'upd_mac_drag'),
+                  key: const ValueKey('update-mac-drag'),
                 ),
               ],
               if (st.manualOnly) ...[
