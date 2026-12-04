@@ -17,11 +17,14 @@ SRC = ROOT / "assets" / "icon"
 OUT = ROOT / "app" / "assets" / "tray"
 OUT.mkdir(parents=True, exist_ok=True)
 
-full = Image.open(SRC / "kestrel-1024.png").convert("RGBA")
+# the rounded macOS tile without its margin reads better at tray sizes
+full = Image.open(SRC / "kestrel-macos-1024.png").convert("RGBA").crop((96, 96, 928, 928))
 full.resize((64, 64), Image.LANCZOS).save(OUT / "tray.png")
 full.save(OUT / "tray.ico", sizes=[(16, 16), (24, 24), (32, 32), (48, 48)])
 
 fg = Image.open(SRC / "kestrel-foreground-1024.png").convert("RGBA")
+# keep the bird, drop its soft shadow (alpha under 0.5)
+fg.putalpha(fg.getchannel("A").point(lambda v: v if v > 128 else 0))
 bird = fg.crop(fg.getbbox())
 side = max(bird.size)
 canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
