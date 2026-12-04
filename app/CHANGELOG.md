@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.0.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.22.1...app-v1.0.0) (2026-12-04)
+
+
+Kestrel 1.0.0: the new design is complete on every platform, with a new app icon. Devices can leave a group, and desktop Nodes is a full two-pane view. An iPhone with an RNode keeps receiving over LoRa in the background.
+
+- **New icon:** a cream kestrel on the rust of the Kestrel theme. macOS gets its own rounded tile, and the tray icons follow.
+- **Leave a group:** your own device in My devices has "Leave group". A device that leaves, or is removed by another device, deletes the group's data and starts over with a new address. The last device left keeps the history and the address.
+- **Desktop Nodes:**
+  - The selected node fills the right pane: full address, type, distance, last heard, and the LoRa signal.
+  - "Message" opens the chat in Chats instead of a full-screen page with no way back.
+  - A map button shows the planned node map. It is also on the phone.
+- **Node names:** icon glyphs that showed as empty boxes are removed. Nodes with the same name show their short address.
+- **Browser on desktop:** pages use the whole pane, so wide pages are no longer shrunk to a tiny font. Bookmark rows show hover again.
+- **macOS updates:** the sandboxed app cannot replace itself, so the update opens the verified disk image to drag into Applications.
+- **iOS in the background:** with an RNode connected over Bluetooth, iOS wakes Kestrel for every packet. Messages over LoRa arrive and notify while the phone is locked.
+- **One look everywhere:** lists, search fields, detail rows and the desktop list pane are shared components, the same in the app and the mockups.
+
+### Compatibility
+
+- Device sync: leaving and removal use two new record kinds. Devices on older versions ignore them, so update every device of a group before you leave or remove one.
+- Pairing, database and vault: no change from 0.22.
+- Bridge: no protocol change (`protocol_version` 2); any bridge 0.x works as before.
+
+
+### Features
+
+* **app:** iOS keeps receiving over LoRa in the background ([#131](https://github.com/ostapyrih/Kestrel/issues/131)) ([481b9e7](https://github.com/ostapyrih/Kestrel/commit/481b9e701a61d1f4e351a994bba25c4024c440ff))
+* leave a group; a removed device deletes the group data and gets a new address ([#127](https://github.com/ostapyrih/Kestrel/issues/127)) ([47f3189](https://github.com/ostapyrih/Kestrel/commit/47f3189df6a1070a9e10f9f1af510b290ab9c61e))
+
+
+### Bug Fixes
+
+* **app:** desktop Nodes, wider pages, bookmark hover, new icon ([#129](https://github.com/ostapyrih/Kestrel/issues/129)) ([df84811](https://github.com/ostapyrih/Kestrel/commit/df8481191d4c38e44ef1cb88c21abe1794b3f700))
+* **app:** node names without empty boxes; repeated names show the address ([#128](https://github.com/ostapyrih/Kestrel/issues/128)) ([96684b3](https://github.com/ostapyrih/Kestrel/commit/96684b301d3499afd03e80cd51b172b11f010965))
+* **app:** updating on macOS opens the verified disk image ([#126](https://github.com/ostapyrih/Kestrel/issues/126)) ([a85509f](https://github.com/ostapyrih/Kestrel/commit/a85509fbfb883876326f221d1df0f30cfb397947))
+
 ## [0.22.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.22.0...app-v0.22.1) (2026-12-04)
 
 
