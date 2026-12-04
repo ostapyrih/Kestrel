@@ -83,7 +83,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | P | `reticulum` on pub.dev (version = RNS release) | ✅ 1.6.2 (2026-12-03), 1.6.2+1; `sendPacked` and the media request data wait in "Unreleased" |
 | C | RNS 1.6.2 / LXMF 1.3.2 compatibility | ✅ app 0.17.0; the bridge stays on `rns==1.6.1` until its integration test passes under 1.6.2 stamp enforcement |
 | D | Desktop builds (Windows, macOS, Linux) | ✅; own title bar on Windows/Linux 0.20.0; verify the unsigned macOS keychain on a real Mac |
-| UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | 🟡 app 0.18.0–0.21.0: foundation, navigation, settings, chats, browser, LoRa (R0–R5); Nodes tab (R6) next release. Left: rooms (R7), stubs (R8), finish (R9) |
+| UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | ✅ app 0.18.0–1.0.0: foundation, navigation, settings, chats, browser, LoRa, Nodes with the planned map, shared list components; rooms get their screens with native RRC |
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
 | M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | ⬜ |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
