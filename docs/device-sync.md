@@ -69,7 +69,7 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
 * **Kinds**: built in: `devices` (device list), `name` (`{name, rev}`), `ratchets` (`{list: [{k, t}], tb}`, merged into G's destination,
   `tb` observed by the announce timebase), `rekey`. App kinds: `messages` (`{hash, peer, peer_name?, incoming, text, title?, ts (ms),
   route?, state?}`, upsert by LXMF hash, state only moves forward), `delete_chat` (`{peer, before_ts}`; tombstone under device id
-  `group`), `read` (`{peer}`), `browser` (`{ops}` as in bridge protocol 9.5; the group sync consumes the dirty marks when a group is
+  `group`), `read` (`{peer}`), `relay` (targeted, below), `browser` (`{ops}` as in bridge protocol 9.5; the group sync consumes the dirty marks when a group is
   active).
 * **`identity`** (versioned, `IdentityChange`): `{v: 1, priv (G' private key), gen, replaces (hash of the old G), name, name_rev,
   ratchets: [{k, t}], stamp?, tb}`. `gen` is a monotonic generation kept in `GroupState` (`id_gen`, `id_hash`; it also travels in the
@@ -78,8 +78,7 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   stamp, taking name and timebase), restarts the election so the announcer announces G' at once while the others stay silent, stops
   answering for the old G (destination deregistered) and keeps the old-G chats as history (chats are keyed by the account, so new
   messages to contacts simply go from G'). Sent to every sibling over the normal channel (direct, propagation fallback). The
-  record is an ordinary encrypted record, so a removed device (new key epoch) never receives it. No new vault blob kind:
-  `kSyncSemanticsVersion` stays 2.
+  record is an ordinary encrypted record, so a removed device (new key epoch) never receives it. No new vault blob kind.
 * **History backfill** (`DeviceBackfill`, app: `history_backfill.dart`): after pairing the new device pulls the group's history from
   the pairing host (rotating to another sibling when it does not answer). The pull is symmetric: every device pulls the full
   history once from every sibling, so the host also gets the chats that only the new device had. A sibling is pulled from when it
@@ -94,7 +93,7 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   rotating siblings. Batches travel directly when the sibling is online (large ones upgrade to a link/resource), otherwise via the propagation node.
 * **Presence and election** (`GroupAnnouncer`): every 10 s (2 min when the only transport is LoRa) each device sends every
   sibling a signed presence packet `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep, iv
-  (own presence interval, s)}`) to `kestrel.group.presence`. The same body is the `app_data` of the presence destination's announce,
+  (own presence interval, s), lr? (a LoRa radio is online)}`) to `kestrel.group.presence`. The same body is the `app_data` of the presence destination's announce,
   and the announcer listens to `Reticulum.announces`: a data packet needs a path to the sibling, an announce is flooded by every
   transport, so presence works before any path exists and each announce creates the path the data needs. Announces are flooded
   through the whole network, so they are rare (edge case E35): while no sibling is alive the presence destination is announced with
@@ -115,6 +114,12 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   propagation inbox (`inboxSyncEnabled`, persist first, then the haves). Every message a device receives is forwarded as a `messages`
   record; every message typed on any device is sent as G and published, delivery state follows as later records. All devices dedupe by
   LXMF message hash.
+* **LoRa relay**: a device with no radio of its own that has no path to a recipient (6 s after the message is ready) sends a
+  targeted `relay` record `{hash, packed}` to a live sibling that advertises `lr` (one with internet first). The sibling queues the
+  packed bytes unchanged (`LxmRouter.sendPacked`, no propagation fallback), so the recipient dedupes whichever copy arrives second;
+  the sender keeps trying its own way too. When the sibling's copy is delivered it publishes a `messages` record with
+  `state: delivered` and `transport` (`lora`); the sender stops its own attempt and never moves the message back from delivered.
+  The sender logs `relay` with the sibling's name.
 * **Announce spacing**: a young interface that bursts announces gets them held by transports (RNS ingress control, observed in the
   tests: the 4th announce within a second stays unseen for about a minute). The app spaces the device-key announces by 2 s.
 
@@ -132,7 +137,7 @@ Known edge cases and risks of the whole device-sync path (presence, election,
 `DeviceSync`, backfill, group runtime, network layer) are listed with priority
 and test coverage in [edge-cases.md](edge-cases.md).
 * The bridge vault is not yet wired as a `SyncTransport` (the interface and `ingest` dedupe exist); the vault keeps uploading the
-  old per-device history semantics (`kSyncSemanticsVersion` stays 2: no new vault blob kind).
+  old per-device history semantics (`kSyncSemanticsVersion` 3 only adds the browser op `lora.seen`).
 * A sibling that is offline during "Change address" receives the `identity` record when it is next reachable (propagation node or
   gap request); until then it still announces nothing for G (silent) but answers for the old G.
 * Backfill is pulled from one device at a time (siblings one after another); the history is a snapshot per phase (a message arriving meanwhile arrives as a

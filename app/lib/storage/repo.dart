@@ -1055,6 +1055,10 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     final cut = await groupTombstone(peer, db: exec);
     if (cut != null && tsMs <= cut) return false;
     final state = d['state'] is String ? d['state']! as String : null;
+    // how the sending device delivered it (a sibling relaying over LoRa)
+    final transport = const {'tcp', 'lora'}.contains(d['transport'])
+        ? d['transport']! as String
+        : null;
     const rank = {
       MsgStatus.failed: 0,
       MsgStatus.queued: 1,
@@ -1074,7 +1078,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
           (rank[state] ?? -1) > (rank[cur] ?? -1)) {
         await exec.update(
           'messages',
-          {'status': state},
+          {'status': state, 'transport': ?transport},
           where: 'id = ?',
           whereArgs: [existing.first['id']],
         );
@@ -1103,7 +1107,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       'ts': tsMs,
       'sender_identity': 'B',
       'route': route,
-      'transport': 'none',
+      'transport': transport ?? 'none',
       'status': incoming
           ? MsgStatus.received
           : (rank.containsKey(state) && state != MsgStatus.queued

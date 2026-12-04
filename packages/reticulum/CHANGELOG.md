@@ -10,6 +10,8 @@
 - **Paper messages:** `LxmRouter.paperMessage` writes an `lxm://` URI (one QR code),
   `LxmRouter.ingestPaperUri` imports one; `LXMessage.paperPacked` / `paperUri` /
   `decodePaperUri`. URIs match Python LXMF 1.3.2 byte for byte.
+- `LxmRouter.sendPacked` queues a message another holder of the same identity already packed
+  (bytes and hash unchanged, so the recipient dedupes copies that arrive another way).
 - `NomadClient.fetch` takes any request data (`Map<String, Object?>`), so pages can load
   images from a node's `/media` handler (`nomadMediaRequestData`), which allows file-sized
   responses.

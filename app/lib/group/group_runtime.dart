@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:kestrel_core/kestrel_core.dart';
 import 'package:reticulum/reticulum.dart';
@@ -57,6 +58,9 @@ class GroupRuntime {
     this.onName,
     this.onIdentity,
     this.browser,
+    this.lora,
+    this.onRelay,
+    this.onDelivered,
     this.presenceInterval = const Duration(seconds: 10),
   });
 
@@ -81,6 +85,16 @@ class GroupRuntime {
   /// announcer (and restarts the runtime).
   final Future<void> Function(IdentityChange change)? onIdentity;
   final BrowserSyncStore? browser;
+
+  /// True while this device has a LoRa radio online (told to the siblings).
+  final bool Function()? lora;
+
+  /// A sibling asks this device to send a packed message of G over its
+  /// LoRa radio (`relay` record).
+  final Future<void> Function(Uint8List packed, String fromDevice)? onRelay;
+
+  /// A sibling reports an outgoing message as delivered (stop sending it).
+  final void Function(String hash)? onDelivered;
   final Duration presenceInterval;
 
   late LxmRouter deviceRouter;
@@ -113,8 +127,7 @@ class GroupRuntime {
           name: d.name,
           isOnline:
               d.id == group.ownId || (anyOnline && alive.containsKey(d.id)),
-          heardAgoSec:
-              seen[d.id] == null ? null : now - seen[d.id]!.heardAt,
+          heardAgoSec: seen[d.id] == null ? null : now - seen[d.id]!.heardAt,
           viaAnnounce: seen[d.id]?.viaAnnounce ?? false,
           announcing: anyOnline && (alive[d.id]?.announcing ?? false),
           pathKnown: d.id == group.ownId
@@ -176,6 +189,7 @@ class GroupRuntime {
       deviceKey: group.deviceIdentity,
       state: group.state,
       internet: internet,
+      lora: lora,
       onRole: (on) async {
         await onRole(on);
         if (on) unawaited(sync.announceGroup(groupRouter));
@@ -269,7 +283,9 @@ class GroupRuntime {
     if (!_ready) return;
     sync.resetGapAttempts(id);
     final dev = group.state.devices[id];
-    if (dev != null && !dev.removed && !rns.transport.hasPath(dev.lxmfAddress)) {
+    if (dev != null &&
+        !dev.removed &&
+        !rns.transport.hasPath(dev.lxmfAddress)) {
       unawaited(rns.requestPath(dev.lxmfAddress).catchError((Object _) {}));
     }
     unawaited(announceDevice(force: false, immediate: true));
@@ -309,7 +325,17 @@ class GroupRuntime {
       final d = r.data;
       switch (r.kind) {
         case SyncKind.messages:
-          if (d is Map) await repo.applySyncedMessage(d);
+          if (d is Map) {
+            await repo.applySyncedMessage(d);
+            if (d['incoming'] != true &&
+                d['state'] == 'delivered' &&
+                d['hash'] is String) {
+              onDelivered?.call(d['hash']! as String);
+            }
+          }
+        case SyncKind.relay:
+          final p = d is Map ? d['packed'] : null;
+          if (p is Uint8List) await onRelay?.call(p, r.origin);
         case SyncKind.deleteChat:
           if (d is Map && d['peer'] is String && d['before_ts'] is num) {
             await repo.applySyncedDelete(
@@ -348,6 +374,7 @@ class GroupRuntime {
     required int tsMs,
     String? route,
     String? state,
+    String? transport,
   }) => sync.publish(SyncKind.messages, {
     'hash': hash,
     'peer': peer,
@@ -358,12 +385,35 @@ class GroupRuntime {
     'ts': tsMs,
     'route': ?route,
     'state': ?state,
+    'transport': ?transport,
   });
 
   Future<void> publishDelete(String peer, int beforeTsMs) => sync.publish(
     SyncKind.deleteChat,
     {'peer': peer, 'before_ts': beforeTsMs / 1000},
   );
+
+  /// A live sibling with a LoRa radio online (one that also reaches the
+  /// internet first), or null.
+  String? get loraSibling {
+    if (!_ready) return null;
+    final s = [
+      for (final e in announcer.alive.entries)
+        if (e.value.lora) e.value,
+    ]..sort((a, b) => a.internet == b.internet ? 0 : (a.internet ? -1 : 1));
+    return s.isEmpty ? null : s.first.id;
+  }
+
+  /// Name of device [id] in the group.
+  String deviceName(String id) => group.state.devices[id]?.name ?? id;
+
+  /// Asks [sibling] to send the packed message [packed] over its LoRa radio.
+  Future<void> relay(String sibling, String hash, Uint8List packed) =>
+      sync.publishTargeted(
+        SyncKind.relay,
+        {'hash': hash, 'packed': packed},
+        [sibling],
+      );
 
   Future<void> publishRead(String peer) =>
       sync.publish(SyncKind.read, {'peer': peer});

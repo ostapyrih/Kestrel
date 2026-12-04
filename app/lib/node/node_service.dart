@@ -303,6 +303,9 @@ class NodeService {
         unawaited(Future<void>(() => _adoptIdentity(c)));
       },
       browser: BrowserSyncStore(repo.adb),
+      lora: () => _anyExtraOnline,
+      onRelay: _onRelay,
+      onDelivered: (h) => _chain(() => _onSiblingDelivered(h)),
     );
     _runtime = rt;
     // silent until the election says otherwise
@@ -1255,10 +1258,20 @@ class NodeService {
   }
 
   Future<void> _onOutboundEvent(LxmOutboundEvent e) async {
+    if (e.tag?.startsWith(_relayTag) ?? false) return _onRelayEvent(e);
     final oid = int.tryParse(e.tag ?? '');
     if (oid == null) return;
     final ob = await repo.outbox(oid);
     if (ob == null) return;
+    if (e.stage == 'ready') unawaited(_maybeRelay(e.hash, ob.messageId));
+    // a sibling already delivered it (relayed over LoRa): never step back
+    if ((await repo.message(ob.messageId))?.status == MsgStatus.delivered &&
+        e.state != LxmState.delivered) {
+      if (e.stage != 'queued') {
+        await repo.addLog(ob.messageId, e.stage, detail: e.error, at: e.at);
+      }
+      return;
+    }
     final status = switch (e.state) {
       LxmState.generating || LxmState.outbound => MsgStatus.queued,
       LxmState.sending => MsgStatus.sending,
@@ -1299,6 +1312,102 @@ class NodeService {
     if (e.stage != 'queued') {
       await repo.addLog(ob.messageId, e.stage, detail: e.error, at: e.at);
     }
+  }
+
+  // ------------------------------------------------------------ LoRa relay
+
+  static const _relayTag = 'relay:';
+
+  /// How long a device without a radio waits for a path to the recipient
+  /// before it hands the message to a sibling that has LoRa.
+  static Duration relayPathWait = const Duration(seconds: 6);
+  final Set<String> _relayed = {};
+  final Map<String, LxmOutbound> _relaying = {};
+
+  /// This device has no radio and no path to the recipient, but a sibling
+  /// has LoRa online: hand it the packed message to send too. The bytes are
+  /// the same, so the recipient dedupes whichever copy arrives second.
+  Future<void> _maybeRelay(Uint8List hash, int messageId) async {
+    final rt = _runtime;
+    final rns = _rns;
+    if (rt == null || rns == null || _anyExtraOnline) return;
+    final h = toHex(hash);
+    if (_relayed.contains(h)) return;
+    LxmOutbound? o;
+    for (final p in router.pending) {
+      if (toHex(p.hash) == h) o = p;
+    }
+    if (o == null || o.method == LxmfMethod.propagated) return;
+    final dest = o.message.destinationHash;
+    if (!rns.transport.hasPath(dest)) {
+      await rns.transport
+          .awaitPath(dest, timeout: relayPathWait)
+          .catchError((Object _) => false);
+    }
+    if (rns.transport.hasPath(dest) || o.state.terminal) return;
+    final sib = rt.loraSibling;
+    final packed = o.message.packed;
+    if (sib == null || packed == null || !_relayed.add(h)) return;
+    try {
+      await rt.relay(sib, h, packed);
+      await repo.addLog(messageId, 'relay', detail: rt.deviceName(sib));
+    } on Object {
+      _relayed.remove(h);
+    }
+  }
+
+  /// A sibling without a path asks this device to send its message over LoRa
+  /// (the `relay` record; public for tests).
+  Future<void> relayForSibling(Uint8List packed, String fromDevice) =>
+      _onRelay(packed, fromDevice);
+
+  Future<void> _onRelay(Uint8List packed, String fromDevice) async {
+    if (!_anyExtraOnline || _router == null) return;
+    try {
+      final o = await router.sendPacked(packed, tag: '$_relayTag$fromDevice');
+      _relaying[toHex(o.hash)] = o;
+    } on Object {
+      // not ours or malformed: ignore
+    }
+  }
+
+  /// A relayed message was delivered: record it and tell the group (the
+  /// sender stops trying and shows it as delivered over LoRa).
+  Future<void> _onRelayEvent(LxmOutboundEvent e) async {
+    final h = toHex(e.hash);
+    final o = _relaying[h];
+    if (e.state.terminal) _relaying.remove(h);
+    if (o == null || e.state != LxmState.delivered) return;
+    final m = o.message;
+    final d = <String, Object?>{
+      'hash': h,
+      'peer': toHex(m.destinationHash),
+      'incoming': false,
+      'text': m.contentAsString,
+      if (m.title.isNotEmpty) 'title': m.titleAsString,
+      'ts':
+          ((m.timestamp ?? DateTime.now().millisecondsSinceEpoch / 1000) * 1000)
+              .round(),
+      'state': MsgStatus.delivered,
+      'transport': transportOf(e.interface),
+    };
+    await repo.applySyncedMessage(d);
+    await _runtime?.publishMessage(
+      hash: h,
+      peer: d['peer']! as String,
+      incoming: false,
+      text: d['text']! as String,
+      title: d['title'] as String?,
+      tsMs: d['ts']! as int,
+      state: MsgStatus.delivered,
+      transport: d['transport']! as String,
+    );
+  }
+
+  /// A sibling delivered one of our outgoing messages: stop sending it.
+  Future<void> _onSiblingDelivered(String hash) async {
+    if (_router == null) return;
+    await router.cancel(fromHex(hash));
   }
 
   // ---------------------------------------------------------------- lifecycle
