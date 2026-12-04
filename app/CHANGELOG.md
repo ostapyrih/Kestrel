@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.0.0](https://github.com/ostapyrih/Kestrel/compare/app-v0.22.1...app-v1.0.0) (2026-12-04)
+
+
+### Features
+
+* **app:** iOS keeps receiving over LoRa in the background ([#131](https://github.com/ostapyrih/Kestrel/issues/131)) ([481b9e7](https://github.com/ostapyrih/Kestrel/commit/481b9e701a61d1f4e351a994bba25c4024c440ff))
+* leave a group; a removed device deletes the group data and gets a new address ([#127](https://github.com/ostapyrih/Kestrel/issues/127)) ([47f3189](https://github.com/ostapyrih/Kestrel/commit/47f3189df6a1070a9e10f9f1af510b290ab9c61e))
+
+
+### Bug Fixes
+
+* **app:** desktop Nodes, wider pages, bookmark hover, new icon ([#129](https://github.com/ostapyrih/Kestrel/issues/129)) ([df84811](https://github.com/ostapyrih/Kestrel/commit/df8481191d4c38e44ef1cb88c21abe1794b3f700))
+* **app:** node names without empty boxes; repeated names show the address ([#128](https://github.com/ostapyrih/Kestrel/issues/128)) ([96684b3](https://github.com/ostapyrih/Kestrel/commit/96684b301d3499afd03e80cd51b172b11f010965))
+* **app:** updating on macOS opens the verified disk image ([#126](https://github.com/ostapyrih/Kestrel/issues/126)) ([a85509f](https://github.com/ostapyrih/Kestrel/commit/a85509fbfb883876326f221d1df0f30cfb397947))
+
 ## [0.22.1](https://github.com/ostapyrih/Kestrel/compare/app-v0.22.0...app-v0.22.1) (2026-12-04)
 
 
