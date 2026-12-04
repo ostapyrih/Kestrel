@@ -176,15 +176,27 @@ class Channel {
 
   /// Completes when [isReadyToSend] (true) or after [timeout] / when the
   /// channel closes (false).
-  Future<bool> whenReady({Duration timeout = const Duration(seconds: 15)}) {
-    if (isReadyToSend) return Future.value(true);
-    if (_closed) return Future.value(false);
-    final c = Completer<void>();
-    _readyWaiters.add(c);
-    return c.future.then((_) => isReadyToSend).timeout(timeout, onTimeout: () {
-      _readyWaiters.remove(c);
-      return isReadyToSend;
-    });
+  ///
+  /// A wake-up that finds the channel still not ready (another sender took
+  /// the window, or the link is between states) waits again until [timeout].
+  Future<bool> whenReady({
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    final deadline = DateTime.now().add(timeout);
+    while (!isReadyToSend) {
+      if (_closed) return false;
+      final left = deadline.difference(DateTime.now());
+      if (left <= Duration.zero) return false;
+      final c = Completer<void>();
+      _readyWaiters.add(c);
+      try {
+        await c.future.timeout(left);
+      } on TimeoutException {
+        _readyWaiters.remove(c);
+        return isReadyToSend;
+      }
+    }
+    return true;
   }
 
   void _wakeReady() {
