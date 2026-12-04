@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
@@ -385,11 +386,20 @@ class SettingsPage extends StatelessWidget {
     required this.title,
     required this.children,
     this.actions,
+    this.items,
+    this.itemsEmpty,
   });
 
   final String title;
   final List<Widget> children;
   final List<Widget>? actions;
+
+  /// A long list under [children]: its rows scroll on a card of their own
+  /// while the rest stays put ([HeaderListLayout]).
+  final List<Widget>? items;
+
+  /// Shown instead of the card when [items] is empty.
+  final Widget? itemsEmpty;
 
   /// The page fills the desktop settings pane (wide window, first route).
   static bool isDesktopPane(BuildContext context) =>
@@ -413,29 +423,199 @@ class SettingsPage extends StatelessWidget {
       if (desktop && (actions?.isNotEmpty ?? false))
         Wrap(spacing: 8, runSpacing: 8, children: actions!),
     ];
+    final padding = desktop
+        ? const EdgeInsets.fromLTRB(40, 28, 40, 28)
+        : const EdgeInsets.fromLTRB(16, 14, 16, 24);
+    final gap = desktop ? 14.0 : 12.0;
     return Scaffold(
       appBar: desktop
           ? null
           : TopBarNav(title: title, actions: actions ?? const []),
       body: Align(
-        // desktop: the page sits in the middle of the pane
-        alignment: desktop ? Alignment.topCenter : Alignment.topLeft,
+        // a wide window: the page sits in the middle (the settings pane and
+        // the pages opened from it alike)
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
-          child: ListView(
-            padding: desktop
-                ? const EdgeInsets.fromLTRB(40, 28, 40, 28)
-                : const EdgeInsets.fromLTRB(16, 14, 16, 24),
-            children: [
-              for (final (i, c) in items.indexed) ...[
-                if (i > 0) SizedBox(height: desktop ? 14 : 12),
-                c,
-              ],
-            ],
-          ),
+          child: this.items != null
+              ? HeaderListLayout(
+                  header: items,
+                  items: this.items!,
+                  empty: itemsEmpty,
+                  padding: padding,
+                  gap: gap,
+                )
+              : ListView(
+                  padding: padding,
+                  children: [
+                    for (final (i, c) in items.indexed) ...[
+                      if (i > 0) SizedBox(height: gap),
+                      c,
+                    ],
+                  ],
+                ),
         ),
       ),
     );
+  }
+}
+
+/// A page with a long list: the [header] stays put and only the [items]
+/// scroll, on a card of their own (rows separated by hairlines) that is as
+/// tall as its rows and at most the space left. When the window is too short
+/// to leave [minList] for the list, the whole page scrolls instead.
+class HeaderListLayout extends StatefulWidget {
+  const HeaderListLayout({
+    super.key,
+    required this.header,
+    required this.items,
+    this.empty,
+    this.card = true,
+    this.cardColor,
+    this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 24),
+    this.gap = 12,
+    this.minList = 200,
+  });
+
+  final List<Widget> header;
+  final List<Widget> items;
+
+  /// Shown instead of the list when [items] is empty.
+  final Widget? empty;
+
+  /// The rows on a rounded card (`.card.list`); off: bare rows (`.list`).
+  final bool card;
+  final Color? cardColor;
+  final EdgeInsets padding;
+  final double gap;
+  final double minList;
+
+  @override
+  State<HeaderListLayout> createState() => _HeaderListLayoutState();
+}
+
+class _HeaderListLayoutState extends State<HeaderListLayout> {
+  double? _headerHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final head = _SizeReporter(
+      onSize: (s) {
+        if (s.height != _headerHeight) setState(() => _headerHeight = s.height);
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (i, w) in widget.header.indexed) ...[
+            if (i > 0) SizedBox(height: widget.gap),
+            w,
+          ],
+        ],
+      ),
+    );
+    Widget list({required bool scroll}) {
+      final rows = ListView(
+        key: const ValueKey('header-list-rows'),
+        shrinkWrap: true,
+        primary: false,
+        padding: EdgeInsets.zero,
+        physics: scroll ? null : const NeverScrollableScrollPhysics(),
+        children: [
+          for (final (i, w) in widget.items.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
+            w,
+          ],
+        ],
+      );
+      if (!widget.card) return rows;
+      return Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: widget.cardColor ?? c.surface,
+          border: Border.all(color: c.line),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Material(type: MaterialType.transparency, child: rows),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final h = _headerHeight;
+        final room = box.maxHeight - widget.padding.vertical - widget.gap;
+        final fits =
+            box.maxHeight.isFinite && (h == null || room - h >= widget.minList);
+        final hasHeader = widget.header.isNotEmpty;
+        if (widget.items.isEmpty) {
+          return ListView(
+            padding: widget.padding,
+            children: [
+              head,
+              if (widget.empty != null) ...[
+                if (hasHeader) SizedBox(height: widget.gap),
+                widget.empty!,
+              ],
+            ],
+          );
+        }
+        if (!fits) {
+          return ListView(
+            padding: widget.padding,
+            children: [
+              head,
+              if (hasHeader) SizedBox(height: widget.gap),
+              list(scroll: false),
+            ],
+          );
+        }
+        return Padding(
+          padding: widget.padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              head,
+              if (hasHeader) SizedBox(height: widget.gap),
+              Flexible(child: list(scroll: true)),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Reports its child's size after layout (once per change).
+class _SizeReporter extends SingleChildRenderObjectWidget {
+  const _SizeReporter({required this.onSize, required super.child});
+  final ValueChanged<Size> onSize;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizeReporter(onSize);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSizeReporter renderObject,
+  ) => renderObject.onSize = onSize;
+}
+
+class _RenderSizeReporter extends RenderProxyBox {
+  _RenderSizeReporter(this.onSize);
+  ValueChanged<Size> onSize;
+  Size? _last;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    if (size == _last) return;
+    _last = size;
+    final s = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) onSize(s);
+    });
   }
 }
 

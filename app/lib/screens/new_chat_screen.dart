@@ -302,9 +302,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
         Text(
           s.t('known_peers_empty'),
           style: TextStyle(color: c.muted, fontSize: 13, height: 1.45),
-        )
-      else
-        KCardList(children: [for (final p in peers) peerTile(p)]),
+        ),
     ];
     return Scaffold(
       body: Column(
@@ -315,14 +313,12 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
               alignment: Alignment.topCenter,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView(
+                // the heard peers scroll on their own card
+                child: HeaderListLayout(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                  children: [
-                    for (final (i, w) in children.indexed) ...[
-                      if (i > 0) const SizedBox(height: 14),
-                      w,
-                    ],
-                  ],
+                  gap: 14,
+                  header: children,
+                  items: [for (final p in peers) peerTile(p)],
                 ),
               ),
             ),

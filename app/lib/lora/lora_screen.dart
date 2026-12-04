@@ -55,11 +55,12 @@ class LoraScreen extends ConsumerWidget {
     final live = v.settings.enabled && v.connected;
     return Scaffold(
       appBar: const _LoraTopBar(),
-      body: ListView(
+      // the cards stay put, the heard list scrolls on its own
+      body: HeaderListLayout(
+        card: false,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-        children: [
+        header: [
           _StatusCard(view: v),
-          const SizedBox(height: 12),
           _ChannelCard(
             settings: v.settings,
             onTap: () => Navigator.of(context).push(
@@ -68,14 +69,11 @@ class LoraScreen extends ConsumerWidget {
               ),
             ),
           ),
-          if (live) ...[
-            const SizedBox(height: 12),
-            _HeardMap(heard: v.heard),
-            if (v.heard.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              _HeardList(heard: v.heard),
-            ],
-          ],
+          if (live) _HeardMap(heard: v.heard),
+        ],
+        items: [
+          if (live)
+            for (final n in v.heard) _HeardRow(n: n),
         ],
       ),
     );
@@ -149,109 +147,123 @@ class _DesktopLora extends StatelessWidget {
       ),
       child: child,
     );
+    // the header and the numbers stay put; the heard list and the channel
+    // card fill the window and scroll on their own
     return Scaffold(
-      body: ListView(
+      body: Padding(
         padding: const EdgeInsets.fromLTRB(36, 28, 36, 28),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  lt(context, 'lora_tab'),
-                  style: const TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-              ),
-              StatusChip(
-                chip,
-                key: const ValueKey('lora-pick-device'),
-                dot: on,
-                tone: on && view.connected ? ChipTone.lora : ChipTone.plain,
-                onTap: () => changeLoraDevice(context, view),
-              ),
-              const SizedBox(width: 12),
-              OutlinedButton(
-                key: const ValueKey('lora-enable'),
-                onPressed: () => toggleLora(context, view, !s.enabled),
-                child: Text(
-                  lt(context, s.enabled ? 'lora_disconnect' : 'lora_connect'),
-                ),
-              ),
-            ],
-          ),
-          if (error != null) ...[const SizedBox(height: 8), _ErrorText(error)],
-          if (tiles.isNotEmpty) ...[
-            const SizedBox(height: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Row(
               children: [
-                for (final (i, t) in tiles.indexed) ...[
-                  if (i > 0) const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    lt(context, 'lora_tab'),
+                    style: const TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                ),
+                StatusChip(
+                  chip,
+                  key: const ValueKey('lora-pick-device'),
+                  dot: on,
+                  tone: on && view.connected ? ChipTone.lora : ChipTone.plain,
+                  onTap: () => changeLoraDevice(context, view),
+                ),
+                const SizedBox(width: 12),
+                OutlinedButton(
+                  key: const ValueKey('lora-enable'),
+                  onPressed: () => toggleLora(context, view, !s.enabled),
+                  child: Text(
+                    lt(context, s.enabled ? 'lora_disconnect' : 'lora_connect'),
+                  ),
+                ),
+              ],
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 8),
+              _ErrorText(error),
+            ],
+            if (tiles.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  for (final (i, t) in tiles.indexed) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              t.label,
+                              style: TextStyle(color: c.muted, fontSize: 12.5),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              t.value,
+                              style: TextStyle(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                                color: c.lora,
+                                fontFamily: kestrelMonoFamily,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              t.hint,
+                              style: TextStyle(color: c.muted, fontSize: 12),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+            const SizedBox(height: 18),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   Expanded(
+                    flex: 6,
                     child: card(
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            t.label,
-                            style: TextStyle(color: c.muted, fontSize: 12.5),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            t.value,
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w600,
-                              color: c.lora,
-                              fontFamily: kestrelMonoFamily,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            t.hint,
-                            style: TextStyle(color: c.muted, fontSize: 12),
-                          ),
+                          Text(lt(context, 'lora_heard'), style: _h2),
+                          const SizedBox(height: 10),
+                          if (view.heard.isEmpty)
+                            Text(
+                              lt(context, 'lora_heard_none'),
+                              style: TextStyle(color: c.muted, fontSize: 13),
+                            )
+                          else
+                            Expanded(child: _HeardList(heard: view.heard)),
                         ],
                       ),
                     ),
                   ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 5,
+                    child: card(
+                      child: const SingleChildScrollView(
+                        child: _ChannelForm(desktop: true),
+                      ),
+                    ),
+                  ),
                 ],
-              ],
+              ),
             ),
           ],
-          const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                flex: 6,
-                child: card(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(lt(context, 'lora_heard'), style: _h2),
-                      const SizedBox(height: 10),
-                      if (view.heard.isEmpty)
-                        Text(
-                          lt(context, 'lora_heard_none'),
-                          style: TextStyle(color: c.muted, fontSize: 13),
-                        )
-                      else
-                        _HeardList(heard: view.heard, avatars: true),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                flex: 5,
-                child: card(child: const _ChannelForm(desktop: true)),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -881,10 +893,10 @@ class _GridPainter extends CustomPainter {
   bool shouldRepaint(_GridPainter old) => old.color != color;
 }
 
-/// The heard nodes: name, signal, how long ago.
-class _HeardList extends StatelessWidget {
-  const _HeardList({required this.heard, this.avatars = false});
-  final List<LoraHeard> heard;
+/// One heard node: name, signal, how long ago.
+class _HeardRow extends StatelessWidget {
+  const _HeardRow({required this.n, this.avatars = false});
+  final LoraHeard n;
 
   /// Desktop (`DesktopLora.dc.html`): an avatar, the signal under the name.
   final bool avatars;
@@ -893,80 +905,88 @@ class _HeardList extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     final now = DateTime.now();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, n) in heard.indexed) ...[
-          if (i > 0) Divider(height: 1, thickness: 1, color: c.line),
-          Padding(
-            key: ValueKey('lora-heard-${n.hash}'),
-            padding: EdgeInsets.symmetric(
-              horizontal: 4,
-              vertical: avatars ? 10 : 9,
-            ),
-            child: avatars
-                ? Row(
+    return Padding(
+      key: ValueKey('lora-heard-${n.hash}'),
+      padding: EdgeInsets.symmetric(horizontal: 4, vertical: avatars ? 10 : 9),
+      child: avatars
+          ? Row(
+              children: [
+                KestrelAvatar(name: _heardName(n), size: 34, lora: true),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      KestrelAvatar(name: _heardName(n), size: 34, lora: true),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _heardName(n),
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            Text(
-                              _signal(context, n),
-                              style: TextStyle(
-                                color: c.muted,
-                                fontSize: 13,
-                                fontFamily: kestrelMonoFamily,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                       Text(
-                        _ago(context, n.at, now),
-                        style: TextStyle(color: c.muted, fontSize: 12),
-                      ),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _heardName(n),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                          ),
+                        _heardName(n),
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       Text(
                         _signal(context, n),
-                        style: TextStyle(color: c.muted, fontSize: 13),
-                      ),
-                      SizedBox(
-                        width: 54,
-                        child: Text(
-                          _ago(context, n.at, now),
-                          textAlign: TextAlign.right,
-                          style: TextStyle(color: c.lora, fontSize: 13),
+                        style: TextStyle(
+                          color: c.muted,
+                          fontSize: 13,
+                          fontFamily: kestrelMonoFamily,
                         ),
                       ),
                     ],
                   ),
-          ),
-        ],
-      ],
+                ),
+                Text(
+                  _ago(context, n.at, now),
+                  style: TextStyle(color: c.muted, fontSize: 12),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _heardName(n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Text(
+                  _signal(context, n),
+                  style: TextStyle(color: c.muted, fontSize: 13),
+                ),
+                SizedBox(
+                  width: 54,
+                  child: Text(
+                    _ago(context, n.at, now),
+                    textAlign: TextAlign.right,
+                    style: TextStyle(color: c.lora, fontSize: 13),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// The heard nodes, scrolling on their own (desktop card).
+class _HeardList extends StatelessWidget {
+  const _HeardList({required this.heard});
+  final List<LoraHeard> heard;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return ListView.separated(
+      key: const ValueKey('lora-heard-list'),
+      padding: EdgeInsets.zero,
+      itemCount: heard.length,
+      separatorBuilder: (_, _) =>
+          Divider(height: 1, thickness: 1, color: c.line),
+      itemBuilder: (_, i) => _HeardRow(n: heard[i], avatars: true),
     );
   }
 }

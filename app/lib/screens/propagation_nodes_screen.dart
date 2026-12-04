@@ -143,6 +143,8 @@ class _PropagationNodesScreenState
     }
     return SettingsPage(
       title: pt(context, 'mail_nodes_title'),
+      // the nodes scroll on their own card, the search stays put
+      items: v == null ? null : children,
       children: [
         TextField(
           key: const ValueKey('mail-search'),
@@ -162,10 +164,6 @@ class _PropagationNodesScreenState
           SettingsCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
             children: choices,
-          ),
-          SettingsCard(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            children: children,
           ),
         ],
       ],
