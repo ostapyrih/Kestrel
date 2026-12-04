@@ -105,7 +105,40 @@ class NomadStore implements PageCacheStore {
     int? nowMs,
   }) async {
     final now = nowMs ?? DateTime.now().millisecondsSinceEpoch;
-    await _db.rawInsert(
+    if (lora) {
+      // first time heard over LoRa: the other devices learn it too
+      await _db.transaction((t) async {
+        final prev = await t.query(
+          'nomad_nodes',
+          columns: ['lora_seen'],
+          where: 'hash = ?',
+          whereArgs: [hash],
+        );
+        await _upsertAnnounced(t, hash, name, hops, now, lora: true);
+        if (prev.isEmpty || prev.first['lora_seen'] == null) {
+          await BrowserSyncStore.mark(
+            t,
+            'l:$hash',
+            (ts) => BrowserOps.loraSeen(hash, name, ts),
+            nowMs: now,
+          );
+        }
+      });
+    } else {
+      await _upsertAnnounced(_db, hash, name, hops, now, lora: false);
+    }
+    adb.notify(DbTopics.onlyNomad);
+  }
+
+  static Future<void> _upsertAnnounced(
+    DatabaseExecutor x,
+    String hash,
+    String name,
+    int hops,
+    int now, {
+    required bool lora,
+  }) async {
+    await x.rawInsert(
       'INSERT INTO nomad_nodes(hash, name, hops, first_seen, last_seen, announced, lora_seen) '
       'VALUES (?, ?, ?, ?, ?, 1, ?) '
       'ON CONFLICT(hash) DO UPDATE SET '
@@ -116,7 +149,6 @@ class NomadStore implements PageCacheStore {
       'lora_seen = COALESCE(excluded.lora_seen, nomad_nodes.lora_seen)',
       [hash, name, hops, now, now, if (lora) now else null],
     );
-    adb.notify(DbTopics.onlyNomad);
   }
 
   /// Makes sure a row exists for a node visited by address.
