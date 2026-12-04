@@ -3,6 +3,17 @@
 ## [0.20.5](https://github.com/ostapyrih/Kestrel/compare/app-v0.20.4...app-v0.20.5) (2026-12-04)
 
 
+The LoRa tab now shows everything the mockups show: the RNode's state with firmware, power,
+airtime, channel noise and battery tiles, a "heard on air" map and list of nodes announced
+over the radio, and a frequency-rules dialog with the band table. The LoRa chip in the chat
+list shows the power the board really transmits (e.g. 22 dBm, not the requested 27). Long
+lists (new chat, propagation nodes, LoRa) scroll on their own while the page header stays,
+and pages opened from Settings are centred.
+
+### Compatibility
+
+No protocol changes: works with bridge 0.x as before (`protocol_version` unchanged).
+
 ### Bug Fixes
 
 * **app:** LoRa tab parity, lists scroll on their own ([#111](https://github.com/ostapyrih/Kestrel/issues/111)) ([dc1dc42](https://github.com/ostapyrih/Kestrel/commit/dc1dc425c5e87b68f08c6e552d6d66e61745ec60))
