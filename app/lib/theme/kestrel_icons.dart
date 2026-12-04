@@ -100,6 +100,23 @@ abstract final class KIcons {
   static const contact = KIconData(
     'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 21a8 8 0 0 1 16 0',
   );
+
+  // browser (Browser.dc.html, DesktopBrowser.dc.html)
+  static const reload = KIconData('M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7');
+  static const lock = KIconData(
+    'M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z'
+    'M8 11V8a4 4 0 0 1 8 0v3',
+    stroke: 2.2,
+  );
+  static const identify = KIconData(
+    'M10 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M3 20a7 7 0 0 1 11-5.7M15 18l2 2 4-4',
+  );
+  static const bookmark = KIconData('M6 3h12v18l-6-4-6 4z');
+  static const more = KIconData(
+    'M5 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2M12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2'
+    'M19 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2',
+    stroke: 2.4,
+  );
 }
 
 /// Draws a [KIconData] at [size] in [color] (default: the icon theme).

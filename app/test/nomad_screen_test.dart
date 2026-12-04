@@ -74,10 +74,26 @@ void main() {
     await settle(tester);
   }
 
+  Future<void> openNodes(WidgetTester tester) async {
+    await tester.tap(find.byKey(const ValueKey('nn-seg-1')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openPage(WidgetTester tester, String name, String markup) async {
+    await tester.tap(find.text(name));
+    await settle(tester);
+    requests.last.respond(markup);
+    await settle(tester);
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('node list: sorted by last announce, search, favourites', (
     tester,
   ) async {
     await show(tester);
+    expect(find.text('Вузли · 2'), findsOneWidget);
+    await openNodes(tester);
     final tiles = find.byWidgetPredicate(
       (w) =>
           w.key is ValueKey &&
@@ -97,7 +113,6 @@ void main() {
     await tester.pump();
 
     // star Alpha: it moves to the top
-    await tester.runAsync(() async {});
     await tester.tap(find.byKey(const ValueKey('nn-star-$hA')));
     await settle(tester);
     expect(
@@ -107,24 +122,14 @@ void main() {
     expect((await tester.runAsync(() => store.node(hA)))!.favourite, isTrue);
   });
 
-  testWidgets('sort by distance and by name', (tester) async {
+  testWidgets('sort by name', (tester) async {
     await show(tester);
-    await tester.tap(find.byKey(const ValueKey('nn-sort')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('За назвою'));
+    await openNodes(tester);
+    await tester.tap(find.byKey(const ValueKey('nn-sort-1')));
     await tester.pumpAndSettle();
     expect(
       tester.getTopLeft(find.text('Alpha Node')).dy,
       lessThan(tester.getTopLeft(find.text('Beta Node')).dy),
-    );
-    await tester.tap(find.byKey(const ValueKey('nn-sort')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('За відстанню'));
-    await tester.pumpAndSettle();
-    // Beta has 1 hop, Alpha 3
-    expect(
-      tester.getTopLeft(find.text('Beta Node')).dy,
-      lessThan(tester.getTopLeft(find.text('Alpha Node')).dy),
     );
   });
 
@@ -132,8 +137,16 @@ void main() {
     tester,
   ) async {
     await show(tester);
+    expect(find.byKey(const ValueKey('nn-open-nodes')), findsOneWidget);
+    await openNodes(tester);
     await tester.tap(find.text('Beta Node'));
     await settle(tester);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(
+      find.byType(BrowserNodesScreen),
+      findsNothing,
+      reason: 'back on the page',
+    );
     expect(requests.single.path, '/page/index.mu');
     expect(find.byKey(const ValueKey('nn-progress')), findsOneWidget);
     requests.single.progressC.add(
@@ -148,12 +161,16 @@ void main() {
     expect(find.byType(MicronView), findsOneWidget);
     expect(find.text('Welcome'), findsWidgets);
     expect(find.byKey(const ValueKey('nn-progress')), findsNothing);
+    // the address pill names the node and the path
+    expect(find.textContaining('Beta Node', findRichText: true), findsWidgets);
   });
 
   testWidgets('failure banner with retry', (tester) async {
     await show(tester);
+    await openNodes(tester);
     await tester.tap(find.text('Beta Node'));
     await settle(tester);
+    await tester.pump(const Duration(milliseconds: 600));
     requests.single.fail(NomadFailure.noPath);
     await settle(tester);
     expect(find.byKey(const ValueKey('nn-failure')), findsOneWidget);
@@ -163,31 +180,85 @@ void main() {
     expect(requests.length, 2);
   });
 
-  testWidgets('address bar: malformed address is reported, valid one loads', (
+  testWidgets('address pill: malformed address is reported, valid one loads', (
     tester,
   ) async {
     await show(tester);
-    await tester.enterText(
-      find.byKey(const ValueKey('nn-address-list')),
-      'zzz',
-    );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.tap(find.byKey(const ValueKey('nn-address-pill')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('nn-address')), 'zzz');
+    await tester.testTextInput.receiveAction(TextInputAction.go);
     await settle(tester);
     expect(find.textContaining('Некоректна адреса'), findsOneWidget);
     expect(requests, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('nn-address-pill')));
+    await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('nn-address-list')),
+      find.byKey(const ValueKey('nn-address')),
       '$hA:/page/x.mu',
     );
-    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.testTextInput.receiveAction(TextInputAction.go);
     await settle(tester);
     expect(requests.single.path, '/page/x.mu');
   });
 
   testWidgets('English strings', (tester) async {
     await show(tester, locale: const Locale('en'));
-    expect(find.text('Nodes'), findsOneWidget);
+    expect(find.text('Page'), findsOneWidget);
+    expect(find.text('Nodes · 2'), findsOneWidget);
     expect(find.text('Bookmarks'), findsOneWidget);
+  });
+
+  testWidgets('bookmarks and history page: open, clear history', (
+    tester,
+  ) async {
+    await show(tester);
+    await tester.runAsync(() async {
+      await store.addBookmark('$hA:/page/a.mu', 'Alpha home');
+      await store.addHistory('$hB:/page/b.mu', 'Beta page');
+    });
+    await tester.tap(find.byKey(const ValueKey('nn-seg-2')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Закладки й історія'), findsOneWidget);
+    expect(find.text('Alpha home'), findsOneWidget);
+    expect(find.text('Alpha Node : /page/a.mu'), findsOneWidget);
+    expect(find.text('Beta page'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nn-clear-history')));
+    await settle(tester);
+    expect(find.text('Beta page'), findsNothing);
+    await tester.tap(find.text('Alpha home'));
+    await settle(tester);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(BrowserBookmarksScreen), findsNothing);
+    expect(requests.single.path, '/page/a.mu');
+  });
+
+  testWidgets('identify asks first, then the node sees the address', (
+    tester,
+  ) async {
+    await show(tester, size: const Size(1200, 800));
+    await openPage(tester, 'Beta Node', '>T');
+    await tester.tap(find.byKey(const ValueKey('nn-identify')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Представитись вузлу «Beta Node»?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nn-identify-cancel')));
+    await tester.pumpAndSettle();
+    expect((await tester.runAsync(() => store.node(hB)))!.identify, isFalse);
+    await tester.tap(find.byKey(const ValueKey('nn-identify')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('nn-identify-ok')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect((await tester.runAsync(() => store.node(hB)))!.identify, isTrue);
+    expect(find.text('Представлено'), findsOneWidget);
+    // the same button turns it off, without asking
+    await tester.tap(find.byKey(const ValueKey('nn-identify')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect((await tester.runAsync(() => store.node(hB)))!.identify, isFalse);
   });
 
   testWidgets('wide: list and browser side by side, no route push', (
@@ -196,22 +267,39 @@ void main() {
     await show(tester, size: const Size(1200, 800));
     expect(find.byType(NodeListPane), findsOneWidget);
     expect(find.byType(BrowserPane), findsOneWidget);
+    expect(find.text('Браузер'), findsOneWidget);
     expect(
       find.text('Оберіть вузол зі списку або введіть адресу'),
       findsOneWidget,
     );
-    await tester.tap(find.text('Beta Node'));
-    await settle(tester);
-    requests.single.respond('>Hello\nbody');
-    await settle(tester);
-    expect(find.byType(NomadBrowserScreen), findsNothing);
+    await openPage(tester, 'Beta Node', '>Hello\nbody');
     expect(find.byType(NodeListPane), findsOneWidget);
     expect(find.byType(MicronView), findsOneWidget);
     // back is disabled on the first page
-    final back = tester.widget<IconButton>(
-      find.byKey(const ValueKey('nn-back')),
+    final back = tester.widget<InkWell>(find.byKey(const ValueKey('nn-back')));
+    expect(back.onTap, isNull);
+    // the address shows the node name and the path
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('nn-address')),
     );
-    expect(back.onPressed, isNull);
+    expect(field.controller!.text, 'Beta Node : /page/index.mu');
+  });
+
+  testWidgets('wide: history is grouped by day with the sync footer', (
+    tester,
+  ) async {
+    await show(tester, size: const Size(1200, 800));
+    await openPage(tester, 'Beta Node', '>Hello');
+    await tester.tap(find.byKey(const ValueKey('nn-tab-2')));
+    await settle(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Сьогодні'), findsOneWidget);
+    expect(find.text('Hello'), findsWidgets);
+    expect(find.text('Beta Node : /page/index.mu'), findsWidgets);
+    expect(
+      find.text('Зберігається 500 останніх, синхронізується між пристроями'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the Browser tab opens the pages screen', (tester) async {
@@ -240,10 +328,7 @@ void main() {
       ),
     );
     await show(tester, size: const Size(1200, 800));
-    await tester.tap(find.text('Beta Node'));
-    await settle(tester);
-    requests.single.respond('>T');
-    await settle(tester);
+    await openPage(tester, 'Beta Node', '>T');
     await tester.tap(find.byKey(const ValueKey('nn-menu')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Копіювати адресу'));
@@ -255,10 +340,7 @@ void main() {
     tester,
   ) async {
     await show(tester, size: const Size(1200, 800));
-    await tester.tap(find.text('Beta Node'));
-    await settle(tester);
-    requests.single.respond('>T');
-    await settle(tester);
+    await openPage(tester, 'Beta Node', '>T');
     Future<void> pick(String text) async {
       await tester.tap(find.byKey(const ValueKey('nn-menu')));
       await tester.pumpAndSettle();
