@@ -158,7 +158,9 @@ class _PropagationNodesScreenState
         if (v == null)
           const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: RepaintBoundary(child: CircularProgressIndicator()),
+            ),
           )
         else ...[
           SettingsCard(
