@@ -19,14 +19,6 @@
    "name": "Комп"
   },
   {
-   "id": "bridge",
-   "name": "Кімнати RRC і міст"
-  },
-  {
-   "id": "soon",
-   "name": "Скоро"
-  },
-  {
    "id": "parts",
    "name": "Компоненти"
   },
@@ -212,7 +204,7 @@
    "radius": 44
   },
   "About.dc.html": {
-   "x": 3760,
+   "x": 4700,
    "y": 2448,
    "w": 390,
    "h": 844,
@@ -221,7 +213,7 @@
    "radius": 44
   },
   "UpdateDialog.dc.html": {
-   "x": 4230,
+   "x": 5170,
    "y": 2448,
    "w": 390,
    "h": 844,
@@ -230,7 +222,7 @@
    "radius": 44
   },
   "BrowserNodes.dc.html": {
-   "x": 0,
+   "x": 470,
    "y": 3672,
    "w": 390,
    "h": 844,
@@ -239,7 +231,7 @@
    "radius": 44
   },
   "Bookmarks.dc.html": {
-   "x": 470,
+   "x": 940,
    "y": 3672,
    "w": 390,
    "h": 844,
@@ -248,7 +240,7 @@
    "radius": 44
   },
   "LoraDevice.dc.html": {
-   "x": 1410,
+   "x": 1880,
    "y": 3672,
    "w": 390,
    "h": 844,
@@ -257,7 +249,7 @@
    "radius": 44
   },
   "LoraChannel.dc.html": {
-   "x": 1880,
+   "x": 2350,
    "y": 3672,
    "w": 390,
    "h": 844,
@@ -266,7 +258,7 @@
    "radius": 44
   },
   "LoraRegs.dc.html": {
-   "x": 2350,
+   "x": 2820,
    "y": 3672,
    "w": 390,
    "h": 844,
@@ -275,39 +267,39 @@
    "radius": 44
   },
   "BridgeSettings.dc.html": {
-   "x": 1410,
-   "y": 0,
+   "x": 3760,
+   "y": 2448,
    "w": 390,
    "h": 844,
    "title": "Міст",
-   "page": "bridge",
+   "page": "main",
    "radius": 44
   },
   "BridgeSetup.dc.html": {
-   "x": 1880,
-   "y": 0,
+   "x": 4230,
+   "y": 2448,
    "w": 390,
    "h": 844,
    "title": "Налаштування мосту",
-   "page": "bridge",
+   "page": "main",
    "radius": 44
   },
   "Rooms.dc.html": {
-   "x": 0,
-   "y": 0,
+   "x": 4700,
+   "y": 1224,
    "w": 390,
    "h": 844,
    "title": "Кімнати RRC",
-   "page": "bridge",
+   "page": "main",
    "radius": 44
   },
   "Room.dc.html": {
-   "x": 470,
-   "y": 0,
+   "x": 5170,
+   "y": 1224,
    "w": 390,
    "h": 844,
    "title": "Кімната",
-   "page": "bridge",
+   "page": "main",
    "radius": 44
   },
   "Palette.dc.html": {
@@ -360,32 +352,32 @@
    "radius": 44
   },
   "PaperMessage.dc.html": {
-   "x": 0,
-   "y": 0,
+   "x": 3760,
+   "y": 1224,
    "w": 390,
    "h": 844,
    "title": "Паперове повідомлення",
-   "page": "soon",
+   "page": "main",
    "is_interactive": true,
    "radius": 44
   },
   "Call.dc.html": {
-   "x": 470,
-   "y": 0,
+   "x": 4230,
+   "y": 1224,
    "w": 390,
    "h": 844,
    "title": "Дзвінок (скоро)",
-   "page": "soon",
+   "page": "main",
    "is_interactive": true,
    "radius": 44
   },
   "NodesMap.dc.html": {
-   "x": 940,
-   "y": 0,
+   "x": 0,
+   "y": 3672,
    "w": 390,
    "h": 844,
    "title": "Карта вузлів (скоро)",
-   "page": "soon",
+   "page": "main",
    "is_interactive": true,
    "radius": 44
   },
@@ -435,21 +427,21 @@
    "is_interactive": true
   },
   "DesktopCall.dc.html": {
-   "x": 0,
-   "y": 1224,
+   "x": 12160,
+   "y": 0,
    "w": 1440,
    "h": 900,
    "title": "Комп: дзвінок (скоро)",
-   "page": "soon",
+   "page": "desktop",
    "is_interactive": true
   },
   "DesktopRoom.dc.html": {
-   "x": 0,
-   "y": 1224,
+   "x": 13680,
+   "y": 0,
    "w": 1440,
    "h": 900,
    "title": "Комп: кімната RRC",
-   "page": "bridge",
+   "page": "desktop",
    "is_interactive": true
   },
   "DesktopNodes.dc.html": {
@@ -534,16 +526,16 @@
    "is_interactive": true
   },
   "DesktopBridge.dc.html": {
-   "x": 3040,
-   "y": 1224,
+   "x": 12160,
+   "y": 2560,
    "w": 1440,
    "h": 900,
    "title": "Комп: міст",
-   "page": "bridge",
+   "page": "desktop",
    "is_interactive": true
   },
   "DesktopAbout.dc.html": {
-   "x": 12160,
+   "x": 13680,
    "y": 2560,
    "w": 1440,
    "h": 900,
@@ -601,21 +593,21 @@
    "is_interactive": true
   },
   "DesktopVoice.dc.html": {
-   "x": 1520,
-   "y": 1224,
+   "x": 10640,
+   "y": 0,
    "w": 1440,
    "h": 900,
    "title": "Комп: запис голосового (скоро)",
-   "page": "soon",
+   "page": "desktop",
    "is_interactive": true
   },
   "DesktopJoinRoom.dc.html": {
-   "x": 1520,
-   "y": 1224,
+   "x": 15200,
+   "y": 0,
    "w": 1440,
    "h": 900,
    "title": "Комп: приєднатись до кімнати RRC",
-   "page": "bridge",
+   "page": "desktop",
    "is_interactive": true
   },
   "DesktopBrowserHistory.dc.html": {
@@ -628,17 +620,17 @@
    "is_interactive": true
   },
   "RoomJoin.dc.html": {
-   "x": 940,
-   "y": 0,
+   "x": 5640,
+   "y": 1224,
    "w": 390,
    "h": 844,
    "title": "Приєднатись до кімнати RRC",
-   "page": "bridge",
+   "page": "main",
    "is_interactive": true,
    "radius": 44
   },
   "BrowserIdentify.dc.html": {
-   "x": 940,
+   "x": 1410,
    "y": 3672,
    "w": 390,
    "h": 844,
@@ -770,6 +762,11 @@
   "ReactSheet.dc.html",
   "AttachSheet.dc.html",
   "LocationShare.dc.html",
+  "PaperMessage.dc.html",
+  "Call.dc.html",
+  "Rooms.dc.html",
+  "Room.dc.html",
+  "RoomJoin.dc.html",
   "Profile.dc.html",
   "Devices.dc.html",
   "AddDevice.dc.html",
@@ -778,8 +775,11 @@
   "PropNodes.dc.html",
   "Notifications.dc.html",
   "Appearance.dc.html",
+  "BridgeSettings.dc.html",
+  "BridgeSetup.dc.html",
   "About.dc.html",
   "UpdateDialog.dc.html",
+  "NodesMap.dc.html",
   "BrowserNodes.dc.html",
   "Bookmarks.dc.html",
   "BrowserIdentify.dc.html",
@@ -793,6 +793,10 @@
   "DesktopMuteMenu.dc.html",
   "DesktopLocation.dc.html",
   "DesktopAttach.dc.html",
+  "DesktopVoice.dc.html",
+  "DesktopCall.dc.html",
+  "DesktopRoom.dc.html",
+  "DesktopJoinRoom.dc.html",
   "DesktopNodes.dc.html",
   "DesktopBrowser.dc.html",
   "DesktopBrowserHistory.dc.html",
@@ -806,20 +810,8 @@
   "DesktopIntervalMenu.dc.html",
   "DesktopNotifications.dc.html",
   "DesktopSettings.dc.html",
-  "DesktopAbout.dc.html",
-  "Rooms.dc.html",
-  "Room.dc.html",
-  "RoomJoin.dc.html",
-  "BridgeSettings.dc.html",
-  "BridgeSetup.dc.html",
-  "DesktopRoom.dc.html",
-  "DesktopJoinRoom.dc.html",
   "DesktopBridge.dc.html",
-  "PaperMessage.dc.html",
-  "Call.dc.html",
-  "NodesMap.dc.html",
-  "DesktopCall.dc.html",
-  "DesktopVoice.dc.html",
+  "DesktopAbout.dc.html",
   "TabBar.dc.html",
   "TopBarNav.dc.html",
   "ChatTopBar.dc.html",
@@ -849,33 +841,33 @@
   "phChats": {
    "x": 0,
    "y": 964,
-   "text": "Чати: новий чат, вибір, видалення, шторки, реакції, вкладення",
+   "text": "Чати і кімнати: новий чат, вибір, шторки, реакції, вкладення, RRC, дзвінок",
    "kind": "title1",
-   "maxW": 3680,
+   "maxW": 6030,
    "page": "main"
   },
   "phSettings": {
    "x": 0,
    "y": 2188,
-   "text": "Налаштування: профіль, пристрої, мережа, оновлення",
+   "text": "Налаштування: профіль, пристрої, мережа, міст, оновлення",
    "kind": "title1",
-   "maxW": 4620,
+   "maxW": 5560,
    "page": "main"
   },
   "phBrowse": {
    "x": 0,
    "y": 3412,
-   "text": "Браузер і LoRa",
+   "text": "Вузли, браузер і LoRa",
    "kind": "title1",
-   "maxW": 2740,
+   "maxW": 3210,
    "page": "main"
   },
   "dkChats": {
    "x": 0,
    "y": -260,
-   "text": "Чати: бічна панель (Ctrl+1…5), список і чат",
+   "text": "Чати і кімнати: бічна панель (Ctrl+1…5), список і чат",
    "kind": "title1",
-   "maxW": 10560,
+   "maxW": 16640,
    "page": "desktop"
   },
   "dkSections": {
@@ -891,40 +883,8 @@
    "y": 2300,
    "text": "Налаштування",
    "kind": "title1",
-   "maxW": 13600,
+   "maxW": 15120,
    "page": "desktop"
-  },
-  "rrPhone": {
-   "x": 0,
-   "y": -260,
-   "text": "Кімнати RRC (напряму або з MeshChatX) і міст: телефон",
-   "kind": "title1",
-   "maxW": 2270,
-   "page": "bridge"
-  },
-  "rrDesk": {
-   "x": 0,
-   "y": 964,
-   "text": "Кімнати і міст: комп",
-   "kind": "title1",
-   "maxW": 4480,
-   "page": "bridge"
-  },
-  "soPhone": {
-   "x": 0,
-   "y": -260,
-   "text": "Заплановане: телефон",
-   "kind": "title1",
-   "maxW": 1330,
-   "page": "soon"
-  },
-  "soDesk": {
-   "x": 0,
-   "y": 964,
-   "text": "Заплановане: комп",
-   "kind": "title1",
-   "maxW": 2960,
-   "page": "soon"
   },
   "ptPhone": {
    "x": 0,
@@ -960,12 +920,12 @@
    "page": "main"
   },
   "legend": {
-   "x": 1410,
-   "y": 0,
+   "x": 2820,
+   "y": 600,
    "w": 420,
    "size": "m",
    "fill": "teal",
-   "page": "soon",
+   "page": "main",
    "text": "Пунктирна рамка й позначка «Скоро» = заглушка: місце в інтерфейсі вже є, функції ще нема.\n\nЗаплановано: голосові повідомлення й дзвінки LXST (фаза V), паперові повідомлення, карта LoRa-вузлів (фаза 6b), фото й файли, відповідь на повідомлення."
   },
   "componentsN": {

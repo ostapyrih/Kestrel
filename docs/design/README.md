@@ -8,12 +8,14 @@ one `project/*.dc.html` file.
 
 | Page | Rows and files |
 |---|---|
-| Phone | Tabs: `Main` (chat list), `Nodes` (everything heard: people, pages, room hubs, mail nodes), `Chat`, `Browser`, `Lora`, `Settings`. Chats: `NewChat`, `ChatSelect`, `DeleteChat`, `ContactSheet`, `MessageSheet`, `ReactSheet`, `AttachSheet`, `LocationShare`. Settings: `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `About`, `UpdateDialog`. Browser and LoRa: `BrowserNodes`, `Bookmarks`, `BrowserIdentify`, `LoraDevice`, `LoraChannel`, `LoraRegs` |
-| Desktop | Chats: `Desktop`, `DesktopNewChat`, `DesktopContact`, `DesktopMessageMenu` (right click), `DesktopMuteMenu`, `DesktopLocation`, `DesktopAttach`. Sections: `DesktopNodes` (list and the selected node), `DesktopBrowser`, `DesktopBrowserHistory`, `DesktopLora`, `DesktopLoraConnect`. Settings: `DesktopProfile`, `DesktopDevices`, `DesktopDeviceMenu` (tweak `device`: another device or this one, with "leave group"), `DesktopJoinGroup`, `DesktopNetwork`, `DesktopIntervalMenu`, `DesktopNotifications`, `DesktopSettings` (appearance), `DesktopAbout` |
-| RRC rooms and bridge | Phone: `Rooms`, `Room`, `RoomJoin`, `BridgeSettings`, `BridgeSetup`. Desktop: `DesktopRoom`, `DesktopJoinRoom`, `DesktopBridge` |
-| Coming soon | `PaperMessage`, `Call`, `NodesMap`, `DesktopCall`, `DesktopVoice` |
+| Phone | Tabs: `Main` (chat list), `Nodes` (everything heard: people, pages, room hubs, mail nodes), `Chat`, `Browser`, `Lora`, `Settings`. Chats and rooms: `NewChat`, `ChatSelect`, `DeleteChat`, `ContactSheet`, `MessageSheet`, `ReactSheet`, `AttachSheet`, `LocationShare`, `PaperMessage`, `Call`, `Rooms`, `Room`, `RoomJoin`. Settings: `Profile`, `Devices`, `AddDevice`, `JoinGroup`, `Network`, `PropNodes`, `Notifications`, `Appearance`, `BridgeSettings`, `BridgeSetup`, `About`, `UpdateDialog`. Nodes, browser and LoRa: `NodesMap`, `BrowserNodes`, `Bookmarks`, `BrowserIdentify`, `LoraDevice`, `LoraChannel`, `LoraRegs` |
+| Desktop | Chats and rooms: `Desktop`, `DesktopNewChat`, `DesktopContact`, `DesktopMessageMenu` (right click), `DesktopMuteMenu`, `DesktopLocation`, `DesktopAttach`, `DesktopVoice`, `DesktopCall`, `DesktopRoom`, `DesktopJoinRoom`. Sections: `DesktopNodes` (list and the selected node), `DesktopBrowser`, `DesktopBrowserHistory`, `DesktopLora`, `DesktopLoraConnect`. Settings: `DesktopProfile`, `DesktopDevices`, `DesktopDeviceMenu` (tweak `device`: another device or this one, with "leave group"), `DesktopJoinGroup`, `DesktopNetwork`, `DesktopIntervalMenu`, `DesktopNotifications`, `DesktopSettings` (appearance), `DesktopBridge`, `DesktopAbout` |
 | Components | Shared by the mockups and the app: `TabBar`, `TopBarNav`, `ChatTopBar`, `MessageBubble`, `Composer`, `ReactionBar`, `MenuCard`, `AttachTile`, `AddressField`, `StatusChips`. Desktop parts imported by the desktop screens (edit once): `DesktopRail`, `DesktopChatList`, `DesktopChatPane`, `DesktopSettingsNav` |
 | Palette | `ThemeCompare` (all themes side by side), `Palette` (tune colours live) |
+
+Screens of features not built yet (RRC rooms, calls, voice, paper messages, the node map) sit
+in the row of their section like the rest; inside them a dashed outline and a "Скоро" chip
+mark what is still a stub.
 
 Back buttons, rows and tabs are prototype links between the files, so the canvas can play
 the flows.
