@@ -745,6 +745,38 @@
    "title": "Комп: інтервал пошти",
    "page": "desktop",
    "is_interactive": true
+  },
+  "SearchField.dc.html": {
+   "x": 4104,
+   "y": 0,
+   "w": 358,
+   "h": 44,
+   "title": "SearchField",
+   "page": "parts"
+  },
+  "ListRow.dc.html": {
+   "x": 4542,
+   "y": 0,
+   "w": 390,
+   "h": 60,
+   "title": "ListRow",
+   "page": "parts"
+  },
+  "InfoRow.dc.html": {
+   "x": 5012,
+   "y": 0,
+   "w": 620,
+   "h": 50,
+   "title": "InfoRow",
+   "page": "parts"
+  },
+  "DesktopListPane.dc.html": {
+   "x": 2040,
+   "y": 1340,
+   "w": 360,
+   "h": 900,
+   "title": "Компонент: список розділу",
+   "page": "parts"
   }
  },
  "order": [
@@ -827,7 +859,11 @@
   "DesktopChatPane.dc.html",
   "DesktopSettingsNav.dc.html",
   "Palette.dc.html",
-  "ThemeCompare.dc.html"
+  "ThemeCompare.dc.html",
+  "SearchField.dc.html",
+  "ListRow.dc.html",
+  "InfoRow.dc.html",
+  "DesktopListPane.dc.html"
  ],
  "notes": {
   "phTabs": {
@@ -891,7 +927,7 @@
    "y": -260,
    "text": "Компоненти: спільні для макетів і застосунку",
    "kind": "title1",
-   "maxW": 4024,
+   "maxW": 5632,
    "page": "parts"
   },
   "ptDesk": {
@@ -899,7 +935,7 @@
    "y": 1080,
    "text": "Частини ПК-екранів: правка тут міняє всі",
    "kind": "title1",
-   "maxW": 1960,
+   "maxW": 2400,
    "page": "parts"
   },
   "paletteT": {
@@ -935,7 +971,7 @@
    "size": "m",
    "fill": "teal",
    "page": "parts",
-   "text": "Кожен компонент тут має віджет з тією ж назвою в застосунку (app/lib/theme/kestrel_widgets.dart). Екрани макетів підключають ці файли, екрани застосунку використовують ці віджети. Правка компонента міняє всі екрани.\n\nTopBarNav, ChatTopBar, MessageBubble, Composer, ReactionBar, MenuCard, AttachTile, AddressField, StatusChips."
+   "text": "Кожен компонент тут має віджет з тією ж назвою в застосунку (app/lib/theme/kestrel_widgets.dart). Екрани макетів підключають ці файли, екрани застосунку використовують ці віджети. Правка компонента міняє всі екрани.\n\nTopBarNav, ChatTopBar, MessageBubble, Composer, ReactionBar, MenuCard, AttachTile, AddressField, StatusChips (kestrel_widgets.dart); SearchField, ListRow, InfoRow, DesktopListPane, EmptyState (kestrel_lists.dart)."
   }
  },
  "designSystems": []
