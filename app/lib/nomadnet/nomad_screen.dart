@@ -189,7 +189,8 @@ class _NomadScreenState extends ConsumerState<NomadScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Container(
-              width: _tab == BrowserListTab.history ? 360 : 300,
+              // one width for every tab: history needs 360, the pane must not jump
+              width: 360,
               decoration: BoxDecoration(
                 color: kc.surface,
                 border: Border(right: BorderSide(color: kc.line)),
