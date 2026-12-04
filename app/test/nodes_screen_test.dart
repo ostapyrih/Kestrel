@@ -7,6 +7,7 @@ import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/nomadnet/nomad_providers.dart';
 import 'package:kestrel/nomadnet/nomad_service.dart';
 import 'package:kestrel/nomadnet/nomad_store.dart';
+import 'package:kestrel/providers.dart';
 import 'package:kestrel/screens/home_shell.dart';
 import 'package:kestrel/screens/nodes_screen.dart';
 import 'package:kestrel/storage/database.dart';
@@ -40,6 +41,7 @@ void main() {
   Future<void> show(
     WidgetTester tester, {
     Size size = const Size(420, 860),
+    FakeNode? node,
   }) async {
     tester.platformDispatcher.localeTestValue = const Locale('uk');
     tester.platformDispatcher.localesTestValue = [const Locale('uk')];
@@ -99,7 +101,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          ...fixtureOverrides(conn: NodeConnection.online),
+          ...fixtureOverrides(conn: NodeConnection.online, node: node),
           heardStoreProvider.overrideWithValue(HeardStore(adb)),
           nomadServiceProvider.overrideWithValue(nomad),
         ],
@@ -180,5 +182,25 @@ void main() {
       findsOneWidget,
       reason: 'the signal of the radio copy',
     );
+    expect(find.text(_person), findsOneWidget, reason: 'the full address');
+    expect(find.text('Відомості'), findsOneWidget);
   });
+
+  for (final draft in [false, true]) {
+    testWidgets('desktop: "Message" opens the chat in the Chats pane '
+        '(draft: $draft)', (tester) async {
+      final node = FakeNode()..draft = draft;
+      await show(tester, size: const Size(1300, 860), node: node);
+      await tester.tap(find.text('Оксана'));
+      await _settle(tester);
+      await tester.tap(find.byKey(const ValueKey('nodes-open')));
+      await _settle(tester);
+      expect(node.opened, [_person]);
+      // no route was pushed over the shell
+      expect(find.byType(NodesScreen), findsOneWidget);
+      expect(container.read(homeSectionProvider), HomeSection.chats);
+      expect(container.read(selectedChatProvider), draft ? null : 1);
+      expect(container.read(draftChatProvider)?.peer, draft ? _person : null);
+    });
+  }
 }

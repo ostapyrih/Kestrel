@@ -80,6 +80,15 @@ Future<void> openHeard(BuildContext context, WidgetRef ref, HeardRow r) async {
       try {
         final target = await node.openChat(r.hash);
         if (!context.mounted) return;
+        if (MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint) {
+          // desktop: the chat opens in the Chats pane, not over the shell
+          ref.read(selectedChatProvider.notifier).select(target.chatId);
+          ref
+              .read(draftChatProvider.notifier)
+              .open(target.isDraft ? target : null);
+          ref.read(homeSectionProvider.notifier).select(HomeSection.chats);
+          return;
+        }
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => target.isDraft
@@ -332,16 +341,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
                       style: TextStyle(color: c.muted),
                     ),
                   )
-                : Align(
-                    alignment: Alignment.topLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.all(28),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: _NodeDetail(row: sel),
-                      ),
-                    ),
-                  ),
+                : _NodeDetail(row: sel),
           ),
         ],
       ),
@@ -429,8 +429,8 @@ class _NodeRow extends StatelessWidget {
   }
 }
 
-/// Desktop: the selected node (`DesktopNodes.dc.html`, the card on the
-/// right): name, address, hops, when heard, the LoRa signal, actions.
+/// Desktop: the selected node fills the right pane (`DesktopNodes.dc.html`):
+/// a large header with the actions, then "Details" and "LoRa" cards.
 class _NodeDetail extends ConsumerWidget {
   const _NodeDetail({required this.row});
   final HeardRow row;
@@ -440,108 +440,178 @@ class _NodeDetail extends ConsumerWidget {
     final c = KestrelColors.of(context);
     final s = Strings.of(context);
     final h = row.hash;
-    final addr = h.length > 12
-        ? '${h.substring(0, 4)}…${h.substring(h.length - 4)}'
-        : h;
     final primary = switch (row.kind) {
       HeardKind.person => s.t('nodes_write'),
       HeardKind.page => s.t('nodes_open_page'),
       HeardKind.prop => s.t('nodes_mail_nodes'),
       HeardKind.hub => null,
     };
-    return Container(
+    Future<void> copy() async {
+      await Clipboard.setData(ClipboardData(text: h));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.t('nodes_copied'))));
+    }
+
+    return ListView(
       key: ValueKey('nodes-detail-$h'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              HeardAvatar(row: row, size: 40),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.fromLTRB(40, 48, 40, 40),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Text(
-                      heardName(row),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Text(
-                      [
-                        addr,
-                        s.t('nodes_kind_${row.kind.id}'),
-                        if (row.hops != null)
-                          _plural(s, 'nodes_hops', row.hops!),
-                      ].join(' · '),
-                      style: TextStyle(
-                        color: c.muted,
-                        fontSize: 13,
-                        fontFamily: kestrelMonoFamily,
+                    HeardAvatar(row: row, size: 72),
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  heardName(row),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 26,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.2,
+                                  ),
+                                ),
+                              ),
+                              if (row.viaLora) ...[
+                                const SizedBox(width: 10),
+                                const LoraTag(size: 12),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              s.t('nodes_kind_${row.kind.id}'),
+                              _ago(s, row.lastSeen),
+                            ].join(' · '),
+                            style: TextStyle(color: c.muted, fontSize: 15),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-              ),
-              if (row.viaLora) const LoraTag(),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            s.t('nodes_heard_at', {'ago': _ago(s, row.lastSeen)}),
-            style: TextStyle(color: c.muted, fontSize: 13),
-          ),
-          if (row.viaLora)
-            Text(
-              s
-                  .t('nodes_lora_at', {
-                    'signal': [
-                      if (row.loraRssi != null) '${row.loraRssi} dBm',
-                      if (row.loraSnr != null)
-                        'SNR ${row.loraSnr!.toStringAsFixed(1)}',
-                    ].join(' · '),
-                    'ago': _ago(s, row.loraSeen!),
-                  })
-                  .replaceAll(': · ', ': '),
-              key: const ValueKey('nodes-detail-lora'),
-              style: TextStyle(color: c.lora, fontSize: 13),
-            ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (primary != null) ...[
-                Expanded(
-                  child: FilledButton(
-                    key: const ValueKey('nodes-open'),
-                    onPressed: () => openHeard(context, ref, row),
-                    child: Text(primary),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    if (primary != null) ...[
+                      FilledButton(
+                        key: const ValueKey('nodes-open'),
+                        onPressed: () => openHeard(context, ref, row),
+                        child: Text(primary),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    OutlinedButton(
+                      key: const ValueKey('nodes-copy'),
+                      onPressed: copy,
+                      child: Text(s.t('nodes_copy')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 28),
+                SectionTitle(s.t('nodes_details')),
+                const SizedBox(height: 8),
+                KCardList(
+                  children: [
+                    _InfoRow(label: s.t('nodes_address'), value: h, mono: true),
+                    _InfoRow(
+                      label: s.t('nodes_type'),
+                      value: s.t('nodes_kind_${row.kind.id}'),
+                    ),
+                    _InfoRow(
+                      label: s.t('nodes_distance'),
+                      value: row.hops == null
+                          ? '—'
+                          : _plural(s, 'nodes_hops', row.hops!),
+                    ),
+                    _InfoRow(
+                      label: s.t('nodes_last_heard'),
+                      value: _ago(s, row.lastSeen),
+                    ),
+                  ],
+                ),
+                if (row.viaLora) ...[
+                  const SizedBox(height: 20),
+                  const SectionTitle('LoRa'),
+                  const SizedBox(height: 8),
+                  KCardList(
+                    key: const ValueKey('nodes-detail-lora'),
+                    children: [
+                      _InfoRow(
+                        label: s.t('nodes_signal'),
+                        value: [
+                          if (row.loraRssi != null) '${row.loraRssi} dBm',
+                          if (row.loraSnr != null)
+                            'SNR ${row.loraSnr!.toStringAsFixed(1)}',
+                        ].join(' · '),
+                        color: c.lora,
+                      ),
+                      _InfoRow(
+                        label: s.t('nodes_last_heard'),
+                        value: _ago(s, row.loraSeen!),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
+                ],
               ],
-              Expanded(
-                child: OutlinedButton(
-                  key: const ValueKey('nodes-copy'),
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: h));
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(s.t('nodes_copied'))),
-                    );
-                  },
-                  child: Text(s.t('nodes_copy')),
-                ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A "label — value" row of the detail cards; the value can be selected.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.mono = false,
+    this.color,
+  });
+
+  final String label;
+  final String value;
+  final bool mono;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 150,
+            child: Text(label, style: TextStyle(color: c.muted, fontSize: 14)),
+          ),
+          Expanded(
+            child: SelectableText(
+              value.isEmpty ? '—' : value,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: mono ? 13.5 : 14,
+                color: color ?? c.text,
+                fontFamily: mono ? kestrelMonoFamily : null,
               ),
-            ],
+            ),
           ),
         ],
       ),
