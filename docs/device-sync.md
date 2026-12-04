@@ -43,6 +43,12 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   `PairingBundle` (G's private key, group state, merged ratchets, G's announce stamp) in a Token under
   `HKDF(secret, salt=link_id, "kestrel-group-pair-bundle")`. The new device user confirms the code, sends `/pair/done` (HMAC proof) and only then
   does the host add the device. One window = one pairing, 10 minute expiry.
+* **Reverse pairing** for a new device without a camera (desktop): `JoinRequestHost` opens `kestrel.group.join` on the new device's
+  key, announces it and shows `kestrel-join:v1:<base64url msgpack {pub, secret, exp, name, platform}>` as a QR. A phone of the group scans
+  it and runs `PairingInviter.invite`: it links to the new device, identifies with its device key and sends `/join`
+  `{pub, name, platform, nonce, proof, bundle}` (bundle under the same HKDF key as above). Both screens show the same 6 digit code; the
+  phone's user approves before the bundle is built, the new device's user before it answers `{ok, proof}` (HMAC over the link id). The
+  phone adds the device only after that proof. Pasting an invite code instead closes the join request.
 * **Joining**: the new device cancels unsent messages, moves its old chats to the read-only histories under its old device id
   (labelled with its name, `group_legacy_devices`; kept when the bridge is turned off), adopts G and the state, and restarts its router.
   Existing vault histories of other devices stay.

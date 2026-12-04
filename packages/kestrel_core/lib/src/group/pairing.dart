@@ -438,3 +438,319 @@ class PairingClient {
     }
   }
 }
+
+// ------------------------------------------------------------ reverse pairing
+//
+// For a new device without a camera (desktop): the NEW device shows a "join
+// request" QR (its device key, a one-time secret, its name). A device of the
+// group scans it, links to the new device's join destination, identifies with
+// its device key and proves the secret. Both screens show the same code; the
+// member's user approves first, then the bundle travels sealed under the key
+// derived from the secret and the link id, and the new device's user confirms
+// the code before it accepts. The reply carries a proof of the secret, and
+// only then does the member add the device to the group.
+
+const List<String> joinAspects = ['group', 'join'];
+
+/// The content of the "join request" QR shown by a new device.
+class JoinRequest {
+  JoinRequest({
+    required this.publicKey,
+    required this.secret,
+    required this.expiresAt,
+    required this.name,
+    required this.platform,
+  });
+
+  static const String prefix = 'kestrel-join:v1:';
+
+  /// The new device's key (public, 64 bytes).
+  final Uint8List publicKey;
+
+  /// One-time secret (32 bytes): only ever in the QR code.
+  final Uint8List secret;
+
+  /// Unix seconds.
+  final int expiresAt;
+  final String name;
+  final String platform;
+
+  bool expired({int? nowSeconds}) =>
+      (nowSeconds ?? DateTime.now().millisecondsSinceEpoch ~/ 1000) >=
+      expiresAt;
+
+  String encode() {
+    final b = packb({
+      'pub': publicKey,
+      'secret': secret,
+      'exp': expiresAt,
+      'name': name,
+      'platform': platform,
+    });
+    return '$prefix${base64Url.encode(b).replaceAll('=', '')}';
+  }
+
+  /// Parses the QR text; null if it is not a valid join request.
+  static JoinRequest? parse(String text) {
+    final t = text.trim();
+    if (!t.startsWith(prefix)) return null;
+    try {
+      var s = t.substring(prefix.length);
+      s += '=' * ((4 - s.length % 4) % 4);
+      final o = unpackb(base64Url.decode(s));
+      if (o is! Map) return null;
+      final pub = o['pub'];
+      final secret = o['secret'];
+      final exp = o['exp'];
+      final name = o['name'];
+      final platform = o['platform'];
+      if (pub is! Uint8List ||
+          pub.length != Identity.keySize ||
+          secret is! Uint8List ||
+          secret.length != 32 ||
+          exp is! int) {
+        return null;
+      }
+      return JoinRequest(
+        publicKey: pub,
+        secret: secret,
+        expiresAt: exp,
+        name: name is String ? name : '',
+        platform: platform is String ? platform : '',
+      );
+    } on Object {
+      return null;
+    }
+  }
+}
+
+/// Reverse pairing, new-device side: shows [request] as a QR and waits for a
+/// device of the group to bring the bundle ([result]).
+class JoinRequestHost {
+  JoinRequestHost._(
+      this._rns, this.destination, this.request, this._confirm, this._clock);
+
+  final Reticulum _rns;
+  final Destination destination;
+  final JoinRequest request;
+  final Future<bool> Function(String code) _confirm;
+  final int Function() _clock;
+  final _result = Completer<PairingResult>();
+
+  int _failures = 0;
+  bool _busy = false;
+  bool _closed = false;
+  Timer? _expiry;
+
+  /// Completes with the bundle once both users confirmed the code; fails
+  /// with a [PairingException] when the window closes without it.
+  Future<PairingResult> get result => _result.future;
+
+  bool get isOpen => !_closed;
+
+  /// Opens the join window. [confirm] shows the code and asks this device's
+  /// user whether it matches the member's screen.
+  static Future<JoinRequestHost> open(
+    Reticulum rns,
+    Identity deviceKey, {
+    required String name,
+    required String platform,
+    required Future<bool> Function(String code) confirm,
+    Duration ttl = const Duration(minutes: 10),
+    RandomBytes? random,
+    int Function()? clockSeconds,
+  }) async {
+    final rnd = random ?? secureRandomBytes;
+    final clock =
+        clockSeconds ?? () => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final dest =
+        await rns.createDestination(deviceKey, pairingApp, joinAspects);
+    final request = JoinRequest(
+      publicKey: Uint8List.fromList(deviceKey.publicKey),
+      secret: rnd(32),
+      expiresAt: clock() + ttl.inSeconds,
+      name: name,
+      platform: platform,
+    );
+    final host = JoinRequestHost._(rns, dest, request, confirm, clock);
+    // nobody may be waiting on [result] yet
+    host._result.future.ignore();
+    dest.registerRequestHandler('/join', host._onJoin,
+        policy: RequestPolicy.all);
+    host._expiry = Timer(ttl, () => host._fail(PairingError.expired));
+    return host;
+  }
+
+  /// Announces the join destination so the member finds a path.
+  Future<bool> announce() => _rns.announce(destination);
+
+  Future<Object?> _onJoin(String path, Object? data, Uint8List requestId,
+      Uint8List linkId, Identity? remote, double at) async {
+    Map<String, Object?> fail(String e) => {'ok': false, 'err': e};
+    if (_closed) return fail('closed');
+    if (request.expired(nowSeconds: _clock())) return fail('expired');
+    if (_busy) return fail('busy');
+    if (data is! Map || remote == null) return fail('bad_request');
+    final pub = data['pub'];
+    final nonce = data['nonce'];
+    final proof = data['proof'];
+    final sealed = data['bundle'];
+    if (pub is! Uint8List ||
+        nonce is! Uint8List ||
+        proof is! Uint8List ||
+        sealed is! Uint8List ||
+        !constantTimeEquals(remote.publicKey, pub) ||
+        !constantTimeEquals(
+            proof, _proof(request.secret, linkId, pub, nonce))) {
+      _failures += 1;
+      if (_failures >= PairingHost.maxFailures) {
+        _fail(PairingError.badProof);
+      }
+      return fail('bad_proof');
+    }
+    PairingBundle? bundle;
+    try {
+      bundle = PairingBundle.unpack(
+          await Token(_bundleKey(request.secret, linkId)).decrypt(sealed));
+    } on Object {
+      bundle = null;
+    }
+    if (bundle == null) return fail('bad_bundle');
+    _busy = true;
+    try {
+      final ok = await _confirm(pairingCode(request.secret, linkId));
+      if (_closed) return fail('closed');
+      if (!ok) {
+        _fail(PairingError.cancelled);
+        return fail('rejected');
+      }
+      final memberId = toHex(truncatedHash(pub));
+      _closed = true;
+      _expiry?.cancel();
+      _unregister();
+      _result.complete(PairingResult(bundle, bundle.state.devices[memberId]));
+      return {
+        'ok': true,
+        'proof': hmacSha256(request.secret, [..._doneTag, ...linkId]),
+      };
+    } finally {
+      _busy = false;
+    }
+  }
+
+  void _fail(PairingError e) {
+    if (_closed && _result.isCompleted) return;
+    _closed = true;
+    _expiry?.cancel();
+    _unregister();
+    if (!_result.isCompleted) _result.completeError(PairingException(e));
+  }
+
+  void _unregister() {
+    _rns.transport.deregisterDestination(destination);
+  }
+
+  /// Closes the window (the QR stops working).
+  Future<void> close() async => _fail(PairingError.cancelled);
+}
+
+/// Reverse pairing, group-device side: brings the group to the new device
+/// that shows [request].
+class PairingInviter {
+  PairingInviter._();
+
+  /// [confirm] shows the code (and the new device's name) and asks this
+  /// device's user; [buildBundle] returns what to send; [onPaired] runs when
+  /// the new device's user confirmed too (add it to the group there).
+  static Future<GroupDevice> invite(
+    Reticulum rns,
+    Identity deviceKey,
+    JoinRequest request, {
+    required Future<bool> Function(PairingRequest) confirm,
+    required Future<PairingBundle> Function(GroupDevice newDevice) buildBundle,
+    required void Function(GroupDevice newDevice) onPaired,
+    Duration pathTimeout = const Duration(seconds: 30),
+    Duration approvalTimeout = const Duration(minutes: 3),
+    RandomBytes? random,
+    int Function()? clockSeconds,
+  }) async {
+    final rnd = random ?? secureRandomBytes;
+    final now =
+        (clockSeconds ?? () => DateTime.now().millisecondsSinceEpoch ~/ 1000)();
+    if (request.expired(nowSeconds: now)) {
+      throw PairingException(PairingError.expired);
+    }
+    final dev = GroupDevice.of(Identity.fromPublicKey(request.publicKey),
+        name: request.name.trim().isEmpty ? 'Device' : request.name.trim(),
+        platform: request.platform);
+    if (dev.id == toHex(deviceKey.hash)) {
+      throw PairingException(PairingError.invalidInvite);
+    }
+    final hash =
+        rns.rememberDestination(request.publicKey, pairingApp, joinAspects);
+    final dest = rns.recallDestination(hash, pairingApp, joinAspects);
+    if (dest == null) throw PairingException(PairingError.invalidInvite);
+    if (!await rns.transport.awaitPath(hash, timeout: pathTimeout)) {
+      throw PairingException(PairingError.noPath);
+    }
+    final Link link;
+    try {
+      link = await rns.connect(dest, pathTimeout: pathTimeout);
+    } on Object catch (e) {
+      throw PairingException(PairingError.linkFailed, '$e');
+    }
+    try {
+      await link.identify(deviceKey);
+      final code = pairingCode(request.secret, link.linkId);
+      final ok = await confirm(PairingRequest(
+        name: dev.name,
+        platform: dev.platform,
+        code: code,
+        device: dev,
+      ));
+      if (!ok) throw PairingException(PairingError.rejected);
+      final bundle = await buildBundle(dev);
+      final sealed = await Token(_bundleKey(request.secret, link.linkId))
+          .encrypt(bundle.pack());
+      final nonce = rnd(16);
+      final rr = await link.request(
+        '/join',
+        data: {
+          'pub': deviceKey.publicKey,
+          'nonce': nonce,
+          'proof':
+              _proof(request.secret, link.linkId, deviceKey.publicKey, nonce),
+          'bundle': sealed,
+        },
+        timeout: approvalTimeout.inMilliseconds / 1000,
+      );
+      if (rr == null) throw PairingException(PairingError.linkFailed);
+      await rr.done;
+      if (rr.status != RequestStatus.ready) {
+        throw PairingException(PairingError.timeout);
+      }
+      final r = rr.response;
+      if (r is! Map || r['ok'] != true) {
+        final err = r is Map ? r['err'] : null;
+        throw PairingException(
+            switch (err) {
+              'expired' => PairingError.expired,
+              'rejected' => PairingError.rejected,
+              'bad_proof' => PairingError.badProof,
+              _ => PairingError.linkFailed,
+            },
+            err is String ? err : null);
+      }
+      final proof = r['proof'];
+      if (proof is! Uint8List ||
+          !constantTimeEquals(proof,
+              hmacSha256(request.secret, [..._doneTag, ...link.linkId]))) {
+        throw PairingException(PairingError.badProof);
+      }
+      onPaired(dev);
+      return dev;
+    } finally {
+      unawaited(link.teardown());
+    }
+  }
+}

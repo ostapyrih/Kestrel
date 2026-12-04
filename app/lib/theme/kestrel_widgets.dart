@@ -1791,3 +1791,43 @@ class AddressField extends StatelessWidget {
     return KField(label: label ?? s.t('contact_address'), child: body);
   }
 }
+
+/// `.topbar` with the `.h1` of a tab (LoRa, Nodes).
+class TabTopBar extends StatelessWidget implements PreferredSizeWidget {
+  const TabTopBar({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(64);
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    return GlassSurface(
+      border: false,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.glassLine)),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 30,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.5,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

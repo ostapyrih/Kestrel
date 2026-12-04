@@ -493,6 +493,12 @@ List<Override> fixtureOverrides({
 
   /// Replaces the messages of chat 1.
   List<MessageRow>? chat1Messages,
+
+  /// False: the caller provides chats, messages and peers itself.
+  bool chatData = true,
+
+  /// Stored settings (everything else is unset).
+  Map<String, String> settings = const {},
 }) => [
   hasRemoteChatsProvider.overrideWith((ref) => Stream.value(withRemote)),
   vaultStatusProvider.overrideWith((ref) => Stream.value(vaultStatus)),
@@ -519,37 +525,42 @@ List<Override> fixtureOverrides({
   nodeProvider.overrideWithValue(node ?? FakeNode()),
   if (repo != null) repoProvider.overrideWithValue(repo),
   connectionProvider.overrideWith((ref) => Stream.value(conn)),
-  chatsProvider.overrideWith((ref) {
-    final f = ref.watch(accountFilterProvider);
-    final mode = ref.watch(bridgeModeProvider);
-    final eff = mode ? f : 'B';
-    return Stream.value([
-      if (withRemote && mode && (eff == null || eff == 'R')) fixtureRemoteChat,
-      for (final c in fixtureChats)
-        if (eff != 'R' && (eff == null || c.accountIdentity == eff)) c,
-    ]);
-  }),
-  chatProvider.overrideWith(
-    (ref, id) => Stream.value(
-      [...fixtureChats, fixtureRemoteChat].firstWhere((c) => c.id == id),
+  if (chatData)
+    chatsProvider.overrideWith((ref) {
+      final f = ref.watch(accountFilterProvider);
+      final mode = ref.watch(bridgeModeProvider);
+      final eff = mode ? f : 'B';
+      return Stream.value([
+        if (withRemote && mode && (eff == null || eff == 'R'))
+          fixtureRemoteChat,
+        for (final c in fixtureChats)
+          if (eff != 'R' && (eff == null || c.accountIdentity == eff)) c,
+      ]);
+    }),
+  if (chatData)
+    chatProvider.overrideWith(
+      (ref, id) => Stream.value(
+        [...fixtureChats, fixtureRemoteChat].firstWhere((c) => c.id == id),
+      ),
     ),
-  ),
-  messagesProvider.overrideWith(
-    (ref, id) => Stream.value(
-      id == 1
-          ? (chat1Messages ?? fixtureMessages)
-          : id == -1
-          ? fixtureRemoteMessages
-          : id == 2
-          ? fixtureAMessages
-          : const <MessageRow>[],
+  if (chatData)
+    messagesProvider.overrideWith(
+      (ref, id) => Stream.value(
+        id == 1
+            ? (chat1Messages ?? fixtureMessages)
+            : id == -1
+            ? fixtureRemoteMessages
+            : id == 2
+            ? fixtureAMessages
+            : const <MessageRow>[],
+      ),
     ),
-  ),
   deliveryLogProvider.overrideWith((ref, id) => Stream.value(fixtureLog)),
-  peersProvider.overrideWith(
-    (ref) => Stream.value([PeerRow('aa' * 16, 'Alice', _t0, 1)]),
-  ),
-  settingProvider.overrideWith((ref, key) => Stream.value(null)),
+  if (chatData)
+    peersProvider.overrideWith(
+      (ref) => Stream.value([PeerRow('aa' * 16, 'Alice', _t0, 1)]),
+    ),
+  settingProvider.overrideWith((ref, key) => Stream.value(settings[key])),
   bridgeEnabledProvider.overrideWith(
     (ref) =>
         bridgeEnabledStream ?? Stream.value(bridgeEnabled ?? bridgeConfigured),

@@ -681,16 +681,52 @@ class NodeService {
       groupDestination: router.destination,
       confirm: confirm,
       onPaired: (d) {
-        unawaited(() async {
-          await startGroupRuntimeIfNeeded();
-          _runtime?.sync.rememberSiblings();
-          await _runtime?.sync.publishDevices();
-        }());
+        _afterPaired();
         onPaired?.call(d);
       },
     );
     unawaited(host.announce().catchError((Object _) => false));
     return host;
+  }
+
+  void _afterPaired() => unawaited(() async {
+    await startGroupRuntimeIfNeeded();
+    _runtime?.sync.rememberSiblings();
+    await _runtime?.sync.publishDevices();
+  }());
+
+  /// Reverse pairing, this device is in the group: brings it to the new
+  /// device that shows [request] (a scanned `kestrel-join:` QR).
+  Future<GroupDevice> inviteDevice(
+    JoinRequest request, {
+    required Future<bool> Function(PairingRequest) confirm,
+  }) async {
+    await ready;
+    return group.inviteDevice(
+      rns,
+      request,
+      groupDestination: router.destination,
+      confirm: confirm,
+      onPaired: (_) => _afterPaired(),
+    );
+  }
+
+  /// Reverse pairing, this is the new device: the returned host exposes the
+  /// QR text (`request.encode()`); [confirm] shows the code. Pass its
+  /// [JoinRequestHost.result] to [finishJoin].
+  Future<JoinRequestHost> openJoinRequest({
+    required Future<bool> Function(String code) confirm,
+  }) async {
+    await ready;
+    final host = await group.openJoinRequest(rns, confirm: confirm);
+    unawaited(host.announce().catchError((Object _) => false));
+    return host;
+  }
+
+  /// Adopts the group a member brought ([openJoinRequest]).
+  Future<void> finishJoin(PairingResult result) async {
+    await _adoptGroup(result.bundle);
+    await _runtime?.backfill.start(from: result.host?.id);
   }
 
   /// Joins the group of the device that shows [invite]. On success this

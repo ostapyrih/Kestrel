@@ -14,6 +14,10 @@ against the Python reference.
 <p align="center">
   <img src="docs/screenshots/chats.png" width="230" alt="Chat list">
   <img src="docs/screenshots/chat.png" width="230" alt="A chat">
+  <img src="docs/screenshots/nodes.png" width="230" alt="Nodes heard on the network">
+  <br>
+  <img src="docs/screenshots/browser.png" width="230" alt="NomadNet browser">
+  <img src="docs/screenshots/lora.png" width="230" alt="LoRa radio">
   <img src="docs/screenshots/settings.png" width="230" alt="Settings">
 </p>
 

@@ -208,7 +208,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
     final c = KestrelColors.of(context);
     final newest = rows.isEmpty ? null : rows.first.lastSeen;
     return Scaffold(
-      appBar: TopBarNav(title: s.t('tab_nodes_full')),
+      appBar: TabTopBar(title: s.t('tab_nodes_full')),
       body: HeaderListLayout(
         card: false,
         padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),

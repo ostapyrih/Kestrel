@@ -55,7 +55,7 @@ class LoraScreen extends ConsumerWidget {
     if (SettingsPage.isDesktopPane(context)) return _DesktopLora(view: v);
     final heard = ref.watch(loraHeardProvider).value ?? const <HeardRow>[];
     return Scaffold(
-      appBar: const _LoraTopBar(),
+      appBar: TabTopBar(title: lt(context, 'lora_tab')),
       // the cards stay put, the heard list scrolls on its own
       body: HeaderListLayout(
         card: false,
@@ -82,44 +82,6 @@ class LoraScreen extends ConsumerWidget {
           ),
         ],
         items: [for (final n in heard) _HeardRow(n: n)],
-      ),
-    );
-  }
-}
-
-/// `.topbar` with the `.h1` of a tab.
-class _LoraTopBar extends StatelessWidget implements PreferredSizeWidget {
-  const _LoraTopBar();
-
-  @override
-  Size get preferredSize => const Size.fromHeight(64);
-
-  @override
-  Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
-    return GlassSurface(
-      border: false,
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: c.glassLine)),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 16, 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                lt(context, 'lora_tab'),
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.5,
-                ),
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

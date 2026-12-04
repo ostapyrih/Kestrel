@@ -178,6 +178,9 @@ def build_source(releases, pages_url, repo=DEFAULT_REPO, build_numbers=None):
                 "screenshots": [
                     pages_url + "/screenshots/chats.png",
                     pages_url + "/screenshots/chat.png",
+                    pages_url + "/screenshots/nodes.png",
+                    pages_url + "/screenshots/browser.png",
+                    pages_url + "/screenshots/lora.png",
                     pages_url + "/screenshots/settings.png",
                 ],
                 "appPermissions": {"entitlements": [], "privacy": {}},

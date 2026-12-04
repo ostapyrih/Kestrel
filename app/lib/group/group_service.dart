@@ -176,22 +176,60 @@ class GroupService {
       hostName: self.name,
       ttl: ttl,
       confirm: confirm,
-      buildBundle: (dev) async {
-        final snapshot = GroupState.decode(_state.encode())!;
-        snapshot.devices.put(dev.copy());
-        return PairingBundle(
-          groupPrivateKey: _g.privateKey!,
-          state: snapshot,
-          ratchets: groupDestination.exportRatchets(),
-          stamp: await rns.transport.exportStamp(groupDestination),
-        );
-      },
-      onPaired: (dev) {
-        _state.devices.put(dev);
-        unawaited(_save());
-        onPaired?.call(dev);
-      },
+      buildBundle: (dev) => _bundleFor(rns, groupDestination, dev),
+      onPaired: (dev) => _paired(dev, onPaired),
     );
+  }
+
+  /// Reverse pairing: brings the group to the new device that shows
+  /// [request] (scanned from its screen).
+  Future<GroupDevice> inviteDevice(
+    Reticulum rns,
+    JoinRequest request, {
+    required Destination groupDestination,
+    required Future<bool> Function(PairingRequest) confirm,
+    void Function(GroupDevice)? onPaired,
+  }) => PairingInviter.invite(
+    rns,
+    _device,
+    request,
+    confirm: confirm,
+    buildBundle: (dev) => _bundleFor(rns, groupDestination, dev),
+    onPaired: (dev) => _paired(dev, onPaired),
+  );
+
+  /// Opens a join window on this (new) device: shows
+  /// [JoinRequestHost.request] as QR for a device of the group to scan.
+  Future<JoinRequestHost> openJoinRequest(
+    Reticulum rns, {
+    required Future<bool> Function(String code) confirm,
+  }) async => JoinRequestHost.open(
+    rns,
+    _device,
+    name: await _deviceName(),
+    platform: platformId(),
+    confirm: confirm,
+  );
+
+  Future<PairingBundle> _bundleFor(
+    Reticulum rns,
+    Destination groupDestination,
+    GroupDevice dev,
+  ) async {
+    final snapshot = GroupState.decode(_state.encode())!;
+    snapshot.devices.put(dev.copy());
+    return PairingBundle(
+      groupPrivateKey: _g.privateKey!,
+      state: snapshot,
+      ratchets: groupDestination.exportRatchets(),
+      stamp: await rns.transport.exportStamp(groupDestination),
+    );
+  }
+
+  void _paired(GroupDevice dev, void Function(GroupDevice)? onPaired) {
+    _state.devices.put(dev);
+    unawaited(_save());
+    onPaired?.call(dev);
   }
 
   /// Applies the bundle of a successful join: G and the group state replace
