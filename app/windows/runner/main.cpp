@@ -11,8 +11,14 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // shows the window of the running one, which may be hidden in the tray, and
   // exits. The mutex is owned by the running process, so it is released the
   // moment that process dies (the installer closes it before relaunching).
-  HANDLE instance_mutex =
-      ::CreateMutexW(nullptr, TRUE, L"Local\\KestrelSingleInstance");
+  // A development profile (KESTREL_DATA_DIR, see main.dart) runs beside the
+  // installed app under its own mutex.
+  wchar_t dev_dir[2];
+  const bool dev_profile =
+      ::GetEnvironmentVariableW(L"KESTREL_DATA_DIR", dev_dir, 2) > 0;
+  HANDLE instance_mutex = ::CreateMutexW(
+      nullptr, TRUE,
+      dev_profile ? L"Local\\KestrelDevProfile" : L"Local\\KestrelSingleInstance");
   if (instance_mutex != nullptr && ::GetLastError() == ERROR_ALREADY_EXISTS) {
     HWND existing = nullptr;
     for (int i = 0; i < 20 && existing == nullptr; ++i) {
