@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.2+2
 
 - **Radio airtime:** while an internet interface is online, path requests and path-less packets
   reach a radio interface (below 50 kbit/s, e.g. RNode) only once the internet has not found the
