@@ -63,6 +63,7 @@ dependencies:
   flutter_blue_plus: ">=1.36.8 <2.0.0"
   flutter_libserialport:
     path: ../packages/flutter_libserialport
+  sodium: ^4.1.5+1
 
 dev_dependencies:
   flutter_test:

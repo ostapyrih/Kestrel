@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'bridge/bridge_connection.dart';
+import 'crypto/sodium_curves.dart';
 import 'bridge/bridge_service.dart';
 import 'l10n/strings.dart';
 import 'lora/ble_link.dart' show enableBleBackground;
@@ -57,6 +58,9 @@ Future<void> main() async {
   await enableBleBackground();
   initDatabaseFactory();
   registerMicronFontLicense();
+  // native X25519/Ed25519; pure Dart stays if libsodium does not load
+  final nativeCrypto = await SodiumCurves.install();
+  debugPrint('curve backend: ${nativeCrypto ? 'libsodium' : 'pure Dart'}');
   // Development: KESTREL_DATA_DIR runs a separate profile (its own database
   // and a throwaway identity that lives only in memory), e.g. for profiling
   // next to the installed app without touching its data or its address.

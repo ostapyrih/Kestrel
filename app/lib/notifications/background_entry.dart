@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../crypto/sodium_curves.dart';
+
 import 'package:flutter/widgets.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:path/path.dart' as p;
@@ -119,6 +121,7 @@ class NodeBackgroundSession implements BackgroundSession {
 void backgroundCallbackDispatcher() {
   Workmanager().executeTask((task, input) async {
     WidgetsFlutterBinding.ensureInitialized();
+    await SodiumCurves.install();
     final sink = LocalNotificationSink();
     await sink.init();
     final check = BackgroundInboxCheck(
