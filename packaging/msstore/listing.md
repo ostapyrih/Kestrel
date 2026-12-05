@@ -11,11 +11,12 @@ Common to both languages:
 - **Copyright and trademark info:** © 2026 Ostap Pyrih. MIT License.
 - **Developed by:** Ostap Pyrih
 - **Short title:** Kestrel. **Voice title** and **Additional license terms:** leave empty.
-- **Screenshots:** desktop, 1920×1200, rendered from showcase data with
+- **Screenshots:** `screenshots/<lang>/`, desktop 1920×1200, rendered from showcase data with
   `KESTREL_SCREENSHOTS=1 flutter test test/screenshots_test.dart --plain-name "store screenshot"`
-  into `app/build/store-screenshots/<lang>/`.
-- **Store logos:** 9:16 poster 1440×2160 and 1:1 box art 2160×2160 (the icon's gradient and bird,
-  "Kestrel Messenger" on the poster); tile icons 300/150/71 are the app icon scaled.
+  (in `app/`, written to `app/build/store-screenshots/<lang>/`). Desktop only, no Xbox.
+- **Store logos:** `images/`: 9:16 poster 1440×2160 and 1:1 box art 2160×2160 (the icon's gradient
+  and bird, "Kestrel Messenger" on the poster); tile icons 300/150/71 are the app icon scaled.
+  Rebuild with `python tools/store/make_logos.py`.
 
 ---
 
@@ -92,3 +93,24 @@ Common to both languages:
 **Search terms:**
 
 > Reticulum, LXMF, mesh, LoRa, зашифрований месенджер, офлайн, NomadNet
+
+---
+
+## Submission options
+
+**Restricted capabilities — why runFullTrust:**
+
+> Kestrel Messenger is a Win32 desktop application built with Flutter and packaged as MSIX (desktop bridge). runFullTrust is required for any packaged Win32 desktop app; the app has no UWP equivalent and runs as a regular desktop process.
+>
+> The full-trust process is used for:
+> - TCP connections to Reticulum network nodes (by default the public node rns.ostapyrih.com:4242) and local-network peer discovery;
+> - USB serial (COM port) access to RNode LoRa radios through the Win32 serial API, so messages can be sent without internet;
+> - storing the user's identity key in Windows Credential Manager;
+> - a local SQLite database for messages and contacts in the user's app data folder;
+> - a system tray icon (the app keeps receiving messages when its window is closed) and toast notifications with a COM activator.
+>
+> The app does not install drivers or services, does not modify system settings, and does not update itself: the in-app updater is disabled in the Store build. The source code is public: https://github.com/ostapyrih/Kestrel
+
+**Notes for certification:**
+
+> No account or sign-in is needed. On first launch the app creates a local identity (a cryptographic key) and connects to the public Reticulum node rns.ostapyrih.com:4242 over the internet. To test messaging, start a new chat with the developer's address d2463edc3bd4f25b408612f7f5ecb914, or open the Nodes and Browser tabs to see network activity. LoRa features need an RNode radio connected over USB and can be skipped.
