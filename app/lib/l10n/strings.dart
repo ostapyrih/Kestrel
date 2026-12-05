@@ -10,6 +10,10 @@ class Strings {
 
   static const supportedLocales = [Locale('uk'), Locale('en')];
 
+  /// The language chosen in Appearance ('uk' / 'en'), null when following
+  /// the system; kept current by the app for code without a BuildContext.
+  static String? chosenLanguage;
+
   static const delegate = _StringsDelegate();
   static final delegates = <LocalizationsDelegate<Object?>>[
     delegate,
@@ -19,9 +23,15 @@ class Strings {
   static Strings of(BuildContext context) =>
       Localizations.of<Strings>(context, Strings) ?? Strings('uk');
 
-  /// Picks Ukrainian unless the device language is English.
-  static Locale resolve(Locale? device, Iterable<Locale> supported) =>
-      device?.languageCode == 'en' ? const Locale('en') : const Locale('uk');
+  /// The system language when it is Ukrainian, English for every other one
+  /// (the first of the preferred languages that the app has wins).
+  static Locale resolve(List<Locale>? preferred, Iterable<Locale> supported) {
+    for (final l in preferred ?? const <Locale>[]) {
+      if (l.languageCode == 'uk') return const Locale('uk');
+      if (l.languageCode == 'en') return const Locale('en');
+    }
+    return const Locale('en');
+  }
 
   String t(String key, [Map<String, String> args = const {}]) {
     var s = (lang == 'en' ? _en[key] : _uk[key]) ?? _uk[key] ?? key;
@@ -179,6 +189,8 @@ class Strings {
     'theme_paper': 'Папір',
     'appearance_system': 'Як у системі',
     'appearance_system_hint': 'Удень «{light}», увечері «{dark}»',
+    'appearance_language': 'Мова',
+    'appearance_language_system': 'Як у системі',
     'appearance_less_glass': 'Менше прозорості',
     'appearance_less_glass_hint': 'Суцільні панелі замість скла',
     'appearance_compact': 'Компактні списки',
@@ -675,6 +687,8 @@ class Strings {
     'theme_paper': 'Paper',
     'appearance_system': 'Follow the system',
     'appearance_system_hint': '"{light}" by day, "{dark}" at night',
+    'appearance_language': 'Language',
+    'appearance_language_system': 'System',
     'appearance_less_glass': 'Less transparency',
     'appearance_less_glass_hint': 'Solid panels instead of glass',
     'appearance_compact': 'Compact lists',

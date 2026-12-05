@@ -8,7 +8,7 @@ import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 
 /// Settings, Appearance: theme, follow the system, less transparency,
-/// compact lists. Stored per device.
+/// compact lists, language. Stored per device.
 class AppearanceScreen extends ConsumerWidget {
   const AppearanceScreen({super.key});
 
@@ -87,6 +87,27 @@ class AppearanceScreen extends ConsumerWidget {
               SettingKeys.appearanceCompact,
             ),
           ],
+        ),
+        // language names stay in their own language
+        SectionTitle(s.t('appearance_language')),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: desktop ? 420 : double.infinity,
+            ),
+            child: KestrelSegmented<String?>(
+              keyPrefix: 'appearance-language',
+              values: const [null, 'uk', 'en'],
+              labels: [
+                s.t('appearance_language_system'),
+                'Українська',
+                'English',
+              ],
+              selected: a.language,
+              onChanged: (v) => set(SettingKeys.appLanguage, v ?? ''),
+            ),
+          ),
         ),
       ],
     );

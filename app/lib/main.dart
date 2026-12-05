@@ -14,6 +14,7 @@ import 'bridge/bridge_connection.dart';
 import 'bridge/bridge_service.dart';
 import 'l10n/strings.dart';
 import 'lora/ble_link.dart' show enableBleBackground;
+import 'lora/ios_keep_alive.dart';
 import 'lora/lora_model.dart';
 import 'lora/lora_providers.dart';
 import 'lora/lora_service.dart';
@@ -117,6 +118,12 @@ Future<void> main() async {
   void Function(int chatId)? openChat;
   final sink = LocalNotificationSink();
   final launchChat = await sink.init(onTap: (id) => openChat?.call(id));
+  // the language chosen in Appearance, for the tray and notifications
+  unawaited(
+    repo.watch(() => repo.getSetting(SettingKeys.appLanguage)).forEach((v) {
+      Strings.chosenLanguage = (v == 'uk' || v == 'en') ? v : null;
+    }),
+  );
   final focus = ChatFocus()..attach();
   final notifications = NotificationRuntime(
     repo: repo,
@@ -180,6 +187,8 @@ Future<void> main() async {
   }
   unawaited(nomad.start());
   unawaited(lora.start());
+  // iOS: stay alive in the background while an RNode is connected
+  if (LoraKeepAlive.supported) LoraKeepAlive(lora: lora).start();
   unawaited(node.ready.then((_) => heard.start(node.rns.heard)));
   // browsing history is uploaded in batches; send what is left on the way out
   AppLifecycleListener(
@@ -285,7 +294,8 @@ class KestrelApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themes = themesFor(ref.watch(appearanceProvider));
+    final appearance = ref.watch(appearanceProvider);
+    final themes = themesFor(appearance);
     return MaterialApp(
       title: 'Kestrel',
       debugShowCheckedModeBanner: false,
@@ -298,7 +308,8 @@ class KestrelApp extends ConsumerWidget {
       ),
       localizationsDelegates: Strings.delegates,
       supportedLocales: Strings.supportedLocales,
-      localeResolutionCallback: Strings.resolve,
+      locale: appearance.locale,
+      localeListResolutionCallback: Strings.resolve,
       theme: themes.light,
       darkTheme: themes.dark,
       themeMode: themes.mode,

@@ -42,13 +42,11 @@ String dt(
   Map<String, String> args = const {},
 ]) => desktopText(Strings.of(context).lang, key, args);
 
-/// UI language for code without a [BuildContext] (the tray): the device
-/// language decides, as for the app itself.
+/// UI language for code without a [BuildContext] (tray, notifications): the
+/// language chosen in Appearance, else the device language, as for the app.
 String deviceLang() =>
+    Strings.chosenLanguage ??
     Strings.resolve(
-          WidgetsBinding.instance.platformDispatcher.locale,
-          Strings.supportedLocales,
-        ).languageCode ==
-        'en'
-    ? 'en'
-    : 'uk';
+      WidgetsBinding.instance.platformDispatcher.locales,
+      Strings.supportedLocales,
+    ).languageCode;

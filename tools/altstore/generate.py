@@ -152,12 +152,14 @@ def build_source(releases, pages_url, repo=DEFAULT_REPO, build_numbers=None):
         versions.append(build_version(rel, ipa, build_numbers.get(rel["tag_name"])))
     versions.sort(key=lambda v: version_key(v["version"]), reverse=True)
     pages_url = pages_url.rstrip("/")
+    # SideStore caches images by URL: a new query on every release refreshes the icon
+    icon = pages_url + "/icon.png" + (f"?v={versions[0]['version']}" if versions else "")
     return {
         "name": "Kestrel",
         "identifier": BUNDLE_ID + ".source",
         "subtitle": "Reticulum / LXMF messenger",
         "description": "Official Kestrel releases for AltStore and SideStore.",
-        "iconURL": pages_url + "/icon.png",
+        "iconURL": icon,
         "website": f"https://github.com/{repo}",
         "tintColor": TINT,
         "apps": [
@@ -172,7 +174,7 @@ def build_source(releases, pages_url, repo=DEFAULT_REPO, build_numbers=None):
                     "encrypted LXMF messages, compatible with Sideband, MeshChat "
                     "and NomadNet."
                 ),
-                "iconURL": pages_url + "/icon.png",
+                "iconURL": icon,
                 "tintColor": TINT,
                 "category": "social",
                 "screenshots": [

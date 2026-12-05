@@ -90,7 +90,8 @@ class SourceTest(unittest.TestCase):
         ]
         src = generate.build_source(rels, "https://x.github.io/kestrel//", build_numbers={"app-v0.3.0": "3"})
         self.assertEqual(src["identifier"], "com.ostapyrih.kestrel.source")
-        self.assertEqual(src["iconURL"], "https://x.github.io/kestrel/icon.png")
+        self.assertEqual(src["iconURL"], "https://x.github.io/kestrel/icon.png?v=0.10.0")
+        self.assertEqual(src["apps"][0]["iconURL"], src["iconURL"])
         app = src["apps"][0]
         self.assertEqual(app["bundleIdentifier"], "com.ostapyrih.kestrel")
         self.assertEqual(app["appPermissions"], {"entitlements": [], "privacy": {}})

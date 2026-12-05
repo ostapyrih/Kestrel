@@ -477,11 +477,15 @@ abstract final class SettingKeys {
   static const appearanceFollowSystem = 'appearance_follow_system';
   static const appearanceLessGlass = 'appearance_less_glass';
   static const appearanceCompact = 'appearance_compact';
+
+  /// UI language: 'uk', 'en', or empty/absent to follow the system.
+  static const appLanguage = 'app_language';
   static const appearance = [
     appearanceTheme,
     appearanceFollowSystem,
     appearanceLessGlass,
     appearanceCompact,
+    appLanguage,
   ];
 }
 
