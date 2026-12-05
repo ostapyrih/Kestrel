@@ -182,6 +182,10 @@ class Transport {
   final Map<RnsInterface, StreamSubscription<Uint8List>> _subs = {};
   final Map<String, Destination> _destinations = {};
   final Map<String, PathEntry> _paths = {};
+
+  /// A radio path kept aside while the internet one is in [_paths]: used
+  /// when the internet interface goes offline.
+  final Map<String, PathEntry> _radioPaths = {};
   final Map<String, KnownDestination> _known = {};
   final Map<String, Link> pendingLinks = {};
   final Map<String, Link> activeLinks = {};
@@ -361,11 +365,22 @@ class Transport {
   }
 
   PathEntry? pathTo(List<int> destinationHash) {
-    final e = _paths[_hex(destinationHash)];
-    if (e == null) return null;
-    if (DateTime.now().isAfter(e.expires)) {
-      _paths.remove(_hex(destinationHash));
-      return null;
+    final k = _hex(destinationHash);
+    final t = DateTime.now();
+    var e = _paths[k];
+    if (e != null && t.isAfter(e.expires)) {
+      _paths.remove(k);
+      e = null;
+    }
+    var alt = _radioPaths[k];
+    if (alt != null && t.isAfter(alt.expires)) {
+      _radioPaths.remove(k);
+      alt = null;
+    }
+    // the internet is preferred; its radio stand-in serves while it is down
+    if (alt != null &&
+        (e == null || (!e.interface.online && alt.interface.online))) {
+      return alt;
     }
     return e;
   }
@@ -382,8 +397,10 @@ class Transport {
   RnsInterface? nextHopInterface(List<int> destinationHash) =>
       pathTo(destinationHash)?.interface;
 
-  void expirePath(List<int> destinationHash) =>
-      _paths.remove(_hex(destinationHash));
+  void expirePath(List<int> destinationHash) {
+    _paths.remove(_hex(destinationHash));
+    _radioPaths.remove(_hex(destinationHash));
+  }
 
   /// Transport.first_hop_timeout (Transport.py:3745), seconds.
   double firstHopTimeout(List<int> destinationHash) {
@@ -1061,6 +1078,28 @@ class Transport {
         }
       }
     }
+    // Heard over both the internet and a radio: the internet path wins
+    // whatever the hop count, so device sync and messages do not take the
+    // radio while the internet works; the radio path is kept as a stand-in.
+    final via = p.receivingInterface!;
+    final live = existing != null && !now.isAfter(existing.expires);
+    if (live && isSlow(via) && !isSlow(existing.interface)) {
+      if (shouldAdd || _radioPaths[hex] == null) {
+        _radioPaths[hex] = PathEntry(
+          timestamp: now,
+          nextHop: receivedFrom,
+          hops: p.hops,
+          expires: now.add(config.pathTimeout),
+          randomBlobs: [blob],
+          interface: via,
+          announcePacketHash: p.packetHash,
+        );
+      }
+      if (existing.interface.online) return;
+    } else if (live && !isSlow(via) && isSlow(existing.interface)) {
+      _radioPaths[hex] = existing;
+      shouldAdd = true;
+    }
     if (!shouldAdd) return;
 
     final blobs = existing?.randomBlobs ?? <String>[];
@@ -1118,6 +1157,7 @@ class Transport {
     }
     final now = DateTime.now();
     _paths.removeWhere((_, e) => now.isAfter(e.expires));
+    _radioPaths.removeWhere((_, e) => now.isAfter(e.expires));
   }
 
   static const int _maxKnownDestinations = 5000;

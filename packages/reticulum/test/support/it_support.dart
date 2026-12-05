@@ -17,9 +17,7 @@ Future<Reticulum> node(
   final r = await Reticulum.start(ReticulumConfig(
     interfaces: [iface],
     transport: config ??
-        const TransportConfig(
-            stampAnnounces: false,
-            stampPathRequests: false),
+        const TransportConfig(stampAnnounces: false, stampPathRequests: false),
   ));
   await waitOnline(iface);
   return r;

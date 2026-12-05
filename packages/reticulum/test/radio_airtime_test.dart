@@ -114,4 +114,49 @@ void main() {
     await r.transport.announce(d, pathResponse: true, attached: radio);
     expect(radio.sent.length, before + 1);
   });
+
+  test('heard both ways, the internet path wins; the radio one stands in',
+      () async {
+    // a peer that reaches us over both a fast and a radio link
+    final (net1, peerNet) = MemoryInterface.pair();
+    final radio1 = _Radio();
+    final peerRadio = _Radio();
+    radio1.linkTo(peerRadio);
+    final me = await Reticulum.start(ReticulumConfig(
+      interfaces: [net1, radio1],
+      transport: _cfg,
+    ));
+    final peer = await Reticulum.start(ReticulumConfig(
+      interfaces: [peerNet, peerRadio],
+      transport: _cfg,
+    ));
+    r = me;
+    addTearDown(peer.stop);
+    final d = await peer.createDestination(
+      await Identity.generate(),
+      'kestrel',
+      ['radio', 'both'],
+    );
+    // the radio copy first (the worst case), then the internet copy
+    peerNet.dropFilter = (_) => true;
+    await peer.transport.announce(d, appData: [1]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(me.transport.nextHopInterface(d.hash), radio1);
+    peerNet.dropFilter = null;
+    peerRadio.dropFilter = (_) => true;
+    await peer.transport.announce(d, appData: [1]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(me.transport.nextHopInterface(d.hash), net1);
+
+    // a newer announce over the radio does not take the path back
+    peerRadio.dropFilter = null;
+    peerNet.dropFilter = (_) => true;
+    await peer.transport.announce(d, appData: [1]);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(me.transport.nextHopInterface(d.hash), net1);
+
+    // the internet goes down: the radio path serves
+    await net1.stop();
+    expect(me.transport.nextHopInterface(d.hash), radio1);
+  });
 }

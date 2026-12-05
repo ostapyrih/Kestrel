@@ -10,12 +10,13 @@ import 'support/vectors.dart';
 RNodeInterface _iface(
   EmulatedRNode emu, {
   RNodeConfig config = const RNodeConfig(),
-}) => RNodeInterface(
-  label: 'test',
-  opener: emu.open,
-  config: config,
-  timing: const RNodeTiming.instant(),
-);
+}) =>
+    RNodeInterface(
+      label: 'test',
+      opener: emu.open,
+      config: config,
+      timing: const RNodeTiming.instant(),
+    );
 
 Future<void> _until(bool Function() cond, {int ms = 3000}) async {
   final end = DateTime.now().add(Duration(milliseconds: ms));
@@ -66,7 +67,8 @@ void main() {
         final i = RNodeInterface(
           label: 'v',
           opener: () => throw StateError('unused'),
-          config: RNodeConfig(spreadingFactor: s['name'] == 'rx_snr_positive_sf12' ? 8 : 8),
+          config: RNodeConfig(
+              spreadingFactor: s['name'] == 'rx_snr_positive_sf12' ? 8 : 8),
         );
         final got = <String>[];
         i.packets.listen((p) => got.add('${p.rssi}/${p.snr}'));
@@ -204,7 +206,8 @@ void main() {
       expect(i.autoconfigureMtu, isFalse);
     });
 
-    test('data both ways with RSSI and SNR, byte-escaped, chunked by 1', () async {
+    test('data both ways with RSSI and SNR, byte-escaped, chunked by 1',
+        () async {
       emu = EmulatedRNode(chunkSize: 1);
       i = _iface(emu);
       await i.start();
@@ -264,7 +267,8 @@ void main() {
       expect(await i.send(Uint8List(3)), isFalse);
     });
 
-    test('a device that reports another spreading factor is rejected', () async {
+    test('a device that reports another spreading factor is rejected',
+        () async {
       emu = EmulatedRNode()..refuseSf = true;
       i = _iface(emu);
       await i.start();
@@ -391,7 +395,8 @@ void main() {
       expect(i.bitrate, RNodeInterface.bitrateOf(7, 6, 250000).round());
     });
 
-    test('a power above the board maximum is capped by the firmware and '
+    test(
+        'a power above the board maximum is capped by the firmware and '
         'accepted', () async {
       emu = EmulatedRNode();
       i = _iface(emu);

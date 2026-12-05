@@ -8,6 +8,9 @@
   path is known; an announce identical to one sent on the radio in the last 10 minutes is not
   repeated there. Packets with a known path, path responses and everything without internet are
   unchanged. Not part of Python RNS, which broadcasts on every interface.
+- **Internet paths first:** a destination heard over both the internet and a radio keeps the
+  internet path whatever the hop count; the radio path is kept aside and used while the internet
+  interface is offline.
 - **Channel / Buffer:** `link.channel` gives reliable, ordered messages over a link in both
   directions; `ChannelReader` / `ChannelWriter` stream bytes over it (bz2-compressed chunks, EOF).
   Wire-compatible with `RNS.Channel` / `RNS.Buffer`, tested against Python RNS 1.6.2 both ways.
