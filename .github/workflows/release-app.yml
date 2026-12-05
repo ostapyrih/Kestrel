@@ -276,22 +276,21 @@ jobs:
             windows/installer/kestrel.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
           Get-ChildItem ../dist
-      # Microsoft Store: an unsigned MSIX (the Store signs it), kept as a
-      # workflow artifact for the Partner Center submission, not a release
-      # asset (it cannot be installed outside the Store).
+      # Microsoft Store: an unsigned MSIX per architecture (the Store signs
+      # it); the msstore job bundles both. Workflow artifacts, not release
+      # assets (they cannot be installed outside the Store).
       - name: Build MSIX for the Microsoft Store
-        if: matrix.arch == 'x64'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force ../store | Out-Null
           dart run msix:create --store --build-windows false `
-            --output-path ../store --output-name "kestrel-$env:VERSION-windows-x64-store"
+            --architecture ${{ matrix.arch }} `
+            --output-path ../store --output-name "kestrel-$env:VERSION-windows-${{ matrix.arch }}-store"
           if ($LASTEXITCODE -ne 0) { throw "msix failed" }
           Get-ChildItem ../store
       - uses: actions/upload-artifact@v4
-        if: matrix.arch == 'x64'
         with:
-          name: store-windows-msix
+          name: store-windows-msix-${{ matrix.arch }}
           path: store/*.msix
           if-no-files-found: error
           compression-level: 0
@@ -499,6 +498,66 @@ jobs:
           if-no-files-found: error
           # Already-compressed packages: skip re-compression.
           compression-level: 0
+
+  # Microsoft Store: bundles the x64 and ARM64 MSIX into one .msixupload and,
+  # on a real release with the Partner Center secrets set, submits it as a new
+  # Store submission (Microsoft Store Developer CLI). Without the secrets the
+  # bundle is only kept as an artifact for a manual upload.
+  msstore:
+    needs: windows
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    runs-on: windows-latest
+    env:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+      MSSTORE_APP_ID: 9P16ZVN61769
+    steps:
+      - name: Compute version
+        shell: bash
+        run: echo "VERSION=${TAG#app-v}" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: store-windows-msix-*
+          path: store
+          merge-multiple: true
+      - name: Bundle x64 + ARM64
+        shell: pwsh
+        run: |
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/bin/*/x64/makeappx.exe" |
+            Sort-Object FullName | Select-Object -Last 1
+          if (-not $makeappx) { throw "makeappx.exe not found" }
+          $msix = Get-ChildItem store -Filter *.msix
+          if ($msix.Count -ne 2) { throw "expected 2 MSIX packages, got $($msix.Count)" }
+          New-Item -ItemType Directory -Force bundle | Out-Null
+          $out = "bundle/kestrel-$env:VERSION-windows-store.msixbundle"
+          & $makeappx.FullName bundle /d store /p $out /bv "$env:VERSION.0" /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx bundle failed" }
+          # .msixupload: a zip holding the bundle; what the Store CLI and
+          # Partner Center take for a multi-architecture submission
+          Compress-Archive -Path $out -DestinationPath "bundle/kestrel-$env:VERSION-windows-store.zip"
+          Move-Item "bundle/kestrel-$env:VERSION-windows-store.zip" "bundle/kestrel-$env:VERSION-windows-store.msixupload"
+          Get-ChildItem bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-windows-msixupload
+          path: bundle/*.msixupload
+          if-no-files-found: error
+          compression-level: 0
+      - uses: microsoft/setup-msstore-cli@v1
+        if: ${{ !inputs.dry_run && env.MSSTORE_CLIENT_SECRET != '' }}
+      - name: Submit to the Microsoft Store
+        if: ${{ !inputs.dry_run && env.MSSTORE_CLIENT_SECRET != '' }}
+        shell: pwsh
+        run: |
+          msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID `
+            --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed" }
+          msstore settings --enableTelemetry false
+          $upload = (Get-ChildItem bundle -Filter *.msixupload).FullName
+          msstore publish (Resolve-Path bundle).Path --inputFile $upload --appId $env:MSSTORE_APP_ID
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed" }
 
   publish:
     needs: [android, ios, windows, macos, linux]
