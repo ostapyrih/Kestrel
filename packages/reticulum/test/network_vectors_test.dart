@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:reticulum/reticulum.dart';
-import 'package:reticulum/src/crypto/curves.dart' show x25519Exchange;
 import 'package:reticulum/src/stamps_table.dart' show stampTab;
 import 'package:test/test.dart';
 
