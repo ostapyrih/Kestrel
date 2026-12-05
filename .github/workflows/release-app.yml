@@ -68,6 +68,10 @@ jobs:
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "$TAG" --notes ""
           fi
+          # Every release starts as a beta (a GitHub pre-release): the
+          # in-app updater on the stable channel, Obtainium and the stable
+          # AltStore source skip it until promote-app.yml makes it stable.
+          gh release edit "$TAG" --prerelease --latest=false
           body="$(gh release view "$TAG" --json body --jq .body)"
           if ! printf '%s' "$body" | grep -q '### How to install the IPA'; then
             { printf '%s\n\n' "$body"; cat install-notes.md; } > full-notes.md
@@ -490,7 +494,8 @@ jobs:
             exit 0
           fi
           sudo snap install snapcraft --classic
-          snapcraft upload --release=stable "$SNAP_FILE"
+          # beta until promote-app.yml moves the same revision to stable
+          snapcraft upload --release=beta "$SNAP_FILE"
       - uses: actions/upload-artifact@v4
         with:
           name: app-linux
@@ -499,20 +504,13 @@ jobs:
           # Already-compressed packages: skip re-compression.
           compression-level: 0
 
-  # Microsoft Store: bundles the x64 and ARM64 MSIX into one .msixupload and,
-  # on a real release with the Partner Center secrets set, submits it as a new
-  # Store submission (Microsoft Store Developer CLI). Without the secrets the
-  # bundle is only kept as an artifact for a manual upload.
+  # Microsoft Store: bundles the x64 and ARM64 MSIX into one .msixupload and
+  # attaches it to the release. It reaches the Store only when the release is
+  # promoted to stable (promote-app.yml); a beta never does.
   msstore:
     needs: windows
     if: ${{ !cancelled() && needs.windows.result == 'success' }}
     runs-on: windows-latest
-    env:
-      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
-      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
-      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
-      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
-      MSSTORE_APP_ID: 9P16ZVN61769
     steps:
       - name: Compute version
         shell: bash
@@ -545,19 +543,13 @@ jobs:
           path: bundle/*.msixupload
           if-no-files-found: error
           compression-level: 0
-      - uses: microsoft/setup-msstore-cli@v1
-        if: ${{ !inputs.dry_run && env.MSSTORE_CLIENT_SECRET != '' }}
-      - name: Submit to the Microsoft Store
-        if: ${{ !inputs.dry_run && env.MSSTORE_CLIENT_SECRET != '' }}
-        shell: pwsh
-        run: |
-          msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID `
-            --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
-          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed" }
-          msstore settings --enableTelemetry false
-          $upload = (Get-ChildItem bundle -Filter *.msixupload).FullName
-          msstore publish (Resolve-Path bundle).Path --inputFile $upload --appId $env:MSSTORE_APP_ID
-          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed" }
+      - name: Attach the Store package to the release
+        if: ${{ !inputs.dry_run }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "$TAG" bundle/*.msixupload --clobber
 
   publish:
     needs: [android, ios, windows, macos, linux]

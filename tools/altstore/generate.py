@@ -6,6 +6,9 @@ asset and writes the source JSON (all versions, newest first). Standard library 
 
 Usage:
     python tools/altstore/generate.py --out site/altstore.json
+    python tools/altstore/generate.py --beta --out site/altstore-beta.json
+
+The stable source skips pre-releases (betas); --beta includes them.
 
 Environment:
     GITHUB_TOKEN        optional, raises the API rate limit
@@ -134,12 +137,13 @@ def build_version(release, ipa, build_number):
     return entry
 
 
-def build_source(releases, pages_url, repo=DEFAULT_REPO, build_numbers=None):
-    """Assemble the source dict. `build_numbers` maps tag -> CFBundleVersion."""
+def build_source(releases, pages_url, repo=DEFAULT_REPO, build_numbers=None, beta=False):
+    """Assemble the source dict. `build_numbers` maps tag -> CFBundleVersion.
+    With `beta`, pre-releases (releases not yet promoted to stable) count too."""
     build_numbers = build_numbers or {}
     versions = []
     for rel in releases:
-        if rel.get("draft") or rel.get("prerelease"):
+        if rel.get("draft") or (rel.get("prerelease") and not beta):
             continue
         if not TAG_RE.match(rel.get("tag_name", "")):
             continue
@@ -155,10 +159,15 @@ def build_source(releases, pages_url, repo=DEFAULT_REPO, build_numbers=None):
     # SideStore caches images by URL: a new query on every release refreshes the icon
     icon = pages_url + "/icon.png" + (f"?v={versions[0]['version']}" if versions else "")
     return {
-        "name": "Kestrel",
-        "identifier": BUNDLE_ID + ".source",
+        "name": "Kestrel Beta" if beta else "Kestrel",
+        "identifier": BUNDLE_ID + (".source.beta" if beta else ".source"),
         "subtitle": "Reticulum / LXMF messenger",
-        "description": "Official Kestrel releases for AltStore and SideStore.",
+        "description": (
+            "Kestrel beta releases for AltStore and SideStore: new changes "
+            "before they are confirmed as stable."
+            if beta
+            else "Official Kestrel releases for AltStore and SideStore."
+        ),
         "iconURL": icon,
         "website": f"https://github.com/{repo}",
         "tintColor": TINT,
@@ -198,6 +207,7 @@ def main(argv=None):
     ap.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", DEFAULT_REPO))
     ap.add_argument("--pages-url", default=None, help="default https://<owner>.github.io/<repo>")
     ap.add_argument("--out", default="altstore.json")
+    ap.add_argument("--beta", action="store_true", help="include pre-releases (beta source)")
     args = ap.parse_args(argv)
     owner, name = args.repo.split("/")
     pages_url = args.pages_url or f"https://{owner.lower()}.github.io/{name}"
@@ -208,7 +218,7 @@ def main(argv=None):
         n = fetch_build_number(args.repo, rel["tag_name"])
         if n:
             numbers[rel["tag_name"]] = n
-    source = build_source(releases, pages_url, args.repo, numbers)
+    source = build_source(releases, pages_url, args.repo, numbers, beta=args.beta)
     if not source["apps"][0]["versions"]:
         print("error: no app-v* release with an IPA asset found", file=sys.stderr)
         return 1

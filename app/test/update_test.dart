@@ -84,6 +84,13 @@ void main() {
       expect(newestUpdate(rs, _v('1.0.0')), isNull);
     });
 
+    test('the beta channel also offers pre-releases, never drafts', () {
+      final rs = parseAppReleases(json, includePrereleases: true);
+      expect(rs.map((r) => r.tag), contains('app-v0.8.0'));
+      expect(rs.map((r) => r.tag), isNot(contains('app-v0.9.0')));
+      expect(newestUpdate(rs, _v('0.7.0'))!.tag, 'app-v0.8.0');
+    });
+
     test('tolerates malformed payloads', () {
       expect(parseAppReleases(null), isEmpty);
       expect(parseAppReleases({'message': 'rate limited'}), isEmpty);

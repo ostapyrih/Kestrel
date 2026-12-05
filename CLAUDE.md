@@ -66,10 +66,14 @@ docs/      PLAN.md, device-sync.md, bridge-protocol.md, edge-cases.md, design/ (
     `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`). Without secrets the build is unsigned and marked as such.
   - iOS: on `macos-latest`. Without Apple certificates — `--no-codesign`, unsigned `.ipa`
     (for sideloading / AltStore). Once an Apple Developer account exists — signing and TestFlight secrets.
-  - Microsoft Store (`msstore` job): x64 + ARM64 MSIX bundled into a `.msixupload` (workflow artifact
-    `store-windows-msixupload`). With the secrets `MSSTORE_TENANT_ID`, `MSSTORE_SELLER_ID`,
-    `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET` (Entra ID app linked in Partner Center) a real
-    release submits it to the Store (app `9P16ZVN61769`); without them, upload it by hand.
+  - Microsoft Store (`msstore` job): x64 + ARM64 MSIX bundled into a `.msixupload`, attached to the release.
+- **Channels: every app release is a beta** (GitHub pre-release, Snap `beta`; not in the MS Store, the
+  stable AltStore source, Obtainium defaults or the stable in-app updater). `promote-app.yml`
+  (workflow_dispatch, `tag`) makes a tested release stable: un-pre-releases it (latest), releases the
+  same Snap revision to `stable`, submits the `.msixupload` to the MS Store (secrets `MSSTORE_TENANT_ID`,
+  `MSSTORE_SELLER_ID`, `MSSTORE_CLIENT_ID`, `MSSTORE_CLIENT_SECRET`; without them upload by hand) and
+  regenerates the AltStore sources (`altstore.json` stable, `altstore-beta.json` with betas).
+  Promote only when the owner says a release is tested.
 - `release-bridge.yml` (on `bridge-v*` tags): Docker image `ghcr.io/ostapyrih/kestrel-bridge:<version>` + `:latest` (linux/amd64, arm64), SBOM, digest in the release notes.
 
 ## Environment

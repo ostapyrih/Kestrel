@@ -145,6 +145,12 @@ All files are on the [Releases](https://github.com/ostapyrih/Kestrel/releases) p
 on top of that, not instead: the [Snap Store](https://snapcraft.io/kestrel) (Linux) and the
 [Microsoft Store](https://apps.microsoft.com/detail/9P16ZVN61769) (Windows); store builds are updated by the store, not by the app.
 
+**Stable and beta.** Every release comes out as a beta first (a GitHub *pre-release*) and is promoted
+to stable once it has been tested. The stores carry stable releases only (the Snap Store also has
+`sudo snap install kestrel --beta`). To get betas elsewhere: the desktop app has a *Beta versions*
+switch under Settings → Updates; in Obtainium turn on *Include prereleases* for Kestrel; on iOS
+add the beta AltStore / SideStore source (below).
+
 ### Android
 
 [Obtainium](https://obtainium.imranr.dev/) installs and updates Kestrel straight from GitHub Releases.
@@ -181,6 +187,7 @@ Or open a deep link on the iPhone:
 [AltStore](altstore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json) /
 [SideStore](sidestore://source?url=https://ostapyrih.github.io/Kestrel/altstore.json)
 (some viewers do not open custom schemes; then use the [source page](https://ostapyrih.github.io/Kestrel/)).
+For betas use `https://ostapyrih.github.io/Kestrel/altstore-beta.json` instead (one source, not both).
 There is no server push (by design: no server learns when you get mail). With an RNode connected over Bluetooth,
 iOS keeps Kestrel receiving over LoRa in the background; otherwise iOS lets it check for new mail periodically.
 
