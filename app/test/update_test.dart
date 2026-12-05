@@ -118,6 +118,7 @@ void main() {
           'kestrel-0.6.0-unsigned.ipa',
           'kestrel-0.6.0-windows-x64.zip',
           'kestrel-0.6.0-windows-x64-setup.exe',
+          'kestrel-0.6.0-windows-arm64-setup.exe',
           'kestrel-0.6.0-macos.dmg',
           'kestrel-0.6.0-linux-x64.tar.gz',
           'kestrel-0.6.0-linux-x86_64.AppImage',
@@ -128,11 +129,23 @@ void main() {
     ]).single;
 
     test('per platform', () {
-      String? pick(UpdatePlatform p, {bool appImage = false}) =>
-          selectAsset(release, p, linuxAppImage: appImage)?.name;
+      String? pick(
+        UpdatePlatform p, {
+        bool appImage = false,
+        bool arm64 = false,
+      }) => selectAsset(
+        release,
+        p,
+        linuxAppImage: appImage,
+        windowsArm64: arm64,
+      )?.name;
       expect(
         pick(UpdatePlatform.windows),
         'kestrel-0.6.0-windows-x64-setup.exe',
+      );
+      expect(
+        pick(UpdatePlatform.windows, arm64: true),
+        'kestrel-0.6.0-windows-arm64-setup.exe',
       );
       expect(pick(UpdatePlatform.macos), 'kestrel-0.6.0-macos.dmg');
       expect(

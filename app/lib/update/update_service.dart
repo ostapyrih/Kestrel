@@ -179,6 +179,7 @@ class UpdateService {
     required this.tempDir,
     this.installer,
     this.linuxAppImage = false,
+    this.windowsArm64 = false,
     this.autoCheckEnabled,
     FetchBytes? fetch,
     DownloadFile? download,
@@ -196,6 +197,7 @@ class UpdateService {
       tempDir = Directory.systemTemp,
       installer = null,
       linuxAppImage = false,
+      windowsArm64 = false,
       autoCheckEnabled = null,
       publicKeyB64 = releasePublicKeyB64,
       exitApp = defaultExit,
@@ -212,6 +214,9 @@ class UpdateService {
   final Directory tempDir;
   final UpdateInstaller? installer;
   final bool linuxAppImage;
+
+  /// Windows on ARM: updates come from the arm64 installer.
+  final bool windowsArm64;
 
   /// Reads the "check automatically" setting (default on when null).
   final Future<bool> Function()? autoCheckEnabled;
@@ -335,7 +340,13 @@ class UpdateService {
           platform != null &&
           platform != UpdatePlatform.android &&
           platform != UpdatePlatform.ios &&
-          selectAsset(newest, platform!, linuxAppImage: linuxAppImage) == null;
+          selectAsset(
+                newest,
+                platform!,
+                linuxAppImage: linuxAppImage,
+                windowsArm64: windowsArm64,
+              ) ==
+              null;
       _set(
         _state.copyWith(
           status: UpdateStatus.available,
@@ -360,7 +371,12 @@ class UpdateService {
   Future<void> install() async {
     final release = _state.release;
     if (_disabled || _busy || release == null || platform == null) return;
-    final asset = selectAsset(release, platform!, linuxAppImage: linuxAppImage);
+    final asset = selectAsset(
+      release,
+      platform!,
+      linuxAppImage: linuxAppImage,
+      windowsArm64: windowsArm64,
+    );
     final sumsAsset = release.asset('SHA256SUMS.txt');
     final sigAsset = release.asset('SHA256SUMS.txt.sig');
     if (asset == null ||

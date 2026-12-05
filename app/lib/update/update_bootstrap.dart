@@ -1,3 +1,4 @@
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:package_info_plus/package_info_plus.dart';
@@ -30,6 +31,7 @@ Future<UpdateService> createUpdateService(
     // a real quit (flushes and closes the database), never a hide
     exitApp: exitApp ?? UpdateService.defaultExit,
     linuxAppImage: Platform.environment['APPIMAGE'] != null,
+    windowsArm64: Abi.current() == Abi.windowsArm64,
     autoCheckEnabled: () async =>
         await repo.getSetting(updateAutoCheckKey) != '0',
   );

@@ -95,11 +95,14 @@ ReleaseAsset? selectAsset(
   ReleaseInfo release,
   UpdatePlatform platform, {
   bool linuxAppImage = false,
+  bool windowsArm64 = false,
 }) {
   final RegExp re;
   switch (platform) {
     case UpdatePlatform.windows:
-      re = RegExp(r'^kestrel-.+-windows-x64-setup\.exe$');
+      re = windowsArm64
+          ? RegExp(r'^kestrel-.+-windows-arm64-setup\.exe$')
+          : RegExp(r'^kestrel-.+-windows-x64-setup\.exe$');
     case UpdatePlatform.macos:
       re = RegExp(r'^kestrel-.+-macos\.dmg$');
     case UpdatePlatform.linux:
