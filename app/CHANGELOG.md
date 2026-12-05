@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.1.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.0.1...app-v1.1.0) (2026-12-05)
+
+
+### Features
+
+* **app:** language setting; iOS stays awake in the background while an RNode is connected ([#142](https://github.com/ostapyrih/Kestrel/issues/142)) ([49fd94d](https://github.com/ostapyrih/Kestrel/commit/49fd94dff60464284324d30a892488f9366cb16e))
+* **app:** MSIX package for the Microsoft Store ([#141](https://github.com/ostapyrih/Kestrel/issues/141)) ([c099a59](https://github.com/ostapyrih/Kestrel/commit/c099a593626a3daafc6990144ed2c48c1d057bb8))
+* **app:** Snap Store and Flathub packages; store installs leave updates to the store ([#139](https://github.com/ostapyrih/Kestrel/issues/139)) ([3d1530c](https://github.com/ostapyrih/Kestrel/commit/3d1530cd4aa1adab64375f703642eef50b7ee1c0))
+* **app:** Windows on ARM builds; Microsoft Store package name and listing ([#144](https://github.com/ostapyrih/Kestrel/issues/144)) ([05f19cd](https://github.com/ostapyrih/Kestrel/commit/05f19cd0f015456e713bfc71016082e3a377e722))
+
 ## [1.0.1](https://github.com/ostapyrih/Kestrel/compare/app-v1.0.0...app-v1.0.1) (2026-12-04)
 
 
