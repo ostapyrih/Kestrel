@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.2](https://github.com/ostapyrih/Kestrel/compare/app-v1.2.1...app-v1.2.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* **app:** database lists stop piling up while the window is hidden ([#156](https://github.com/ostapyrih/Kestrel/issues/156)) ([ca8d36b](https://github.com/ostapyrih/Kestrel/commit/ca8d36bac620ec0e43b1f33800b5278d4f61e1c1))
+
 ## [1.2.1](https://github.com/ostapyrih/Kestrel/compare/app-v1.2.0...app-v1.2.1) (2026-12-05)
 
 
