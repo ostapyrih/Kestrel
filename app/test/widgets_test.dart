@@ -181,7 +181,9 @@ void main() {
       expect(find.text('Marichka'), findsOneWidget);
     });
 
-    testWidgets('English fallback for English devices', (tester) async {
+    testWidgets('English for every device language but Ukrainian', (
+      tester,
+    ) async {
       await show(
         tester,
         const ChatsScreen(),
@@ -191,7 +193,10 @@ void main() {
       expect(find.byTooltip('New chat'), findsOneWidget);
       expect(find.text('My address'), findsOneWidget);
       await show(tester, const ChatsScreen(), locale: const Locale('de'));
-      expect(find.byTooltip('Новий чат'), findsOneWidget); // Ukrainian default
+      expect(
+        find.byTooltip('New chat'),
+        findsOneWidget,
+      ); // only uk gets Ukrainian
     });
   });
 

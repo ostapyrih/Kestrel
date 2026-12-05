@@ -125,7 +125,7 @@ void backgroundCallbackDispatcher() {
       open: NodeBackgroundSession.open,
       sink: sink,
       lang: () => Strings.resolve(
-        WidgetsBinding.instance.platformDispatcher.locale,
+        WidgetsBinding.instance.platformDispatcher.locales,
         Strings.supportedLocales,
       ).languageCode,
     );

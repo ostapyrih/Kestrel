@@ -17,6 +17,7 @@ class Appearance {
     this.followSystem = true,
     this.lessGlass = false,
     this.compact = false,
+    this.language,
   });
 
   /// The chosen theme.
@@ -31,6 +32,12 @@ class Appearance {
 
   /// Denser lists.
   final bool compact;
+
+  /// UI language code ('uk', 'en'); null follows the system.
+  final String? language;
+
+  /// The locale for MaterialApp.locale (null: resolved from the system).
+  Locale? get locale => language == null ? null : Locale(language!);
 
   static const defaults = Appearance();
 
@@ -52,6 +59,11 @@ class Appearance {
         followSystem: get(SettingKeys.appearanceFollowSystem) != '0',
         lessGlass: get(SettingKeys.appearanceLessGlass) == '1',
         compact: get(SettingKeys.appearanceCompact) == '1',
+        language: switch (get(SettingKeys.appLanguage)) {
+          'uk' => 'uk',
+          'en' => 'en',
+          _ => null,
+        },
       );
 
   static Future<Appearance> load(Repo repo) async {
@@ -67,10 +79,12 @@ class Appearance {
       other.theme == theme &&
       other.followSystem == followSystem &&
       other.lessGlass == lessGlass &&
-      other.compact == compact;
+      other.compact == compact &&
+      other.language == language;
 
   @override
-  int get hashCode => Object.hash(theme, followSystem, lessGlass, compact);
+  int get hashCode =>
+      Object.hash(theme, followSystem, lessGlass, compact, language);
 }
 
 /// Read before the first frame (main.dart overrides it), so the app does
