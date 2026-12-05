@@ -6,10 +6,16 @@
   <a href="https://github.com/ostapyrih/Kestrel/releases?q=app-v&expanded=true"><img alt="Latest release" src="https://img.shields.io/github/v/release/ostapyrih/Kestrel?filter=app-v*&label=release&color=CA643B"></a>
   <a href="#android"><img alt="Get it on Obtainium" src="https://img.shields.io/badge/Android-Obtainium-3DDC84?logo=android&logoColor=white"></a>
   <a href="#ios"><img alt="iOS via AltStore" src="https://img.shields.io/badge/iOS-AltStore%20%2F%20SideStore-0A84FF?logo=apple&logoColor=white"></a>
+  <a href="#desktop"><img alt="Windows x64 and ARM64" src="https://img.shields.io/badge/Windows-x64%20%2F%20ARM64-0078D4?logo=windows&logoColor=white"></a>
+  <a href="#desktop"><img alt="macOS" src="https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white"></a>
+  <a href="#desktop"><img alt="Linux: Flatpak, AppImage" src="https://img.shields.io/badge/Linux-Flatpak%20%2F%20AppImage-4A86CF?logo=flatpak&logoColor=white"></a>
   <a href="https://github.com/sponsors/ostapyrih"><img alt="Sponsor" src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white"></a>
 </p>
 <p align="center">
   <a href="https://snapcraft.io/kestrel"><img alt="Get it from the Snap Store" src="https://snapcraft.io/en/dark/install.svg" height="48"></a>
+  <!-- switched on once the Microsoft Store listing is live:
+  <a href="https://apps.microsoft.com/detail/STORE_ID"><img alt="Get it from Microsoft" src="https://get.microsoft.com/images/en-us%20dark.svg" height="48"></a>
+  -->
 </p>
 
 Kestrel is a messenger for [Reticulum](https://reticulum.network/), the cryptographic mesh network, and its
