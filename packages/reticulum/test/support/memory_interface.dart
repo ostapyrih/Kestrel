@@ -26,6 +26,13 @@ class MemoryInterface implements RnsInterface {
   int get bitrate => 10 * 1000 * 1000;
 
   MemoryInterface? _peer;
+
+  /// Connects this interface to [other] (both ways).
+  void linkTo(MemoryInterface other) {
+    _peer = other;
+    other._peer = this;
+  }
+
   final _rx = StreamController<Uint8List>.broadcast();
   final _st = StreamController<InterfaceState>.broadcast();
   InterfaceState _state = InterfaceState.offline;

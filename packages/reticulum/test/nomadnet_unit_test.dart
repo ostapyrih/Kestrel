@@ -45,8 +45,7 @@ void main() {
         '$h:/p`a`b',
         'nothex-nothex-nothex-nothex-nothex',
       ]) {
-        expect(() => NomadUrl.parse(bad), throwsFormatException,
-            reason: bad);
+        expect(() => NomadUrl.parse(bad), throwsFormatException, reason: bad);
         expect(NomadUrl.tryParse(bad), isNull);
       }
     });
@@ -72,8 +71,11 @@ void main() {
     });
 
     test('node links: plain, nnn@ and nomadnetwork.node@', () {
-      for (final t in ['$h:/page/a.mu', 'nnn@$h:/page/a.mu',
-        'nomadnetwork.node@$h:/page/a.mu']) {
+      for (final t in [
+        '$h:/page/a.mu',
+        'nnn@$h:/page/a.mu',
+        'nomadnetwork.node@$h:/page/a.mu'
+      ]) {
         final l = NomadLink.parse(t);
         expect(l.kind, NomadLinkKind.node, reason: t);
         expect(l.url, '$h:/page/a.mu');
@@ -150,8 +152,8 @@ void main() {
     });
 
     test('invalid utf-8 does not throw', () {
-      expect(decodeNodeName(Uint8List.fromList([0x61, 0xff, 0x62])),
-          'a\uFFFDb');
+      expect(
+          decodeNodeName(Uint8List.fromList([0x61, 0xff, 0x62])), 'a\uFFFDb');
     });
 
     test('empty / null', () {

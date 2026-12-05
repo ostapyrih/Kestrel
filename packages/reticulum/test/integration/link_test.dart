@@ -203,8 +203,8 @@ void main() {
         ...pseudoRandom(6000, seed: 'it-buf'),
         ...List<int>.generate(20000, (i) => 'abc'.codeUnitAt(i % 3)),
       ]);
-      final got = peer.waitFor('buffer_received',
-          timeout: const Duration(seconds: 60));
+      final got =
+          peer.waitFor('buffer_received', timeout: const Duration(seconds: 60));
       final w = ChannelWriter(1, link.channel);
       await w.write(data);
       await w.close();
@@ -214,8 +214,8 @@ void main() {
 
       final reader = ChannelReader(2, link.channel);
       final all = reader.readAll();
-      final sent = peer.waitFor('buffer_sent',
-          timeout: const Duration(seconds: 60));
+      final sent =
+          peer.waitFor('buffer_sent', timeout: const Duration(seconds: 60));
       peer.send({'cmd': 'send_buffer', 'size': 30000, 'compressible': true});
       final s = await sent;
       final bytes = await all.timeout(const Duration(seconds: 60));

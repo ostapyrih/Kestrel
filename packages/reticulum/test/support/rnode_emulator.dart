@@ -101,7 +101,8 @@ class EmulatedRNode {
       _out(Kiss.frame(payload, command: command));
 
   /// Emits a data frame the way the firmware does: RSSI, SNR, then data.
-  void receiveFromAir(Uint8List data, {required int rssi, required double snr}) {
+  void receiveFromAir(Uint8List data,
+      {required int rssi, required double snr}) {
     _cmd(Kiss.cmdStatRssi, [rssi + RNodeInterface.rssiOffset]);
     _cmd(Kiss.cmdStatSnr, [(snr / 0.25).round() & 0xFF]);
     _out(Kiss.frame(data));
@@ -167,8 +168,7 @@ class EmulatedRNode {
           _cmd(Kiss.cmdFrequency, d);
         case Kiss.cmdBandwidth:
           bandwidth = (d[0] << 24) | (d[1] << 16) | (d[2] << 8) | d[3];
-          _cmd(Kiss.cmdBandwidth,
-              refuseBandwidth ? [0, 3, 0xD0, 0x90] : d);
+          _cmd(Kiss.cmdBandwidth, refuseBandwidth ? [0, 3, 0xD0, 0x90] : d);
         case Kiss.cmdTxPower:
           // like the firmware: capped at the board maximum, value reported
           txPower = d[0] > maxTxPower ? maxTxPower : d[0];
