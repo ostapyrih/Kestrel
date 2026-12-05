@@ -502,10 +502,16 @@ class HeaderListLayout extends StatefulWidget {
 class _HeaderListLayoutState extends State<HeaderListLayout> {
   double? _headerHeight;
 
+  /// The header moves between a [ListView] and a [Column] as the list grows,
+  /// shrinks or empties (a search narrowing it): the key carries its state
+  /// across, so a search field there keeps focus and the keyboard stays up.
+  final _headKey = GlobalKey(debugLabel: 'header-list-head');
+
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     final head = _SizeReporter(
+      key: _headKey,
       onSize: (s) {
         if (s.height != _headerHeight) setState(() => _headerHeight = s.height);
       },
@@ -605,7 +611,7 @@ class _HeaderListLayoutState extends State<HeaderListLayout> {
 
 /// Reports its child's size after layout (once per change).
 class _SizeReporter extends SingleChildRenderObjectWidget {
-  const _SizeReporter({required this.onSize, required super.child});
+  const _SizeReporter({super.key, required this.onSize, required super.child});
   final ValueChanged<Size> onSize;
 
   @override

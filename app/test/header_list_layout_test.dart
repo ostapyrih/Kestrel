@@ -45,9 +45,7 @@ void main() {
 
   testWidgets('a short list takes only its own height', (tester) async {
     await show(tester, const Size(400, 800), rows: 2);
-    final card = tester.getSize(
-      find.byKey(const ValueKey('header-list-rows')),
-    );
+    final card = tester.getSize(find.byKey(const ValueKey('header-list-rows')));
     expect(card.height, lessThan(120));
   });
 
@@ -63,5 +61,47 @@ void main() {
       lessThan(before.dy),
       reason: 'the header scrolled away with the list',
     );
+  });
+
+  // A search field in the header keeps focus (the keyboard stays up) while
+  // typing changes the list: many rows, none, a few. The layout moves the
+  // header between a ListView and a Column as it does.
+  testWidgets('a header search field keeps focus as the list changes', (
+    tester,
+  ) async {
+    final focus = FocusNode();
+    final count = ValueNotifier(200);
+    addTearDown(focus.dispose);
+    addTearDown(count.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: KestrelApp(
+          home: Scaffold(
+            body: ValueListenableBuilder<int>(
+              valueListenable: count,
+              builder: (_, n, _) => HeaderListLayout(
+                header: [TextField(key: const ValueKey('q'), focusNode: focus)],
+                empty: const Text('nothing'),
+                items: [
+                  for (var i = 0; i < n; i++)
+                    SizedBox(height: 48, child: Text('row $i')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('q')));
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+    await tester.enterText(find.byKey(const ValueKey('q')), 'ab');
+
+    for (final n in [0, 3, 200, 0, 1]) {
+      count.value = n;
+      await tester.pumpAndSettle();
+      expect(focus.hasFocus, isTrue, reason: 'focus kept with $n rows');
+      expect(find.text('ab'), findsOneWidget, reason: 'text kept with $n rows');
+    }
   });
 }
