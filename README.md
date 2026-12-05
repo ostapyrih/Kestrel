@@ -13,9 +13,7 @@
 </p>
 <p align="center">
   <a href="https://snapcraft.io/kestrel"><img alt="Get it from the Snap Store" src="https://snapcraft.io/en/dark/install.svg" height="48"></a>
-  <!-- switched on once the Microsoft Store listing is live:
-  <a href="https://apps.microsoft.com/detail/STORE_ID"><img alt="Get it from Microsoft" src="https://get.microsoft.com/images/en-us%20dark.svg" height="48"></a>
-  -->
+  <a href="https://apps.microsoft.com/detail/9P16ZVN61769"><img alt="Get it from Microsoft" src="https://get.microsoft.com/images/en-us%20dark.svg" height="48"></a>
 </p>
 
 Kestrel is a messenger for [Reticulum](https://reticulum.network/), the cryptographic mesh network, and its
@@ -139,13 +137,13 @@ other Reticulum apps). Anyone with that file can read your messages and write as
 | --- | --- | --- |
 | Android | signed APK (arm64-v8a, armeabi-v7a, x86_64) and AAB | [Obtainium](#android) |
 | iOS | unsigned IPA (sideload with your Apple ID) | [AltStore / SideStore](#ios) |
-| Windows | per-user installer and zip, not code-signed (SmartScreen warns) | in the app |
+| Windows | Microsoft Store, or per-user installer and zip (not code-signed: SmartScreen warns) | in the app |
 | macOS | unsigned DMG (Gatekeeper warns) | in the app |
 | Linux | Snap Store, Flatpak bundle, AppImage and tar.gz; needs libsecret and a Secret Service (GNOME Keyring / KWallet) | in the app (AppImage) |
 
 All files are on the [Releases](https://github.com/ostapyrih/Kestrel/releases) page. Store listings come
-on top of that, not instead: the [Snap Store](https://snapcraft.io/kestrel) (Linux) is live and the
-Microsoft Store is under review; store builds are updated by the store, not by the app.
+on top of that, not instead: the [Snap Store](https://snapcraft.io/kestrel) (Linux) and the
+[Microsoft Store](https://apps.microsoft.com/detail/9P16ZVN61769) (Windows); store builds are updated by the store, not by the app.
 
 ### Android
 
@@ -188,7 +186,7 @@ iOS keeps Kestrel receiving over LoRa in the background; otherwise iOS lets it c
 
 ### Desktop
 
-- **Windows:** run `kestrel-<version>-windows-x64-setup.exe` (`windows-arm64-setup.exe` on Windows on ARM); it installs per user to
+- **Windows:** install from the [Microsoft Store](https://apps.microsoft.com/detail/9P16ZVN61769), or run `kestrel-<version>-windows-x64-setup.exe` (`windows-arm64-setup.exe` on Windows on ARM); it installs per user to
   `%LOCALAPPDATA%\Programs\Kestrel` without admin rights. SmartScreen warns about an unknown publisher:
   *More info*, then *Run anyway*.
 - **macOS:** open the DMG and drag Kestrel to Applications; on first launch right-click, then *Open*.
