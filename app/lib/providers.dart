@@ -199,6 +199,11 @@ final groupChangesProvider = StreamProvider<int>((ref) async* {
   }
 });
 
+/// Completes once the node has started (its keys and group are loaded).
+final nodeReadyProvider = FutureProvider<void>(
+  (ref) => ref.watch(nodeProvider).ready,
+);
+
 final identityInfoProvider = FutureProvider<IdentityInfo>((ref) async {
   ref.watch(groupChangesProvider);
   final n = ref.watch(nodeProvider);

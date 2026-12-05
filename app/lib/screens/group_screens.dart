@@ -138,6 +138,13 @@ class _MyDevicesState extends ConsumerState<MyDevicesScreen> {
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
     ref.watch(groupChangesProvider);
+    // the device keys load with the node: until then there is nothing to list
+    if (!ref.watch(nodeReadyProvider).hasValue) {
+      return SettingsPage(
+        title: s.t('group_devices'),
+        children: [Text(s.t('starting'))],
+      );
+    }
     final node = ref.watch(nodeProvider);
     final g = node.group;
     final rt = node.groupRuntime;
