@@ -32,14 +32,22 @@ import workmanager_apple
 }
 
 /// Keeps Kestrel running in the background while an RNode is connected, the
-/// way navigation and Meshtastic do: background location updates at the
-/// coarsest accuracy, with the blue status-bar indicator. Kestrel never reads
-/// the positions; the updates only keep the process (and its internet link)
-/// alive. Started from Dart when LoRa connects, stopped when it goes away.
+/// way navigation and Meshtastic do. Kestrel never reads the positions; the
+/// updates only keep the process (and its internet link) alive. Started from
+/// Dart when LoRa connects, stopped when it goes away.
+///
+/// iOS 17+: a `CLBackgroundActivitySession` plus `CLLocationUpdate` live
+/// updates, Apple's way for a "While Using" app to keep receiving location in
+/// the background; the session is what shows the blue indicator. Older iOS:
+/// coarse `CLLocationManager` updates with background updates allowed.
+/// Either must start while the app is in front, so a start that came in the
+/// background (a Bluetooth reconnect) waits until the app is next active.
 final class KeepAlivePlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate {
   private let manager = CLLocationManager()
   private var wanted = false
   private var running = false
+  private var session: AnyObject?
+  private var updates: Task<Void, Never>?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
@@ -56,6 +64,12 @@ final class KeepAlivePlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate 
     manager.distanceFilter = CLLocationDistanceMax
     manager.pausesLocationUpdatesAutomatically = false
     manager.activityType = .other
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(becameActive),
+      name: UIApplication.didBecomeActiveNotification,
+      object: nil
+    )
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -63,33 +77,19 @@ final class KeepAlivePlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate 
     case "start":
       wanted = true
       apply()
-      result(status())
+      result(nil)
     case "stop":
       wanted = false
       apply()
       result(nil)
-    case "status":
-      result(status())
     default:
       result(FlutterMethodNotImplemented)
     }
   }
 
-  private func status() -> String {
-    switch manager.authorizationStatus {
-    case .notDetermined: return "undecided"
-    case .denied, .restricted: return "denied"
-    default: return running ? "running" : "allowed"
-    }
-  }
-
   private func apply() {
-    if !wanted {
-      if running {
-        manager.stopUpdatingLocation()
-        manager.allowsBackgroundLocationUpdates = false
-        running = false
-      }
+    guard wanted else {
+      stopUpdates()
       return
     }
     switch manager.authorizationStatus {
@@ -97,19 +97,55 @@ final class KeepAlivePlugin: NSObject, FlutterPlugin, CLLocationManagerDelegate 
       // asked once; the answer comes back through the delegate
       manager.requestWhenInUseAuthorization()
     case .authorizedWhenInUse, .authorizedAlways:
-      if !running {
-        manager.allowsBackgroundLocationUpdates = true
-        manager.showsBackgroundLocationIndicator = true
-        manager.startUpdatingLocation()
-        running = true
+      if !running && UIApplication.shared.applicationState == .active {
+        startUpdates()
       }
     default:
       break
     }
   }
 
-  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+  private func startUpdates() {
+    running = true
+    if #available(iOS 17.0, *) {
+      session = CLBackgroundActivitySession()
+      updates = Task {
+        do {
+          for try await _ in CLLocationUpdate.liveUpdates() {
+            if Task.isCancelled { break }
+          }
+        } catch {}
+      }
+    } else {
+      manager.allowsBackgroundLocationUpdates = true
+      manager.showsBackgroundLocationIndicator = true
+      manager.startUpdatingLocation()
+    }
+  }
+
+  private func stopUpdates() {
+    guard running else { return }
+    running = false
+    if #available(iOS 17.0, *) {
+      updates?.cancel()
+      updates = nil
+      (session as? CLBackgroundActivitySession)?.invalidate()
+      session = nil
+    } else {
+      manager.stopUpdatingLocation()
+      manager.allowsBackgroundLocationUpdates = false
+    }
+  }
+
+  @objc private func becameActive() {
     apply()
+  }
+
+  func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    switch manager.authorizationStatus {
+    case .denied, .restricted: stopUpdates()
+    default: apply()
+    }
   }
 
   func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {}
