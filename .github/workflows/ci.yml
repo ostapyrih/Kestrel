@@ -148,10 +148,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: |
-            tools/requirements.txt
-            bridge/pyproject.toml
+      # standard library only: nothing to install, so no pip cache (its post
+      # step fails when the cache folder was never created)
       - run: python -m unittest discover -s tools/altstore -v
 
   release-tools:
