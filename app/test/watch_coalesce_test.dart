@@ -80,4 +80,53 @@ void main() {
     expect(runs, 1);
     await sub.cancel();
   });
+
+  test(
+    'a paused listener gets no backlog: one fresh query on resume',
+    () async {
+      var runs = 0;
+      final got = <List<int>>[];
+      final sub = adb
+          .watch(
+            () async => [++runs],
+            on: DbTopics.onlyNomad,
+            coalesce: const Duration(milliseconds: 30),
+          )
+          .listen(got.add);
+      await wait(50);
+      expect(got, [
+        [1],
+      ]);
+      sub.pause(); // e.g. the window went to the tray
+      for (var i = 0; i < 20; i++) {
+        adb.notify(DbTopics.onlyNomad);
+        await wait(AppDatabase.watchCoalesce.inMilliseconds + 30);
+      }
+      expect(runs, 1, reason: 'no queries while paused');
+      sub.resume();
+      await wait(50);
+      expect(runs, 2);
+      expect(got, [
+        [1],
+        [2],
+      ], reason: 'the latest state, not twenty queued ones');
+      await sub.cancel();
+    },
+  );
+
+  test('a change pending when paused is not lost', () async {
+    var runs = 0;
+    final sub = adb
+        .watch(() async => [++runs], on: DbTopics.onlyNomad)
+        .listen((_) {});
+    await wait(50);
+    adb.notify(DbTopics.onlyNomad);
+    sub.pause(); // before the coalesce timer fired
+    await wait(AppDatabase.watchCoalesce.inMilliseconds + 50);
+    expect(runs, 1);
+    sub.resume();
+    await wait(50);
+    expect(runs, 2);
+    await sub.cancel();
+  });
 }

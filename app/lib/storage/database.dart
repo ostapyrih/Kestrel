@@ -565,9 +565,18 @@ class AppDatabase {
     var running = false;
     var dirty = false;
     var hasLast = false;
+    // A paused listener (Riverpod pauses providers nobody shows, e.g. while
+    // the window sits in the tray) gets nothing queued: the stream would
+    // buffer every result until it resumes (a full list per announce, GBs
+    // over a day). The query waits instead and runs once on resume.
+    var stale = false;
     T? last;
 
     Future<void> run() async {
+      if (c.isPaused) {
+        stale = true;
+        return;
+      }
       if (running) {
         dirty = true;
         return;
@@ -578,6 +587,10 @@ class AppDatabase {
           dirty = false;
           final v = await query();
           if (c.isClosed) return;
+          if (c.isPaused) {
+            stale = true;
+            return;
+          }
           final scalar = v == null || v is num || v is String || v is bool;
           if (scalar && hasLast && v == last) continue;
           if (v is List &&
@@ -606,6 +619,10 @@ class AppDatabase {
               return;
             }
           }
+          if (c.isPaused) {
+            stale = true;
+            return;
+          }
           if (running) {
             dirty = true;
             return;
@@ -624,6 +641,16 @@ class AppDatabase {
             unawaited(run());
           });
         });
+        unawaited(run());
+      },
+      onPause: () {
+        if (timer != null) stale = true;
+        timer?.cancel();
+        timer = null;
+      },
+      onResume: () {
+        if (!stale) return;
+        stale = false;
         unawaited(run());
       },
       onCancel: () async {
