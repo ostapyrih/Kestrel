@@ -1,13 +1,16 @@
 ; Inno Setup script for the Kestrel Windows installer (per-user, no admin rights).
-; Build: ISCC /DAppVersion=0.6.0 /DSourceDir=<Flutter Release dir> /DOutDir=<dir> kestrel.iss
+; Build: ISCC /DAppVersion=0.6.0 [/DArch=arm64] /DSourceDir=<Flutter Release dir> /DOutDir=<dir> kestrel.iss
 ; The in-app updater runs the installer directly with /VERYSILENT /SUPPRESSMSGBOXES
 ; /NORESTART /CLOSEAPPLICATIONS /FORCECLOSEAPPLICATIONS /LOG=<file>.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+#ifndef Arch
+  #define Arch "x64"
+#endif
 #ifndef SourceDir
-  #define SourceDir "..\..\build\windows\x64\runner\Release"
+  #define SourceDir "..\..\build\windows\" + Arch + "\runner\Release"
 #endif
 #ifndef OutDir
   #define OutDir "..\..\..\dist"
@@ -24,10 +27,15 @@ DefaultDirName={localappdata}\Programs\Kestrel
 DefaultGroupName=Kestrel
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+#if Arch == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 OutputDir={#OutDir}
-OutputBaseFilename=kestrel-{#AppVersion}-windows-x64-setup
+OutputBaseFilename=kestrel-{#AppVersion}-windows-{#Arch}-setup
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\kestrel.exe
 Compression=lzma2

@@ -61,7 +61,7 @@ jobs:
 
           The desktop builds are not code-signed, so each system shows a warning on first launch. Release integrity is verified with `SHA256SUMS.txt` and its Ed25519 signature `SHA256SUMS.txt.sig` (see the README); the desktop app checks both before it installs an update.
 
-          - **Windows** (`kestrel-*-windows-x64-setup.exe`): run the installer; it installs per user (no admin rights) to `%LOCALAPPDATA%\Programs\Kestrel`. SmartScreen warns about an unknown publisher: click *More info*, then *Run anyway*. The portable `kestrel-*-windows-x64.zip` is also provided.
+          - **Windows** (`kestrel-*-windows-x64-setup.exe`): run the installer (`windows-arm64` for Windows on ARM); it installs per user (no admin rights) to `%LOCALAPPDATA%\Programs\Kestrel`. SmartScreen warns about an unknown publisher: click *More info*, then *Run anyway*. The portable `kestrel-*-windows-x64.zip` is also provided.
           - **macOS** (`kestrel-*-macos.dmg`): open the DMG and drag Kestrel to Applications. On first launch use right-click, then *Open*, or run `xattr -dr com.apple.quarantine /Applications/Kestrel.app` in a terminal.
           - **Linux** (`kestrel-*-linux-x86_64.AppImage` or `kestrel-*-linux-x64.tar.gz`): `chmod +x` the AppImage and run it. Kestrel keeps its identity key in the system keyring, so it needs libsecret and a running Secret Service (GNOME Keyring or KWallet).
           NOTES
@@ -219,7 +219,17 @@ jobs:
   windows:
     needs: prepare
     if: ${{ always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
-    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-2022
+          # Flutter builds for the host architecture only, and publishes no
+          # Windows ARM64 SDK archive: the SDK comes from git on an ARM runner.
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
     defaults:
       run:
         working-directory: app
@@ -231,17 +241,26 @@ jobs:
         shell: bash
         run: echo "VERSION=${TAG#app-v}" >> "$GITHUB_ENV"
       - uses: subosito/flutter-action@v2
+        if: matrix.arch == 'x64'
         with:
           channel: stable
           cache: true
+      - name: Flutter SDK (ARM64, from git)
+        if: matrix.arch == 'arm64'
+        shell: pwsh
+        working-directory: .
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          "$env:RUNNER_TEMP/flutter/bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - run: flutter --version
       - run: flutter pub get
       - run: flutter build windows --release
       - name: Package zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force ../dist | Out-Null
-          $name = "kestrel-$env:VERSION-windows-x64"
-          Copy-Item build/windows/x64/runner/Release $name -Recurse
+          $name = "kestrel-$env:VERSION-windows-${{ matrix.arch }}"
+          Copy-Item build/windows/${{ matrix.arch }}/runner/Release $name -Recurse
           Compress-Archive -Path $name -DestinationPath "../dist/$name.zip"
       - name: Build Inno Setup installer
         shell: pwsh
@@ -251,8 +270,8 @@ jobs:
             choco install innosetup -y --no-progress
           }
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppVersion=$env:VERSION" `
-            "/DSourceDir=$((Resolve-Path build/windows/x64/runner/Release).Path)" `
+          & $iscc "/DAppVersion=$env:VERSION" "/DArch=${{ matrix.arch }}" `
+            "/DSourceDir=$((Resolve-Path build/windows/${{ matrix.arch }}/runner/Release).Path)" `
             "/DOutDir=$((Resolve-Path ../dist).Path)" `
             windows/installer/kestrel.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
@@ -261,6 +280,7 @@ jobs:
       # workflow artifact for the Partner Center submission, not a release
       # asset (it cannot be installed outside the Store).
       - name: Build MSIX for the Microsoft Store
+        if: matrix.arch == 'x64'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force ../store | Out-Null
@@ -269,6 +289,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "msix failed" }
           Get-ChildItem ../store
       - uses: actions/upload-artifact@v4
+        if: matrix.arch == 'x64'
         with:
           name: store-windows-msix
           path: store/*.msix
@@ -284,7 +305,7 @@ jobs:
         run: gh release upload "$TAG" dist/kestrel-* --clobber
       - uses: actions/upload-artifact@v4
         with:
-          name: app-windows
+          name: app-windows-${{ matrix.arch }}
           path: dist/kestrel-*
           if-no-files-found: error
           # Already-compressed packages: skip re-compression.
@@ -452,6 +473,13 @@ jobs:
 
   publish:
     needs: [android, ios, windows, macos, linux]
+    # `prepare` is skipped on a dry run, and a skipped ancestor would skip this
+    # job too: run whenever every build job succeeded
+    if: >-
+      ${{ !cancelled()
+      && needs.android.result == 'success' && needs.ios.result == 'success'
+      && needs.windows.result == 'success' && needs.macos.result == 'success'
+      && needs.linux.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       # tools/release/sign.py comes from the same ref the artifacts were built from.

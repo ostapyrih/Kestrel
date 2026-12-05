@@ -162,7 +162,7 @@ flutter:
 # The identity values come from Partner Center (Product identity); they are
 # not secret. The Store signs the package.
 msix_config:
-  display_name: Kestrel
+  display_name: Kestrel Messenger
   publisher_display_name: Ostap Pyrih
   identity_name: 26883apaukraine.KestrelMessenger
   publisher: CN=9F0B7D5D-37E2-44C3-A42D-83A2DAF6CD5A

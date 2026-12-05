@@ -185,7 +185,7 @@ iOS keeps Kestrel receiving over LoRa in the background; otherwise iOS lets it c
 
 ### Desktop
 
-- **Windows:** run `kestrel-<version>-windows-x64-setup.exe`; it installs per user to
+- **Windows:** run `kestrel-<version>-windows-x64-setup.exe` (`windows-arm64-setup.exe` on Windows on ARM); it installs per user to
   `%LOCALAPPDATA%\Programs\Kestrel` without admin rights. SmartScreen warns about an unknown publisher:
   *More info*, then *Run anyway*.
 - **macOS:** open the DMG and drag Kestrel to Applications; on first launch right-click, then *Open*.

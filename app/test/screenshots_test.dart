@@ -83,13 +83,17 @@ void main() {
     HomeSection? section,
     Widget? page,
     Future<void> Function(WidgetTester tester)? before,
+    Size size = const Size(393, 852),
+    String lang = 'en',
+    double pixelRatio = 1.5,
+    String dir = '../docs/screenshots',
   }) async {
     final key = GlobalKey();
-    tester.view.physicalSize = const Size(393 * 2, 852 * 2);
+    tester.view.physicalSize = size * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.resetPhysicalSize);
-    tester.platformDispatcher.localeTestValue = const Locale('en');
-    tester.platformDispatcher.localesTestValue = [const Locale('en')];
+    tester.platformDispatcher.localeTestValue = Locale(lang);
+    tester.platformDispatcher.localesTestValue = [Locale(lang)];
     addTearDown(tester.platformDispatcher.clearLocaleTestValue);
     addTearDown(tester.platformDispatcher.clearLocalesTestValue);
     // the dark Kestrel theme, whatever the stored appearance says
@@ -113,9 +117,9 @@ void main() {
     await tester.runAsync(() async {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await boundary.toImage(pixelRatio: 1.5);
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-      final f = File('../docs/screenshots/$name.png');
+      final f = File('$dir/$name.png');
       await f.parent.create(recursive: true);
       await f.writeAsBytes(bytes!.buffer.asUint8List());
     });
@@ -161,6 +165,66 @@ void main() {
   testWidgets('screenshot settings', (t) async {
     await shot(t, 'settings', section: HomeSection.settings);
   }, skip: skip);
+
+  // Microsoft Store: the wide desktop layout, 1920×1200, per listing language
+  // (written to build/, uploaded by hand in Partner Center)
+  for (final lang in ['en', 'uk']) {
+    Future<void> desktop(
+      WidgetTester t,
+      String name,
+      HomeSection section, {
+      Future<void> Function(WidgetTester tester)? before,
+    }) => shot(
+      t,
+      name,
+      section: section,
+      before: before,
+      size: const Size(1440, 900),
+      lang: lang,
+      pixelRatio: 1920 / 1440,
+      dir: 'build/store-screenshots/$lang',
+    );
+
+    testWidgets('store screenshot chats ($lang)', (t) async {
+      await desktop(
+        t,
+        '1-chats',
+        HomeSection.chats,
+        before: (t) async {
+          await t.tap(find.text('Oksana').first);
+          await settle(t);
+        },
+      );
+    }, skip: skip);
+
+    testWidgets('store screenshot nodes ($lang)', (t) async {
+      await desktop(t, '2-nodes', HomeSection.nodes);
+    }, skip: skip);
+
+    testWidgets('store screenshot lora ($lang)', (t) async {
+      await desktop(t, '3-lora', HomeSection.lora);
+    }, skip: skip);
+
+    testWidgets('store screenshot browser ($lang)', (t) async {
+      await desktop(
+        t,
+        '4-browser',
+        HomeSection.browser,
+        before: (t) async {
+          final c = ProviderScope.containerOf(
+            t.element(find.byType(HomeShell)),
+          );
+          c
+              .read(nomadServiceProvider)
+              .browser
+              .go(NomadUrl(fromHex(_library), '/page/index.mu'));
+          await settle(t);
+          await t.pump(const Duration(seconds: 1));
+          await settle(t);
+        },
+      );
+    }, skip: skip);
+  }
 }
 
 // ------------------------------------------------------------------ data
