@@ -436,6 +436,35 @@ jobs:
           cp ../assets/icon/kestrel-512.png AppDir/kestrel.png
           ARCH=x86_64 "$RUNNER_TEMP/appimagetool" --appimage-extract-and-run AppDir \
             "../dist/kestrel-${VERSION}-linux-x86_64.AppImage"
+      # A single-file Flatpak bundle, built with the Flathub manifest but from
+      # this bundle directory instead of the release tarball. It pulls the GNOME
+      # runtime from Flathub on install.
+      - name: Package Flatpak
+        working-directory: .
+        run: |
+          sudo apt-get install -y flatpak flatpak-builder
+          # bubblewrap needs unprivileged user namespaces, which Ubuntu restricts
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          fp="$RUNNER_TEMP/flatpak"
+          rm -rf "$fp" && mkdir -p "$fp"
+          git clone --depth 1 https://github.com/flathub/shared-modules.git "$fp/shared-modules"
+          cp -R app/build/linux/x64/release/bundle "$fp/bundle"
+          python3 - "$fp" <<'PY'
+          import sys, yaml
+          fp = sys.argv[1]
+          m = yaml.safe_load(open("packaging/flatpak/com.ostapyrih.kestrel.yml"))
+          for mod in m["modules"]:
+              if isinstance(mod, dict) and mod["name"] == "kestrel":
+                  mod["sources"] = [{"type": "dir", "path": "bundle", "dest": "bundle"}]
+          yaml.safe_dump(m, open(f"{fp}/com.ostapyrih.kestrel.yml", "w"), sort_keys=False)
+          PY
+          cd "$fp"
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
+            --repo=repo --force-clean build com.ostapyrih.kestrel.yml
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            repo "$GITHUB_WORKSPACE/dist/kestrel-${VERSION}-linux-x86_64.flatpak" com.ostapyrih.kestrel
+          ls -la "$GITHUB_WORKSPACE/dist"
       - name: Upload Linux assets to release
         if: ${{ !inputs.dry_run }}
         working-directory: .
