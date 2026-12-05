@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/group/group_runtime.dart';
@@ -27,6 +29,14 @@ class _GroupNode extends FakeNode {
 
   @override
   GroupRuntime? get groupRuntime => null;
+}
+
+/// A node still starting: its group keys are not loaded yet.
+class _StartingNode extends _GroupNode {
+  _StartingNode(super.group);
+
+  @override
+  Future<void> get ready => Completer<void>().future;
 }
 
 void main() {
@@ -82,6 +92,34 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('leave-group-confirm')));
     await tester.pump();
     expect(n.leaveCalls, 1);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('while the node starts, the page says so instead of failing', (
+    tester,
+  ) async {
+    english(tester);
+    late _StartingNode n;
+    await tester.runAsync(() async {
+      final adb = await AppDatabase.open(
+        inMemoryDatabasePath,
+        factory: databaseFactoryFfi,
+      );
+      addTearDown(adb.close);
+      n = _StartingNode(
+        GroupService(repo: Repo(adb), secrets: MemorySecretStore()),
+      );
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: fixtureOverrides(conn: NodeConnection.offline, node: n),
+        child: const KestrelApp(home: MyDevicesScreen()),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Starting node...'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 5));
   });
