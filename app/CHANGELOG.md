@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.2.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.1.0...app-v1.2.0) (2026-12-05)
+
+Lighter on the CPU and on the radio. Signatures and key exchange now run in native libsodium,
+so bursts of announces no longer make the app spike in the tray. With LoRa and the internet both
+up, the radio only carries what needs it: path lookups go to the internet first, unchanged
+announces are not repeated on air, and a contact heard both ways is reached over the internet.
+On iPhone the blue location indicator, which keeps Kestrel running in the background while an
+RNode is connected, now starts reliably. Linux users get a `.flatpak` with every release.
+
+
+### Features
+
+* **app:** Flatpak bundle attached to every release ([#145](https://github.com/ostapyrih/Kestrel/issues/145))
+* **app:** X25519 and Ed25519 in libsodium ([#151](https://github.com/ostapyrih/Kestrel/issues/151)) ([0f36ebe](https://github.com/ostapyrih/Kestrel/commit/0f36ebe358212ecf9c27188e62bb49e2ecb9b79c))
+
+
+### Bug Fixes
+
+* **app:** iOS background keep-alive starts reliably while LoRa is connected ([#152](https://github.com/ostapyrih/Kestrel/issues/152)) ([1bfbe9f](https://github.com/ostapyrih/Kestrel/commit/1bfbe9f7a22cc598a8a405d94da0e1fe99b76827))
+* **rns:** keep LoRa airtime to what the radio is needed for; internet paths first ([#153](https://github.com/ostapyrih/Kestrel/issues/153))
+* **app:** typing in the Nodes or Sites search no longer closes the keyboard when the list changes ([#147](https://github.com/ostapyrih/Kestrel/issues/147)) ([70e5727](https://github.com/ostapyrih/Kestrel/commit/70e5727467a6592de2f2d064cf0d922447155b52))
+
 ## [1.1.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.0.1...app-v1.1.0) (2026-12-05)
 
 
