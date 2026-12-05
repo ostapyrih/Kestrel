@@ -57,12 +57,20 @@ Future<void> main() async {
   await enableBleBackground();
   initDatabaseFactory();
   registerMicronFontLicense();
-  final dir = await getApplicationSupportDirectory();
+  // Development: KESTREL_DATA_DIR runs a separate profile (its own database
+  // and a throwaway identity that lives only in memory), e.g. for profiling
+  // next to the installed app without touching its data or its address.
+  final devDir = Platform.environment['KESTREL_DATA_DIR'];
+  final dir = devDir != null && devDir.isNotEmpty
+      ? await Directory(devDir).create(recursive: true)
+      : await getApplicationSupportDirectory();
   final adb = await AppDatabase.open(p.join(dir.path, 'kestrel.db'));
   final repo = Repo(adb);
   final rnsDir = Directory(p.join(dir.path, 'rns'));
   await rnsDir.create(recursive: true);
-  final secrets = SecureSecretStore();
+  final SecretStore secrets = devDir != null && devDir.isNotEmpty
+      ? MemorySecretStore()
+      : SecureSecretStore();
   final node = NodeService(
     repo: repo,
     secrets: secrets,
