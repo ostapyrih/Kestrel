@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/ostapyrih/Kestrel/compare/app-v1.2.0...app-v1.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **app:** My devices shows "Starting node..." instead of a grey page ([#154](https://github.com/ostapyrih/Kestrel/issues/154)) ([217620d](https://github.com/ostapyrih/Kestrel/commit/217620d0177b8c89356452716c6a6b4f31e37693))
+
 ## [1.2.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.1.0...app-v1.2.0) (2026-12-05)
 
 Lighter on the CPU and on the radio. Signatures and key exchange now run in native libsodium,
