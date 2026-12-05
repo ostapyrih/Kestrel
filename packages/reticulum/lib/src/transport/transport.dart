@@ -32,7 +32,27 @@ class TransportConfig {
     this.maxResourceSize = 16 * 1024 * 1024,
     this.persistSoon = const Duration(seconds: 30),
     this.persistLate = const Duration(minutes: 10),
+    this.radioAfter = const Duration(seconds: 5),
+    this.radioReask = const Duration(minutes: 2),
+    this.radioReaskMax = const Duration(minutes: 30),
+    this.radioAnnounceRepeat = const Duration(minutes: 10),
   });
+
+  /// Radio airtime while the internet is up (see [Transport.isSlow]): a path
+  /// request or path-less packet for a destination goes out on the radio
+  /// only once the internet has not found it for [radioAfter], then again
+  /// after [radioReask], doubling up to [radioReaskMax] while no path is
+  /// known (a device that is simply off must not keep the radio busy).
+  /// Without any internet interface online the radio gets everything,
+  /// unthrottled.
+  final Duration radioAfter;
+  final Duration radioReask;
+  final Duration radioReaskMax;
+
+  /// While the internet is up, an announce identical to one already sent on
+  /// the radio (same destination and app data) within this time is not sent
+  /// there again; path responses always are.
+  final Duration radioAnnounceRepeat;
 
   /// Delay before saving known destinations after a new one is learned.
   final Duration persistSoon;
@@ -173,6 +193,13 @@ class Transport {
   final Set<String> _prTags = {};
   final Map<String, List<Completer<bool>>> _pathWaiters = {};
   final Map<String, Future<Uint8List?>> _stampJobs = {};
+
+  // radio airtime while the internet is up (TransportConfig.radioAfter)
+  final Map<String, DateTime> _radioFirst = {};
+  final Map<String, DateTime> _radioAsked = {};
+  final Map<String, Duration> _radioGap = {};
+  final Map<String, DateTime> _radioAnnounced = {};
+  DateTime Function() now = DateTime.now;
 
   final _announces = StreamController<AnnounceEvent>.broadcast();
   Stream<AnnounceEvent> get announces => _announces.stream;
@@ -414,6 +441,9 @@ class Transport {
         targets = ai == null ? const [] : [ai];
       } else if (attached != null) {
         targets = [attached];
+      } else if (p.packetType != Packet.typeAnnounce &&
+          p.destinationType == DestinationType.single) {
+        targets = _broadcastTo(p.destinationHash) ?? interfaces;
       } else {
         targets = interfaces;
       }
@@ -544,8 +574,72 @@ class Transport {
       linkCost: destination.linkCost,
       random: _random,
     );
+    if (attached == null && !pathResponse) {
+      final split = _split();
+      if (split != null) {
+        final k = '${_hex(destination.hash)}/${_hex(app ?? const [])}';
+        final t = now();
+        final last = _radioAnnounced[k];
+        if (last != null && t.difference(last) < config.radioAnnounceRepeat) {
+          return _sendOn(p, split.fast);
+        }
+        _radioAnnounced[k] = t;
+        if (_radioAnnounced.length > 4096) _radioAnnounced.clear();
+      }
+    }
     final r = await outbound(p, attached: attached);
     return r.sent;
+  }
+
+  /// A radio is anything this slow (LoRa); the rest is the internet.
+  static bool isSlow(RnsInterface i) => i.bitrate > 0 && i.bitrate < 50000;
+
+  /// Online interfaces split into internet and radio, or null unless both
+  /// are online (then there is nothing to choose).
+  ({List<RnsInterface> fast, List<RnsInterface> slow})? _split() {
+    final online = interfaces.where((i) => i.online);
+    final fast = online.where((i) => !isSlow(i)).toList();
+    final slow = online.where(isSlow).toList();
+    if (fast.isEmpty || slow.isEmpty) return null;
+    return (fast: fast, slow: slow);
+  }
+
+  /// Whether a broadcast for [dest] should also go out on the radio while
+  /// the internet is up: only after the internet had [radioAfter] to find
+  /// it, then with a growing gap (TransportConfig.radioReask).
+  bool _radioFor(List<int> dest) {
+    final k = _hex(dest);
+    final t = now();
+    final first = _radioFirst.putIfAbsent(k, () => t);
+    if (_radioFirst.length > 4096) {
+      _radioFirst.clear();
+      _radioAsked.clear();
+      _radioGap.clear();
+    }
+    if (t.difference(first) < config.radioAfter) return false;
+    final last = _radioAsked[k];
+    final gap = _radioGap[k];
+    if (last != null && gap != null && t.difference(last) < gap) return false;
+    _radioAsked[k] = t;
+    final next = gap == null ? config.radioReask : gap * 2;
+    _radioGap[k] = next > config.radioReaskMax ? config.radioReaskMax : next;
+    return true;
+  }
+
+  /// Broadcast targets for [dest] (all online interfaces, or only the
+  /// internet ones while the radio is not needed yet).
+  List<RnsInterface>? _broadcastTo(List<int> dest) {
+    final split = _split();
+    if (split == null || _radioFor(dest)) return null;
+    return split.fast;
+  }
+
+  Future<bool> _sendOn(Packet p, List<RnsInterface> on) async {
+    var sent = false;
+    for (final i in on) {
+      if ((await outbound(p, attached: i)).sent) sent = true;
+    }
+    return sent;
   }
 
   /// Returns the destination's announce stamp, loading a persisted one or
@@ -659,7 +753,12 @@ class Transport {
       data: data.toBytes(),
       destinationType: DestinationType.plain,
     );
-    await outbound(p, attached: on);
+    final only = on == null ? _broadcastTo(destinationHash) : null;
+    if (only != null) {
+      await _sendOn(p, only);
+    } else {
+      await outbound(p, attached: on);
+    }
   }
 
   /// Waits until a path to [destinationHash] is known, requesting it if
@@ -979,6 +1078,9 @@ class Transport {
       announcePacketHash: p.packetHash,
     )..used = existing?.used;
 
+    _radioFirst.remove(hex);
+    _radioAsked.remove(hex);
+    _radioGap.remove(hex);
     final waiters = _pathWaiters.remove(hex);
     if (waiters != null) {
       for (final w in waiters) {

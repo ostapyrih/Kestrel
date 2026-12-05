@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Radio airtime:** while an internet interface is online, path requests and path-less packets
+  reach a radio interface (below 50 kbit/s, e.g. RNode) only once the internet has not found the
+  destination for `TransportConfig.radioAfter` (5 s), then with a growing gap (2 → 30 min) until a
+  path is known; an announce identical to one sent on the radio in the last 10 minutes is not
+  repeated there. Packets with a known path, path responses and everything without internet are
+  unchanged. Not part of Python RNS, which broadcasts on every interface.
 - **Channel / Buffer:** `link.channel` gives reliable, ordered messages over a link in both
   directions; `ChannelReader` / `ChannelWriter` stream bytes over it (bz2-compressed chunks, EOF).
   Wire-compatible with `RNS.Channel` / `RNS.Buffer`, tested against Python RNS 1.6.2 both ways.
