@@ -6,14 +6,17 @@
   <a href="https://github.com/ostapyrih/Kestrel/releases?q=app-v&expanded=true"><img alt="Latest release" src="https://img.shields.io/github/v/release/ostapyrih/Kestrel?filter=app-v*&label=release&color=CA643B"></a>
   <a href="#android"><img alt="Get it on Obtainium" src="https://img.shields.io/badge/Android-Obtainium-3DDC84?logo=android&logoColor=white"></a>
   <a href="#ios"><img alt="iOS via AltStore" src="https://img.shields.io/badge/iOS-AltStore%20%2F%20SideStore-0A84FF?logo=apple&logoColor=white"></a>
+  <a href="#desktop"><img alt="Windows x64 and ARM64" src="https://img.shields.io/badge/Windows-x64%20%2F%20ARM64-0078D4?logo=windows&logoColor=white"></a>
+  <a href="#desktop"><img alt="macOS" src="https://img.shields.io/badge/macOS-DMG-555555?logo=apple&logoColor=white"></a>
+  <a href="#desktop"><img alt="Linux: Flatpak, AppImage" src="https://img.shields.io/badge/Linux-Flatpak%20%2F%20AppImage-4A86CF?logo=flatpak&logoColor=white"></a>
   <a href="https://github.com/sponsors/ostapyrih"><img alt="Sponsor" src="https://img.shields.io/badge/sponsor-GitHub%20Sponsors-EA4AAA?logo=githubsponsors&logoColor=white"></a>
 </p>
-<!-- Store badges, switched on as each listing goes live:
 <p align="center">
   <a href="https://snapcraft.io/kestrel"><img alt="Get it from the Snap Store" src="https://snapcraft.io/en/dark/install.svg" height="48"></a>
-  <a href="https://flathub.org/apps/com.ostapyrih.kestrel"><img alt="Get it on Flathub" src="https://flathub.org/api/badge?locale=en" height="48"></a>
+  <!-- switched on once the Microsoft Store listing is live:
+  <a href="https://apps.microsoft.com/detail/STORE_ID"><img alt="Get it from Microsoft" src="https://get.microsoft.com/images/en-us%20dark.svg" height="48"></a>
+  -->
 </p>
--->
 
 Kestrel is a messenger for [Reticulum](https://reticulum.network/), the cryptographic mesh network, and its
 messaging protocol LXMF. There are no accounts, phone numbers or central servers: your address is a key that
@@ -138,11 +141,11 @@ other Reticulum apps). Anyone with that file can read your messages and write as
 | iOS | unsigned IPA (sideload with your Apple ID) | [AltStore / SideStore](#ios) |
 | Windows | per-user installer and zip, not code-signed (SmartScreen warns) | in the app |
 | macOS | unsigned DMG (Gatekeeper warns) | in the app |
-| Linux | AppImage and tar.gz; needs libsecret and a Secret Service (GNOME Keyring / KWallet) | in the app (AppImage) |
+| Linux | Snap Store, Flatpak bundle, AppImage and tar.gz; needs libsecret and a Secret Service (GNOME Keyring / KWallet) | in the app (AppImage) |
 
 All files are on the [Releases](https://github.com/ostapyrih/Kestrel/releases) page. Store listings come
-on top of that, not instead: the Snap Store and Flathub (Linux) and the Microsoft Store are being set up;
-store builds are updated by the store, not by the app.
+on top of that, not instead: the [Snap Store](https://snapcraft.io/kestrel) (Linux) is live and the
+Microsoft Store is under review; store builds are updated by the store, not by the app.
 
 ### Android
 
@@ -189,7 +192,9 @@ iOS keeps Kestrel receiving over LoRa in the background; otherwise iOS lets it c
   `%LOCALAPPDATA%\Programs\Kestrel` without admin rights. SmartScreen warns about an unknown publisher:
   *More info*, then *Run anyway*.
 - **macOS:** open the DMG and drag Kestrel to Applications; on first launch right-click, then *Open*.
-- **Linux:** `chmod +x` the AppImage and run it.
+- **Linux:** `sudo snap install kestrel`, or `flatpak install --user kestrel-<version>-linux-x86_64.flatpak`
+  (it pulls the GNOME runtime from Flathub; update by installing the next release's file), or `chmod +x`
+  the AppImage and run it.
 
 The desktop apps check GitHub Releases at start-up and every 6 hours, show the release notes and install an
 update on request. Before installing they verify the Ed25519 signature of `SHA256SUMS.txt` against the key

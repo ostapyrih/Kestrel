@@ -1,11 +1,10 @@
-# Flathub manifest. It packages the Linux bundle of a GitHub release
-# (kestrel-<version>-linux-x64.tar.gz), which carries share/ with the desktop
-# entry, metainfo and icon. The copy on Flathub (github.com/flathub/
-# com.ostapyrih.kestrel) is the one that builds; x-checker-data lets the
-# Flathub bot open an update PR for every new app release.
+# Flatpak manifest. It packages the Linux bundle of a GitHub release
+# (kestrel-<version>-linux-x64.tar.gz, with share/ holding the desktop entry,
+# metainfo and icon). release-app.yml builds the release's .flatpak bundle from
+# it, with the archive source replaced by the local bundle directory.
 app-id: com.ostapyrih.kestrel
 runtime: org.gnome.Platform
-runtime-version: '48'
+runtime-version: '51'
 sdk: org.gnome.Sdk
 command: kestrel
 finish-args:

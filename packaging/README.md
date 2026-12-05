@@ -7,7 +7,7 @@ the app's own updater (`storeManaged` in `app/lib/platform.dart`).
 | Store | App id / name | Files | Built by |
 | --- | --- | --- | --- |
 | Snap Store | `kestrel` | [`snap/snapcraft.yaml`](../snap/snapcraft.yaml) | `release-app.yml`, Linux job |
-| Flathub | `com.ostapyrih.kestrel` | [`flatpak/com.ostapyrih.kestrel.yml`](flatpak/com.ostapyrih.kestrel.yml) | Flathub, from the release tar.gz |
+| Flatpak bundle | `com.ostapyrih.kestrel` | [`flatpak/com.ostapyrih.kestrel.yml`](flatpak/com.ostapyrih.kestrel.yml) | release asset `kestrel-<version>-linux-x86_64.flatpak` |
 | Microsoft Store | Kestrel Messenger (`26883apaukraine.KestrelMessenger`) | `msix_config` in [`app/pubspec.yaml`](../app/pubspec.yaml) | `release-app.yml`, Windows job (artifact `store-windows-msix`) |
 
 The Linux bundle of every release carries `share/` with the desktop entry, the AppStream metainfo (with
@@ -32,16 +32,15 @@ A USB RNode needs serial access, which strict snaps do not get automatically:
 `sudo snap connect kestrel:password-manager-service`. Both can be requested as auto-connections on the
 Snap Store forum once the snap is published.
 
-## Flathub
+## Flatpak bundle
 
-Flathub builds from its own repository (`flathub/com.ostapyrih.kestrel`), created from a pull request to
-[flathub/flathub](https://github.com/flathub/flathub) (base branch `new-pr`) with
-`com.ostapyrih.kestrel.yml` and the `shared-modules` submodule. Before submitting, replace `VERSION` and
-`SHA256` with a release whose tar.gz has `share/` (1.0.2 or later). After that, the Flathub bot opens an
-update pull request for each new release (`x-checker-data`); merging it publishes the update.
-
-Optional verified badge: Flathub asks for a token at
-`https://ostapyrih.com/.well-known/org.flathub.VerifiedApps.txt`.
+Kestrel is not on Flathub: Flathub does not accept AI-generated manifests or AI-prepared submissions,
+and this project is developed with an AI assistant. Instead, the Linux job of `release-app.yml` builds a
+single-file bundle, `kestrel-<version>-linux-x86_64.flatpak`, from the release bundle directory with
+`flatpak/com.ostapyrih.kestrel.yml` (its archive source swapped for the local directory) and the
+[shared-modules](https://github.com/flathub/shared-modules). The bundle names Flathub as its runtime repo,
+so `flatpak install --user <file>` fetches the GNOME runtime from there. Inside the sandbox the app's own
+updater is off (`FLATPAK_ID`); users update by installing the next release's bundle.
 
 ## Microsoft Store
 
