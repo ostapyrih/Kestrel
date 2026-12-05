@@ -16,6 +16,37 @@ import 'hashes.dart' show sha256;
 final cg.X25519 _x25519 = cg.X25519();
 final cg.Ed25519 _ed25519 = cg.Ed25519();
 
+/// A faster implementation of the curve operations, e.g. libsodium through
+/// FFI. Pure-Dart Ed25519 takes milliseconds per signature check, and a busy
+/// network sends announces in bursts of hundreds; an app sets
+/// [curveBackend] at startup to move that work to native code. Synchronous:
+/// native calls return in microseconds. Results must match RFC 7748 / RFC
+/// 8032 (the golden vectors), like the built-in pure-Dart implementation.
+abstract class CurveBackend {
+  /// X25519 public key for a 32-byte private key (clamped like pyca).
+  Uint8List x25519PublicKey(List<int> privateKey);
+
+  /// X25519 shared secret; throws [StateError] for an all-zero result.
+  Uint8List x25519Exchange(List<int> privateKey, List<int> peerPublicKey);
+
+  /// Ed25519 public key for a 32-byte seed.
+  Uint8List ed25519PublicKey(List<int> seed);
+
+  /// Deterministic Ed25519 signature (RFC 8032) with a 32-byte seed.
+  Uint8List ed25519Sign(List<int> seed, List<int> message);
+
+  /// Ed25519 verification; false on a bad signature or malformed input.
+  bool ed25519Verify(
+    List<int> publicKey,
+    List<int> signature,
+    List<int> message,
+  );
+}
+
+/// The backend used for X25519/Ed25519 on this isolate; null: pure Dart.
+/// Per isolate: an isolate the app spawns starts with the pure-Dart code.
+CurveBackend? curveBackend;
+
 // Key pairs by private key: building one computes the public key (a full
 // scalar multiplication in pure Dart), and the same few keys (identity,
 // ratchets, device keys) are used for every packet.
@@ -44,6 +75,8 @@ Future<cg.SimpleKeyPair> _ed25519Pair(List<int> seed) {
 /// X25519 public key for a 32-byte private key (RFC 7748 clamping applied by
 /// the backend, like pyca/OpenSSL).
 Future<Uint8List> x25519PublicKey(List<int> privateKey) async {
+  final b = curveBackend;
+  if (b != null) return b.x25519PublicKey(privateKey);
   final kp = await _x25519Pair(privateKey);
   final pub = await kp.extractPublicKey();
   return Uint8List.fromList(pub.bytes);
@@ -55,6 +88,8 @@ Future<Uint8List> x25519Exchange(
   List<int> privateKey,
   List<int> peerPublicKey,
 ) async {
+  final b = curveBackend;
+  if (b != null) return b.x25519Exchange(privateKey, peerPublicKey);
   final kp = await _x25519Pair(privateKey);
   final secret = await _x25519.sharedSecretKey(
     keyPair: kp,
@@ -72,6 +107,8 @@ Future<Uint8List> x25519Exchange(
 
 /// Ed25519 public key for a 32-byte seed.
 Future<Uint8List> ed25519PublicKey(List<int> seed) async {
+  final b = curveBackend;
+  if (b != null) return b.ed25519PublicKey(seed);
   final kp = await _ed25519Pair(seed);
   final pub = await kp.extractPublicKey();
   return Uint8List.fromList(pub.bytes);
@@ -79,6 +116,8 @@ Future<Uint8List> ed25519PublicKey(List<int> seed) async {
 
 /// Deterministic Ed25519 signature (RFC 8032).
 Future<Uint8List> ed25519Sign(List<int> seed, List<int> message) async {
+  final b = curveBackend;
+  if (b != null) return b.ed25519Sign(seed, message);
   final kp = await _ed25519Pair(seed);
   final sig = await _ed25519.sign(message, keyPair: kp);
   return Uint8List.fromList(sig.bytes);
@@ -97,6 +136,14 @@ Future<bool> ed25519Verify(
   List<int> message,
 ) async {
   if (publicKey.length != 32 || signature.length != 64) return false;
+  final b = curveBackend;
+  if (b != null) {
+    try {
+      return b.ed25519Verify(publicKey, signature, message);
+    } on Object {
+      return false;
+    }
+  }
   final key = _verifyKey(publicKey, signature, message);
   final hit = _verified[key];
   if (hit != null) return hit;

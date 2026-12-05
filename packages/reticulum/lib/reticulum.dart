@@ -4,6 +4,15 @@ library;
 
 export 'src/announce.dart';
 export 'src/announce_timebase.dart';
+export 'src/crypto/curves.dart'
+    show
+        CurveBackend,
+        curveBackend,
+        ed25519PublicKey,
+        ed25519Sign,
+        ed25519Verify,
+        x25519Exchange,
+        x25519PublicKey;
 export 'src/crypto/hashes.dart'
     show constantTimeEquals, hkdf, hmacSha256, sha256, sha512, truncatedHash;
 export 'src/crypto/random.dart' show RandomBytes, secureRandomBytes;
