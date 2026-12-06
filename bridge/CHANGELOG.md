@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/ostapyrih/Kestrel/compare/bridge-v0.7.1...bridge-v0.8.0) (2026-12-06)
+
+
+### Features
+
+* **app:** add chat reactions and single-message deletion ([#161](https://github.com/ostapyrih/Kestrel/issues/161)) ([a7b7a53](https://github.com/ostapyrih/Kestrel/commit/a7b7a530c4c6d90672b7ea4df94e04892cd642f5))
+
 ## [0.7.1](https://github.com/ostapyrih/Kestrel/compare/bridge-v0.7.0...bridge-v0.7.1) (2026-12-02)
 
 

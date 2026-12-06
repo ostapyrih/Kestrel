@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.2.2...app-v1.3.0) (2026-12-06)
+
+
+### Features
+
+* **app:** add chat reactions and single-message deletion ([#161](https://github.com/ostapyrih/Kestrel/issues/161)) ([a7b7a53](https://github.com/ostapyrih/Kestrel/commit/a7b7a530c4c6d90672b7ea4df94e04892cd642f5))
+* **app:** add chat replies and forwarding ([#164](https://github.com/ostapyrih/Kestrel/issues/164)) ([2e17d40](https://github.com/ostapyrih/Kestrel/commit/2e17d405dbb7171e8354fe2eafabdbc073169523))
+* **app:** stable and beta release channels ([#158](https://github.com/ostapyrih/Kestrel/issues/158)) ([8876054](https://github.com/ostapyrih/Kestrel/commit/88760541e4f6528983ae16b25a15f12743b1d3b5))
+
 ## [1.2.2](https://github.com/ostapyrih/Kestrel/compare/app-v1.2.1...app-v1.2.2) (2026-12-05)
 
 
