@@ -22,10 +22,7 @@ import 'rooms_screen.dart';
 import 'widgets.dart';
 
 class ChatsScreen extends ConsumerStatefulWidget {
-  const ChatsScreen({super.key, this.navigationInset = 0});
-
-  /// Desktop rail width. The list background extends below the rail.
-  final double navigationInset;
+  const ChatsScreen({super.key});
 
   @override
   ConsumerState<ChatsScreen> createState() => _ChatsScreenState();
@@ -146,7 +143,6 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     Widget tile(ChatRow chat) => ChatTile(
       chat: chat,
       compact: wide,
-      leadingInset: widget.navigationInset,
       selected: wide && selected == chat.id,
       selecting: !pickingForward && sel != null,
       checked: sel?.contains(chat.id) ?? false,
@@ -187,12 +183,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final Widget body;
     if (_filter == ChatFilter.rooms && !pickingForward) {
       body = ListView(
-        padding: EdgeInsets.fromLTRB(
-          20 + widget.navigationInset,
-          20,
-          20,
-          20 + bottomInset,
-        ),
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomInset),
         children: [
           Text(
             s.t('rooms_soon'),
@@ -322,16 +313,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       backgroundColor: wide ? c.surface : null,
       body: Column(
         children: [
-          Padding(
-            padding: EdgeInsets.only(left: widget.navigationInset),
-            child: header,
-          ),
+          header,
           // bridge off = a plain messenger: no account chips at all
           if (!pickingForward && bridgeMode && _filter != ChatFilter.rooms) ...[
-            Padding(
-              padding: EdgeInsets.only(left: widget.navigationInset),
-              child: const AccountSwitcher(),
-            ),
+            const AccountSwitcher(),
             if (ref.watch(bridgeSyncingProvider).value ?? false)
               RepaintBoundary(
                 child: LinearProgressIndicator(
@@ -366,7 +351,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       child: Row(
         children: [
           Container(
-            width: DesktopListPane.width + widget.navigationInset,
+            width: DesktopListPane.width,
             decoration: BoxDecoration(
               border: Border(right: BorderSide(color: c.line)),
             ),
@@ -831,14 +816,12 @@ class ChatTile extends ConsumerWidget {
     this.onLongPress,
     this.onSecondaryTap,
     this.compact = false,
-    this.leadingInset = 0,
   });
   final ChatRow chat;
   final bool selected;
 
   /// Desktop list: 40 px avatars, smaller type (DesktopChatList.dc.html).
   final bool compact;
-  final double leadingInset;
 
   /// Multi-select mode: a check mark replaces the avatar.
   final bool selecting;
@@ -984,17 +967,13 @@ class ChatTile extends ConsumerWidget {
         ),
       ),
     );
-    final tile = onSecondaryTap == null
+    return onSecondaryTap == null
         ? row
         : GestureDetector(
             key: ValueKey('chat-tile-${chat.id}'),
             onSecondaryTapUp: (d) => onSecondaryTap!(d.globalPosition),
             child: row,
           );
-    return Padding(
-      padding: EdgeInsets.only(left: leadingInset),
-      child: tile,
-    );
   }
 }
 
