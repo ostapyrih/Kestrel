@@ -1276,6 +1276,13 @@ class NodeService {
       removed: removed,
     ), outgoing: true);
     if (await repo.applyReaction(event, pending: !sent.state.terminal)) {
+      // On loopback the proof can arrive while SQLite is writing the reaction.
+      // The outbound event may have had no row to update yet.
+      if (sent.state.terminal ||
+          (sent.state == LxmState.sent &&
+              sent.method == LxmfMethod.propagated)) {
+        await repo.reactionDelivered(toHex(sent.hash));
+      }
       await _runtime?.publishReaction(event);
     }
   }

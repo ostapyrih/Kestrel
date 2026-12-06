@@ -87,7 +87,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | D | Desktop builds (Windows, macOS, Linux) | ✅; own title bar on Windows/Linux 0.20.0; verify the unsigned macOS keychain on a real Mac |
 | UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | ✅ app 0.18.0–1.0.0: foundation, navigation, settings, chats, browser, LoRa, Nodes with the planned map, shared list components; rooms get their screens with native RRC |
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
-| M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | Direct LXMF chats support adding and removing reactions. MeshChatX chats support adding and displaying reactions. Location, paper message UI and attachments are open. |
+| M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | Direct LXMF chats support adding and removing reactions, with integration coverage for delivery proofs that arrive before the local database write. MeshChatX chats support adding and displaying reactions. Location, paper message UI and attachments are open. |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
 | V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜ |
 

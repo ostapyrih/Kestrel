@@ -1,6 +1,8 @@
 @Tags(['integration'])
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/node/identity_store.dart';
 import 'package:kestrel/node/node_service.dart';
@@ -10,6 +12,23 @@ import 'package:reticulum/reticulum.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/python_peer.dart';
+
+class _ReactionRepo extends Repo {
+  _ReactionRepo(super.adb);
+
+  Completer<void>? releaseOutgoingReaction;
+
+  @override
+  Future<bool> applyReaction(
+    Map<Object?, Object?> data, {
+    bool pending = false,
+  }) async {
+    if (data['outgoing'] == true) {
+      await releaseOutgoingReaction?.future;
+    }
+    return super.applyReaction(data, pending: pending);
+  }
+}
 
 /// NodeService end to end against the Python LXMF reference
 /// (`tools/it/lxmf_peer.py`) over a real TCP connection on loopback.
@@ -22,7 +41,7 @@ void main() {
 
   late LxmfPeer peer;
   late AppDatabase adb;
-  late Repo repo;
+  late _ReactionRepo repo;
   late NodeService node;
 
   setUp(() async {
@@ -31,7 +50,7 @@ void main() {
       inMemoryDatabasePath,
       factory: databaseFactoryFfi,
     );
-    repo = Repo(adb);
+    repo = _ReactionRepo(adb);
     await repo.setSetting(SettingKeys.serverHost, '127.0.0.1');
     await repo.setSetting(SettingKeys.serverPort, '${peer.port}');
     await repo.setSetting(SettingKeys.displayName, 'Kestrel Test');
@@ -58,20 +77,26 @@ void main() {
     await adb.close();
   });
 
-  Future<void> waitFor(Future<bool> Function() cond) async {
+  Future<void> waitFor(String stage, Future<bool> Function() cond) async {
     final end = DateTime.now().add(const Duration(seconds: 40));
     while (!await cond()) {
-      if (DateTime.now().isAfter(end)) throw StateError('condition not met');
+      if (DateTime.now().isAfter(end)) throw StateError('timed out: $stage');
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
   }
 
   test('connects over TCP, exchanges messages both ways with Python', () async {
-    await waitFor(() async => node.connection == NodeConnection.online);
+    await waitFor(
+      'TCP connection',
+      () async => node.connection == NodeConnection.online,
+    );
 
     // Python learns our address from our announce, we learn theirs.
     peer.send({'cmd': 'announce'});
-    await waitFor(() async => (await repo.peers()).isNotEmpty);
+    await waitFor(
+      'Python peer announce in the app',
+      () async => (await repo.peers()).isNotEmpty,
+    );
     expect((await repo.peers()).first.displayName, 'Python Peer');
     await peer.waitFor(
       'announce_received',
@@ -88,6 +113,7 @@ void main() {
     expect(r['source'], node.addressHex);
     expect(r['signature_validated'], isTrue);
     await waitFor(
+      'text delivery proof',
       () async => (await repo.message(mid))!.status == MsgStatus.delivered,
     );
     final m = (await repo.message(mid))!;
@@ -106,23 +132,46 @@ void main() {
       'dest_hash': node.addressHex,
       'content': 'reply from python',
     });
-    await waitFor(() async => (await repo.messages(chat)).length == 2);
+    await waitFor(
+      'incoming Python text',
+      () async => (await repo.messages(chat)).length == 2,
+    );
     final incoming = (await repo.messages(chat)).last;
     expect(incoming.text, 'reply from python');
     expect(incoming.direction, 'in');
     expect(incoming.signatureValid, isTrue);
     await peer.waitFor('delivered');
 
-    await node.toggleReaction(incoming, '❤️');
-    final addition = await peer.waitFor('received');
-    expect(addition['content'], '');
-    expect(addition['reaction'], {'target': incoming.lxmfHash, 'emoji': '❤️'});
-    await waitFor(
-      () async =>
-          (await repo.chatReactions(
-            peer.destHash,
-          ))[incoming.lxmfHash]?.single.pending ==
-          false,
+    // Let the router process the proof before committing the reaction row.
+    final writing = Completer<void>();
+    repo.releaseOutgoingReaction = writing;
+    final proof = node.router.outboundEvents
+        .firstWhere((e) => e.state == LxmState.delivered)
+        .timeout(const Duration(seconds: 30));
+    final addReaction = node.toggleReaction(incoming, '❤️');
+    try {
+      final (addition, delivered) = await (
+        peer.waitFor('received'),
+        proof,
+      ).wait;
+      expect(addition['content'], '');
+      expect(addition['reaction'], {
+        'target': incoming.lxmfHash,
+        'emoji': '❤️',
+      });
+      expect(toHex(delivered.hash), addition['hash']);
+      await node.flushEvents();
+    } finally {
+      writing.complete();
+      repo.releaseOutgoingReaction = null;
+      await addReaction;
+    }
+    expect(
+      (await repo.chatReactions(
+        peer.destHash,
+      ))[incoming.lxmfHash]?.single.pending,
+      isFalse,
+      reason: 'an early delivery proof clears the pending indicator',
     );
 
     peer.send({
@@ -132,6 +181,7 @@ void main() {
       'reaction': {'target': incoming.lxmfHash, 'emoji': '❤️'},
     });
     await waitFor(
+      'incoming Python reaction is attached to the message',
       () async =>
           (await repo.chatReactions(
             peer.destHash,
