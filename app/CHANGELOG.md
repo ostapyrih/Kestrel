@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/ostapyrih/Kestrel/compare/app-v1.3.0...app-v1.3.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **app:** improve LXMF chat interoperability and align desktop panes ([#165](https://github.com/ostapyrih/Kestrel/issues/165)) ([313b284](https://github.com/ostapyrih/Kestrel/commit/313b28499eb328f4037a02bc534e253952ba99de))
+
 ## [1.3.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.2.2...app-v1.3.0) (2026-12-06)
 
 

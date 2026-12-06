@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/ostapyrih/Kestrel/compare/bridge-v0.8.0...bridge-v0.8.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **app:** improve LXMF chat interoperability and align desktop panes ([#165](https://github.com/ostapyrih/Kestrel/issues/165)) ([313b284](https://github.com/ostapyrih/Kestrel/commit/313b28499eb328f4037a02bc534e253952ba99de))
+
 ## [0.8.0](https://github.com/ostapyrih/Kestrel/compare/bridge-v0.7.1...bridge-v0.8.0) (2026-12-06)
 
 
