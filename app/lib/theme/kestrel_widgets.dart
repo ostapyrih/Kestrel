@@ -491,6 +491,7 @@ class HeaderListLayout extends StatefulWidget {
     this.card = true,
     this.cardColor,
     this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 24),
+    this.bottomInset = 0,
     this.gap = 12,
     this.minList = 200,
   });
@@ -505,6 +506,9 @@ class HeaderListLayout extends StatefulWidget {
   final bool card;
   final Color? cardColor;
   final EdgeInsets padding;
+
+  /// Space to scroll past the floating navigation, inside the viewport.
+  final double bottomInset;
   final double gap;
   final double minList;
 
@@ -542,14 +546,21 @@ class _HeaderListLayoutState extends State<HeaderListLayout> {
         ],
       ),
     );
+    final inset = widget.bottomInset;
+    final scrollPadding = widget.padding.copyWith(
+      bottom: widget.padding.bottom + inset,
+    );
     Widget list({required bool scroll}) {
+      final rowsPadding = scroll && inset > 0
+          ? EdgeInsets.only(bottom: scrollPadding.bottom)
+          : EdgeInsets.zero;
       // A long list is built lazily (only the rows on screen); its card
       // then fills the space left, which a list that long does anyway.
       final rows = scroll && widget.items.length > HeaderListLayout.lazyFrom
           ? ListView.separated(
               key: const ValueKey('header-list-rows'),
               primary: false,
-              padding: EdgeInsets.zero,
+              padding: rowsPadding,
               itemCount: widget.items.length,
               itemBuilder: (_, i) => widget.items[i],
               separatorBuilder: (_, _) =>
@@ -559,7 +570,7 @@ class _HeaderListLayoutState extends State<HeaderListLayout> {
               key: const ValueKey('header-list-rows'),
               shrinkWrap: true,
               primary: false,
-              padding: EdgeInsets.zero,
+              padding: rowsPadding,
               physics: scroll ? null : const NeverScrollableScrollPhysics(),
               children: [
                 for (final (i, w) in widget.items.indexed) ...[
@@ -583,13 +594,13 @@ class _HeaderListLayoutState extends State<HeaderListLayout> {
     return LayoutBuilder(
       builder: (context, box) {
         final h = _headerHeight;
-        final room = box.maxHeight - widget.padding.vertical - widget.gap;
+        final room = box.maxHeight - scrollPadding.vertical - widget.gap;
         final fits =
             box.maxHeight.isFinite && (h == null || room - h >= widget.minList);
         final hasHeader = widget.header.isNotEmpty;
         if (widget.items.isEmpty) {
           return ListView(
-            padding: widget.padding,
+            padding: scrollPadding,
             children: [
               head,
               if (widget.empty != null) ...[
@@ -601,7 +612,7 @@ class _HeaderListLayoutState extends State<HeaderListLayout> {
         }
         if (!fits) {
           return ListView(
-            padding: widget.padding,
+            padding: scrollPadding,
             children: [
               head,
               if (hasHeader) SizedBox(height: widget.gap),
@@ -610,7 +621,9 @@ class _HeaderListLayoutState extends State<HeaderListLayout> {
           );
         }
         return Padding(
-          padding: widget.padding,
+          padding: inset > 0
+              ? widget.padding.copyWith(bottom: 0)
+              : widget.padding,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

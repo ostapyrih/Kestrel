@@ -63,6 +63,30 @@ void main() {
     expect(find.byKey(const ValueKey('nodes-filter-0')), findsOneWidget);
   });
 
+  testWidgets(
+    'phone: settings scrolls below the bar with room for its last row',
+    (tester) async {
+      await show(tester, size: const Size(400, 580));
+      await tester.tap(find.byKey(const ValueKey('tab-settings')));
+      await tester.pumpAndSettle();
+      final list = find.descendant(
+        of: find.byType(SettingsScreen),
+        matching: find.byType(ListView),
+      );
+      final tabBar = find.byType(SectionTabBar);
+      expect(tester.getBottomLeft(list).dy, 580);
+      final state = tester.state<ScrollableState>(
+        find.descendant(of: list, matching: find.byType(Scrollable)).first,
+      );
+      state.position.jumpTo(state.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getBottomLeft(find.byKey(const ValueKey('settings-about'))).dy,
+        lessThan(tester.getTopLeft(tabBar).dy),
+      );
+    },
+  );
+
   testWidgets('phone: back on another section returns to the chats', (
     tester,
   ) async {

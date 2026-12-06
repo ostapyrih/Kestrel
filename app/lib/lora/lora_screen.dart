@@ -60,6 +60,7 @@ class LoraScreen extends ConsumerWidget {
       body: HeaderListLayout(
         card: false,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        bottomInset: MediaQuery.paddingOf(context).bottom,
         header: [
           _StatusCard(view: v),
           _ChannelCard(

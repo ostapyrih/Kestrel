@@ -234,6 +234,7 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
       body: HeaderListLayout(
         card: false,
         padding: const EdgeInsets.fromLTRB(0, 12, 0, 24),
+        bottomInset: MediaQuery.paddingOf(context).bottom,
         gap: 10,
         header: [
           Padding(
