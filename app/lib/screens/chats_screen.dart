@@ -858,7 +858,7 @@ class ChatTile extends ConsumerWidget {
     final title = chat.displayTitle;
     final bridgeMode = ref.watch(bridgeModeProvider);
     final avatar = compact ? 40.0 : 48.0;
-    final tile = Material(
+    final row = Material(
       color: selected || checked ? c.accentSoft : Colors.transparent,
       child: InkWell(
         onLongPress: onLongPress,
@@ -877,7 +877,7 @@ class ChatTile extends ConsumerWidget {
                   border: Border(bottom: BorderSide(color: c.line)),
                 ),
           padding: compact
-              ? EdgeInsets.fromLTRB(16 + leadingInset, 9, 16, 9)
+              ? const EdgeInsets.symmetric(horizontal: 16, vertical: 9)
               : const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           child: Row(
             children: [
@@ -984,10 +984,15 @@ class ChatTile extends ConsumerWidget {
         ),
       ),
     );
-    if (onSecondaryTap == null) return tile;
-    return GestureDetector(
-      key: ValueKey('chat-tile-${chat.id}'),
-      onSecondaryTapUp: (d) => onSecondaryTap!(d.globalPosition),
+    final tile = onSecondaryTap == null
+        ? row
+        : GestureDetector(
+            key: ValueKey('chat-tile-${chat.id}'),
+            onSecondaryTapUp: (d) => onSecondaryTap!(d.globalPosition),
+            child: row,
+          );
+    return Padding(
+      padding: EdgeInsets.only(left: leadingInset),
       child: tile,
     );
   }

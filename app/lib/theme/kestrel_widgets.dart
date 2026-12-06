@@ -20,6 +20,7 @@ class GlassSurface extends StatelessWidget {
     this.borderRadius = BorderRadius.zero,
     this.border = true,
     this.frosted = false,
+    this.control = false,
     this.padding,
   });
 
@@ -27,6 +28,7 @@ class GlassSurface extends StatelessWidget {
   final BorderRadius borderRadius;
   final bool border;
   final bool frosted;
+  final bool control;
   final EdgeInsetsGeometry? padding;
 
   @override
@@ -38,7 +40,9 @@ class GlassSurface extends StatelessWidget {
         ? c.glass.withValues(alpha: c.glass.a * .82)
         : c.glass;
     final edge = glassActive
-        ? Color.lerp(c.glassLine, c.glassHi, .36)!
+        ? control
+              ? c.glassLine.withValues(alpha: (c.glassLine.a * 1.8).clamp(0, 1))
+              : Color.lerp(c.glassLine, c.glassHi, .36)!
         : c.glassLine;
     final box = DecoratedBox(
       decoration: BoxDecoration(
@@ -802,6 +806,7 @@ class StatusChip extends StatelessWidget {
     final chip = frosted
         ? GlassSurface(
             frosted: true,
+            control: true,
             borderRadius: BorderRadius.circular(999),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             child: content,
@@ -892,6 +897,7 @@ class RoundIconButton extends StatelessWidget {
     if (frosted && !filled) {
       button = GlassSurface(
         frosted: true,
+        control: true,
         borderRadius: BorderRadius.circular(size / 2),
         border: !stub,
         child: button,

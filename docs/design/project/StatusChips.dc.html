@@ -15,12 +15,12 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="t-{{theme}}" role="status" aria-label="Зв'язок" style="display: flex; flex-wrap: wrap; gap: 8px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
-  <span class="glass glass-frosted" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: {{serverFg}}"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{serverText}}</span>
+  <span class="glass glass-frosted status-glass" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: {{serverFg}}"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{serverText}}</span>
   <sc-if value="{{hasLora}}" hint-placeholder-val="{{ true }}">
-    <span class="glass glass-frosted" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: {{loraFg}}"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{lora}}</span>
+    <span class="glass glass-frosted status-glass" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: {{loraFg}}"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{lora}}</span>
   </sc-if>
   <sc-if value="{{hasDevices}}" hint-placeholder-val="{{ true }}">
-    <a class="glass glass-frosted" href="{{devicesHref}}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: var(--text); text-decoration: none">{{devices}}</a>
+    <a class="glass glass-frosted status-glass" href="{{devicesHref}}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: var(--text); text-decoration: none">{{devices}}</a>
   </sc-if>
 </div>
 </x-dc>
