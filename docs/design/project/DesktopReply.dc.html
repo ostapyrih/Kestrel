@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: Відповісти</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}
+.action-preview { border: 1px solid var(--border, #433b35); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; min-height: 380px; }
+.action-preview h1, .action-preview h2 { font-size: 19px; margin: 0 0 16px; }
+.history { flex: 1; display: grid; align-content: center; justify-items: start; gap: 16px; }
+.example { padding: 12px; border-radius: 16px; background: var(--surface-2); }
+.sent { justify-self: end; }
+.quote { border-inline-start: 3px solid var(--accent); padding-inline: 10px; margin-bottom: 8px; }
+.quote strong { display: block; color: var(--accent); }
+.composer, .recipient { display: flex; gap: 10px; align-items: center; }
+.composer { justify-content: space-between; }
+.action-preview input, .action-preview button { font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--border, #433b35); border-radius: 14px; padding: 10px; }
+.action-preview input { flex: 1; min-width: 0; }
+.action-preview button.primary { color: var(--on-accent); background: var(--accent); }
+.action-preview fieldset { border: 0; margin: 12px 0; padding: 0; flex: 1; }
+.recipient { padding-block: 10px; }
+.recipient input { flex: none; accent-color: var(--accent); }</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
+<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="340px,900px"></dc-import></div>
+<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 1016 }}" theme="{{theme}}" hint-size="1016px,900px"></dc-import></div>
+<div class="scrim"></div>
+<div style="position: absolute; inset: 210px 450px auto; z-index: 4">
+<section class="glass action-preview" aria-labelledby="reply">
+    <h1 id="reply">Відповісти</h1>
+    <div class="history">
+      <div class="example">Бачу тебе на карті, я біля мосту</div>
+      <div class="example sent"><div class="quote"><strong>Олена</strong>Бачу тебе на карті, я біля мосту</div>Буду за п’ять хвилин</div>
+    </div>
+    <div class="composer"><div class="quote"><strong>Олена</strong>Бачу тебе на карті, я біля мосту</div><a class="btn" href="DesktopMessageMenu.dc.html" aria-label="Скасувати відповідь">×</a></div>
+    <div class="composer"><input aria-label="Повідомлення" placeholder="Повідомлення"><button class="primary" aria-label="Відправити">↑</button></div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

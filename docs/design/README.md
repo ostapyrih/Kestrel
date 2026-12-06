@@ -49,12 +49,16 @@ any theme. To try new colours:
 The shared components (`.glass`, `.card`, `.row`, `.btn`, `.chip`, `.switch`, `.bubble`,
 `.sheet`, `.dialog`, ...) are also in `theme.css`; change a shape there once, not per screen.
 
+## Viewing in a browser
+
+From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs/design/project` and open <http://127.0.0.1:8000/>. The runtime loads shared components over HTTP.
+
 ## Editing by hand
 
 Each file is plain HTML. Layout is inline `style="..."`; colours should come from
 `var(--...)`, not hex, so themes keep working. The `<script>` at the end of a file holds the
-sample data (chats, messages, nodes). Keep the `<script src="./support.js">` line and the
-`theme.css` link after it; `support.js` is provided by the canvas viewer.
+sample data (chats, messages, nodes). Keep the scripts from `project/_runtime/` and the
+`theme.css` link in the page header.
 
 ## Design notes
 
