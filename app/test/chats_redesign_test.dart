@@ -195,6 +195,38 @@ void main() {
       expect(node.deletedMessages, [2]);
     });
 
+    for (final desktop in [false, true]) {
+      testWidgets('more reactions opens the picker (desktop: $desktop)', (
+        tester,
+      ) async {
+        final node = _MessageActionsNode();
+        await show(
+          tester,
+          const ChatScreen(chatId: 1),
+          node: node,
+          size: desktop ? const Size(1400, 900) : const Size(420, 860),
+        );
+        final message = find.text('Вітаю, як справи?');
+        if (desktop) {
+          await tester.tap(
+            message,
+            buttons: kSecondaryMouseButton,
+            kind: PointerDeviceKind.mouse,
+          );
+        } else {
+          await tester.longPress(message);
+        }
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('reaction-more')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('reaction-picker')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('reaction-picker-🔥')));
+        await tester.pumpAndSettle();
+        expect(node.reacted, [(2, '🔥')]);
+        expect(find.byKey(const ValueKey('reaction-picker')), findsNothing);
+      });
+    }
+
     testWidgets('reply stages a quote and sends the selected message ID', (
       tester,
     ) async {

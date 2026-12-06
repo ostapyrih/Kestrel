@@ -15,11 +15,12 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="screen t-{{theme}}" style="width: 390px; height: 844px">
-  <div class="scrim"></div>
+  <dc-import name="Chat" theme="{{theme}}" hint-size="390px,844px"></dc-import>
+  <div class="scrim" style="backdrop-filter: blur(8px)"></div>
   <div style="position: absolute; left: 14px; right: 14px; top: 250px; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 10px">
-    <dc-import name="ReactionBar" picked="❤️" theme="{{theme}}" hint-size="352px,56px"></dc-import>
+    <dc-import name="ReactionBar" more-href="MoreReactions.dc.html" picked="❤️" theme="{{theme}}" hint-size="352px,56px"></dc-import>
     <div class="bubble in" style="max-width: 80%">Бачу тебе на карті, я біля мосту</div>
-    <dc-import name="MenuCard" items="{{menu}}" w="{{ 240 }}" theme="{{theme}}" hint-size="240px,200px"></dc-import>
+    <dc-import name="MenuCard" frosted="{{ true }}" items="{{menu}}" w="{{ 240 }}" theme="{{theme}}" hint-size="240px,200px"></dc-import>
     <p class="hint" style="color: var(--text); opacity: 0.85; font-size: 12px; max-width: 300px">Реакція йде окремим маленьким повідомленням до цього. Поки її ніхто не отримав, біля неї видно годинник.</p>
   </div>
   <a href="Chat.dc.html" aria-label="Закрити" style="position: absolute; inset: 0; z-index: 3"></a>

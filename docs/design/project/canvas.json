@@ -351,6 +351,16 @@
    "is_interactive": true,
    "radius": 44
   },
+  "MoreReactions.dc.html": {
+   "x": 0,
+   "y": 5560,
+   "w": 390,
+   "h": 844,
+   "title": "Інші реакції",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
   "ReactSheet.dc.html": {
    "x": 2350,
    "y": 1224,
@@ -462,6 +472,15 @@
    "w": 1440,
    "h": 900,
    "title": "Комп: Переслати",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopMoreReactions.dc.html": {
+   "x": 0,
+   "y": 4560,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: інші реакції",
    "page": "desktop",
    "is_interactive": true
   },
@@ -852,6 +871,7 @@
   "Forward.dc.html",
   "ForwardChat.dc.html",
   "ReactSheet.dc.html",
+  "MoreReactions.dc.html",
   "AttachSheet.dc.html",
   "LocationShare.dc.html",
   "PaperMessage.dc.html",
@@ -885,6 +905,7 @@
   "DesktopForward.dc.html",
   "DesktopForwardChat.dc.html",
   "DesktopMessageMenu.dc.html",
+  "DesktopMoreReactions.dc.html",
   "DesktopMuteMenu.dc.html",
   "DesktopLocation.dc.html",
   "DesktopAttach.dc.html",

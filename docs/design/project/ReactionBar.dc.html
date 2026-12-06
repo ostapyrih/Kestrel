@@ -15,11 +15,11 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="t-{{theme}}" style="display: inline-flex; font-family: Inter, system-ui, sans-serif; color: var(--text)">
-  <div class="glass" role="group" aria-label="Реакції" style="border-radius: 30px; padding: 6px; display: flex; align-items: center; gap: 4px">
+  <div class="glass glass-frosted" role="group" aria-label="Реакції" style="border-radius: 30px; padding: 6px; display: flex; align-items: center; gap: 4px">
     <sc-for list="{{emoji}}" as="e" hint-placeholder-count="6">
       <button aria-label="Реакція {{e.e}}" style="flex: none; width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 24px; line-height: 1; background: {{e.bg}}">{{e.e}}</button>
     </sc-for>
-    <button class="icon-btn" aria-label="Інші реакції" style="width: 44px; height: 44px; border-radius: 22px; color: var(--muted)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    <a class="icon-btn" href="{{moreHref}}" aria-label="Інші реакції" style="width: 44px; height: 44px; border-radius: 22px; color: var(--muted)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
   </div>
 </div>
 </x-dc>
@@ -30,6 +30,7 @@ class Component extends DCLogic {
     const emoji = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
     return {
       theme: this.props.theme ?? 'kestrel',
+      moreHref: this.props.moreHref ?? 'MoreReactions.dc.html',
       emoji: emoji.map((e) => ({ e, bg: e === picked ? 'var(--accent-soft)' : 'transparent' }))
     };
   }

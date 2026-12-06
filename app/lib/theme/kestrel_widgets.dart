@@ -1420,6 +1420,7 @@ class ReactionBar extends StatelessWidget {
     final c = KestrelColors.of(context);
     final bar = GlassSurface(
       key: const ValueKey('reaction-bar'),
+      frosted: true,
       borderRadius: BorderRadius.circular(30),
       padding: const EdgeInsets.all(6),
       child: Row(
@@ -1449,6 +1450,7 @@ class ReactionBar extends StatelessWidget {
               ),
             ),
           RoundIconButton(
+            key: const ValueKey('reaction-more'),
             kicon: KIcons.plus,
             tooltip: s.t('reactions_more'),
             outlined: false,
@@ -1496,10 +1498,16 @@ class MenuCardItem {
 /// `MenuCard.dc.html`: a floating card of actions (message menu, attach
 /// menu on desktop).
 class MenuCard extends StatelessWidget {
-  const MenuCard({super.key, required this.items, this.width = 240});
+  const MenuCard({
+    super.key,
+    required this.items,
+    this.width = 240,
+    this.frosted = false,
+  });
 
   final List<MenuCardItem> items;
   final double width;
+  final bool frosted;
 
   @override
   Widget build(BuildContext context) {
@@ -1555,12 +1563,25 @@ class MenuCard extends StatelessWidget {
       );
     }
 
+    final content = Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (n, i) in items.indexed) ...[
+            if (n > 0) Divider(height: 1, thickness: 1, color: c.line),
+            row(i),
+          ],
+        ],
+      ),
+    );
     return Container(
       width: width,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.line),
+        color: frosted ? null : c.surface,
+        border: frosted ? null : Border.all(color: c.line),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -1570,19 +1591,13 @@ class MenuCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (n, i) in items.indexed) ...[
-              if (n > 0) Divider(height: 1, thickness: 1, color: c.line),
-              row(i),
-            ],
-          ],
-        ),
-      ),
+      child: frosted
+          ? GlassSurface(
+              frosted: true,
+              borderRadius: BorderRadius.circular(20),
+              child: content,
+            )
+          : content,
     );
   }
 }

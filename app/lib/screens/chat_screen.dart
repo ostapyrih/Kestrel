@@ -872,6 +872,7 @@ Future<void> showMessageMenu(
       void pop(String v) => Navigator.of(ctx).pop(v);
       final card = MenuCard(
         key: const ValueKey('message-menu'),
+        frosted: true,
         items: [
           MenuCardItem(
             s.t('msg_reply'),
@@ -973,7 +974,15 @@ Future<void> showMessageMenu(
     }
   } else if (onReaction != null && pick != null) {
     final emoji = pick == 'more-reactions'
-        ? await _pickReaction(context)
+        ? await _pickReaction(
+            context,
+            desktop: desktop,
+            picked: {
+              for (final reaction in reactions)
+                if (reaction.mine) reaction.emoji,
+            },
+            canRemove: canRemoveReaction,
+          )
         : pick.startsWith('reaction:')
         ? pick.substring(9)
         : null;
@@ -1001,43 +1010,119 @@ Future<void> _runMessageAction(
   }
 }
 
-Future<String?> _pickReaction(BuildContext context) =>
-    showModalBottomSheet<String>(
-      context: context,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            children: [
-              for (final emoji in [
-                ...ReactionBar.emoji,
-                '🔥',
-                '🎉',
-                '👏',
-                '😊',
-                '😍',
-                '🤔',
-                '🙌',
-                '💯',
-                '👀',
-                '🤝',
-                '👍🏻',
-                '👎',
-                '💔',
-                '😡',
-              ])
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, emoji),
-                  child: Text(emoji, style: const TextStyle(fontSize: 24)),
+Future<String?> _pickReaction(
+  BuildContext context, {
+  required bool desktop,
+  required Set<String> picked,
+  required bool canRemove,
+}) {
+  Widget picker(BuildContext ctx) {
+    final s = Strings.of(ctx);
+    final c = KestrelColors.of(ctx);
+    return Material(
+      type: MaterialType.transparency,
+      child: GlassSurface(
+        key: const ValueKey('reaction-picker'),
+        frosted: true,
+        borderRadius: BorderRadius.circular(26),
+        padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 340,
+            maxHeight: MediaQuery.sizeOf(ctx).height * .65,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.t('reactions_more'),
+                        style: TextStyle(
+                          color: c.text,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(ctx).closeButtonTooltip,
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close, size: 20),
+                    ),
+                  ],
                 ),
-            ],
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final emoji in [
+                      ...ReactionBar.emoji,
+                      '🔥',
+                      '🎉',
+                      '👏',
+                      '😊',
+                      '😍',
+                      '🤔',
+                      '🙌',
+                      '💯',
+                      '👀',
+                      '🤝',
+                      '👍🏻',
+                      '👎',
+                      '💔',
+                      '😡',
+                    ])
+                      Semantics(
+                        selected: picked.contains(emoji),
+                        child: IconButton(
+                          key: ValueKey('reaction-picker-$emoji'),
+                          style: IconButton.styleFrom(
+                            fixedSize: const Size.square(44),
+                            backgroundColor: picked.contains(emoji)
+                                ? c.accentSoft
+                                : null,
+                          ),
+                          onPressed: !canRemove && picked.contains(emoji)
+                              ? null
+                              : () => Navigator.pop(ctx, emoji),
+                          icon: Text(
+                            emoji,
+                            style: const TextStyle(fontSize: 24),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
+  }
+
+  if (desktop) {
+    return showDialog<String>(
+      context: context,
+      barrierColor: Colors.black26,
+      builder: (ctx) => Center(child: picker(ctx)),
+    );
+  }
+  return showModalBottomSheet<String>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    barrierColor: Colors.black26,
+    builder: (ctx) => SafeArea(
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      child: picker(ctx),
+    ),
+  );
+}
 
 class _MessageReactions extends StatelessWidget {
   const _MessageReactions({
