@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: чат</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+
+  <div style="position: absolute; left: 0; right: 0; top: 0; z-index: 2">
+    <dc-import name="ChatTopBar" name-text="{{recipient}}" sub="" back="Forward.dc.html" contact="ContactSheet.dc.html" call="Call.dc.html" theme="{{theme}}" hint-size="390px,103px"></dc-import>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2">
+    <dc-import name="Composer" quote="Бачу тебе на карті, я біля мосту" quote-label="Переслати повідомлення" cancel-quote="Forward.dc.html" placeholder="Додати коментар…" attach="AttachSheet.dc.html" voice="#" theme="{{theme}}" hint-size="390px,132px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      recipient: this.props.recipient ?? 'Андрій',
+      theme: this.props.theme ?? 'kestrel',
+    };
+  }
+}
+</script>
+</body>
+</html>

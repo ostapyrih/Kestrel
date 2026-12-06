@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Kestrel: список чатів на компі</title>
-<script src="./support.js"></script>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
 <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
@@ -24,7 +26,7 @@
   </div>
   <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
     <sc-for list="{{chats}}" as="c" hint-placeholder-count="8">
-      <a class="hov" href="{{c.href}}" style="display: flex; align-items: center; gap: 10px; padding: 9px 16px; text-decoration: none; color: inherit; background: {{c.sel}}">
+      <a class="hov" href="{{c.actionHref}}" style="display: flex; align-items: center; gap: 10px; padding: 9px 16px; text-decoration: none; color: inherit; background: {{c.sel}}">
         <span class="avatar" style="width: 40px; height: 40px; font-size: 15px; border-radius: {{c.radius}}">{{c.initial}}</span>
         <span class="row-main">
           <span style="display: flex; gap: 6px"><b style="font-weight: 600; font-size: 14px; flex: 1">{{c.name}}</b><span class="muted" style="font-size: 12px">{{c.time}}</span></span>
@@ -52,7 +54,7 @@ class Component extends DCLogic {
     ];
     return {
       theme: this.props.theme ?? 'kestrel',
-      chats: chats.map((c) => ({ ...c, radius: c.name.startsWith('#') ? '12px' : '20px', initial: c.name.startsWith('#') ? '#' : c.name.slice(0, 1), sel: c.name === selected ? 'var(--accent-soft)' : 'transparent', hasNew: !!c.unread && c.name !== selected, unread: c.unread || 0 }))
+      chats: chats.map((c) => ({ ...c, actionHref: this.props.forward ? "DesktopForwardChat.dc.html?to=" + encodeURIComponent(c.name) : c.href, radius: c.name.startsWith('#') ? '12px' : '20px', initial: c.name.startsWith('#') ? '#' : c.name.slice(0, 1), sel: c.name === selected ? 'var(--accent-soft)' : 'transparent', hasNew: !!c.unread && c.name !== selected, unread: c.unread || 0 }))
     };
   }
 }

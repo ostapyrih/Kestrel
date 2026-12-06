@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Kestrel: компонент MenuCard</title>
-<script src="./support.js"></script>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
 <link rel="stylesheet" href="./theme.css">
 </head>
 <body>
@@ -34,7 +36,7 @@ class Component extends DCLogic {
       { label: 'Копіювати текст', keys: 'Ctrl+C' },
       { label: 'Переслати', soon: true },
       { label: 'Деталі доставки', href: 'MessageSheet.dc.html' },
-      { label: 'Видалити в мене', soon: true, danger: true }
+      { label: 'Видалити в мене', danger: true }
     ];
     return {
       theme: this.props.theme ?? 'kestrel',
