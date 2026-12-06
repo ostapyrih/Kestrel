@@ -64,8 +64,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   static const _railWidth = 84.0;
 
-  static Widget _page(HomeSection s, bool wide) => switch (s) {
-    HomeSection.chats => ChatsScreen(navigationInset: wide ? _railWidth : 0),
+  static Widget _page(HomeSection s) => switch (s) {
+    HomeSection.chats => const ChatsScreen(),
     HomeSection.nodes => const NodesScreen(),
     HomeSection.browser => const NomadScreen(),
     HomeSection.lora => const LoraScreen(),
@@ -113,7 +113,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   enabled: s == section,
                   child: KeyedSubtree(
                     key: ValueKey('section-${s.name}'),
-                    child: _page(s, wide),
+                    child: _page(s),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -132,12 +132,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         child: Focus(
           autofocus: true,
           child: Material(
+            color: KestrelColors.of(context).bg,
             child: Stack(
               children: [
-                Positioned.fill(
-                  left: section == HomeSection.chats ? 0 : _railWidth,
-                  child: pages,
-                ),
+                Positioned.fill(left: _railWidth, child: pages),
                 Positioned(
                   left: 0,
                   top: 0,

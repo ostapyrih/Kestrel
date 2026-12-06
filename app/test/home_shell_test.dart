@@ -106,6 +106,8 @@ void main() {
     await show(tester, size: const Size(1280, 800));
     expect(find.byKey(const ValueKey('rail-chats')), findsOneWidget);
     expect(find.byKey(const ValueKey('tab-chats')), findsNothing);
+    final chatsLeft = tester.getTopLeft(find.byType(ChatsScreen)).dx;
+    expect(chatsLeft, 84);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
@@ -113,6 +115,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(SettingsScreen)).dx, chatsLeft);
 
     await tester.tap(find.byKey(const ValueKey('rail-chats')));
     await tester.pump();
