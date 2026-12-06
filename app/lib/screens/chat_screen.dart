@@ -10,6 +10,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../bridge/codec.dart';
 import '../l10n/strings.dart';
+import '../node/reply_fields.dart';
 import '../notifications/notification_providers.dart';
 import '../notifications/notification_settings.dart' show pickMuteDuration;
 import '../platform.dart';
@@ -708,6 +709,7 @@ class MessageBubble extends StatelessWidget {
     const r = Radius.circular(18);
     const tail = Radius.circular(6);
     final textStyle = TextStyle(fontSize: desktop ? 14.5 : 15, height: 1.38);
+    final reply = splitQuotedReply(m.text);
     final bubble = Container(
       padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
       decoration: BoxDecoration(
@@ -721,7 +723,30 @@ class MessageBubble extends StatelessWidget {
         ),
       ),
       // copying: long press (phones), the right-click menu (desktop)
-      child: Text(m.text, style: textStyle),
+      child: reply == null
+          ? Text(m.text, style: textStyle)
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(left: BorderSide(color: c.accent, width: 2)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      reply.quote,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textStyle.copyWith(color: c.muted, fontSize: 13),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(reply.body, style: textStyle),
+              ],
+            ),
     );
     final metaStyle = TextStyle(color: c.muted, fontSize: 11);
     final state = out ? s.t('status_${m.status}') : null;
@@ -1704,7 +1729,7 @@ class _ContactPaneState extends ConsumerState<ContactPane>
     final deleteBlock = ref.watch(deleteBlockProvider(chat.id)).value;
     return Container(
       key: const ValueKey('contact-pane'),
-      width: 340,
+      width: DesktopListPane.width,
       decoration: BoxDecoration(
         color: c.surface,
         border: Border(left: BorderSide(color: c.line)),

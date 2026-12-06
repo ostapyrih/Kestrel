@@ -630,7 +630,7 @@
   "DesktopChatList.dc.html": {
    "x": 164,
    "y": 1340,
-   "w": 340,
+   "w": 360,
    "h": 900,
    "title": "Компонент: список чатів",
    "page": "parts"
@@ -638,7 +638,7 @@
   "DesktopChatPane.dc.html": {
    "x": 584,
    "y": 1340,
-   "w": 1016,
+   "w": 996,
    "h": 900,
    "title": "Компонент: область чату",
    "page": "parts"
@@ -646,7 +646,7 @@
   "DesktopSettingsNav.dc.html": {
    "x": 1680,
    "y": 1340,
-   "w": 280,
+   "w": 360,
    "h": 900,
    "title": "Компонент: розділи налаштувань",
    "page": "parts"

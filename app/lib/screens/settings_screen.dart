@@ -70,7 +70,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Row(
       children: [
         SizedBox(
-          width: 280,
+          width: DesktopListPane.width,
           child: _Nav(
             selected: _area,
             onSelect: (a) => setState(() => _area = a),

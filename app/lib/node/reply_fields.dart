@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:reticulum/reticulum.dart';
 
+import 'chat_fields.dart';
+
 const _maxQuoteBytes = 200;
 
 String replyExcerpt(String source) {
@@ -23,14 +25,30 @@ String quotedReplyText(String quote, String text) {
   return '$lines\n\n$text';
 }
 
-String readReplyQuote(Map<Object?, Object?> fields) {
-  final target = fields[LxmfField.replyTo];
-  final quote = fields[LxmfField.replyQuote];
-  if (target is! List<int> || target.length != 32 || quote is! List<int>) {
-    return '';
-  }
-  // Accept UTF-8 previews from peers and bound the stored excerpt.
-  return replyExcerpt(
-    utf8.decode(quote.take(204).toList(), allowMalformed: true),
+({String target, String quote})? readReply(Map<Object?, Object?> fields) {
+  final legacy = chatFieldMap(fields[0x10]);
+  final target =
+      chatFieldHash(fields[LxmfField.replyTo]) ??
+      chatFieldHash(legacy?['reply_to']);
+  if (target == null) return null;
+  final value = fields[LxmfField.replyQuote];
+  final quote = value is List<int>
+      ? utf8.decode(
+          value.take(_maxQuoteBytes + 4).toList(),
+          allowMalformed: true,
+        )
+      : chatFieldText(value) ?? '';
+  return (target: target, quote: replyExcerpt(quote));
+}
+
+/// The format also travels as regular text through older bridge versions.
+({String quote, String body})? splitQuotedReply(String text) {
+  final boundary = text.indexOf('\n\n');
+  if (boundary < 0 || !text.startsWith('> ')) return null;
+  final lines = text.substring(0, boundary).split('\n');
+  if (lines.any((line) => !line.startsWith('> '))) return null;
+  return (
+    quote: lines.map((line) => line.substring(2)).join('\n'),
+    body: text.substring(boundary + 2),
   );
 }

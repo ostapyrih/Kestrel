@@ -201,8 +201,8 @@ class _DesktopLora extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    flex: 6,
+                  SizedBox(
+                    width: DesktopListPane.width,
                     child: card(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,7 +224,6 @@ class _DesktopLora extends ConsumerWidget {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    flex: 5,
                     child: card(
                       child: const SingleChildScrollView(
                         child: _ChannelForm(desktop: true),

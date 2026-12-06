@@ -85,13 +85,28 @@ def _has_attachments(fields) -> bool:
     return isinstance(fields, dict) and any(k in fields for k in ("image", "audio", "file_attachments"))
 
 
+def _message_text(m: dict) -> str:
+    text = m.get("content") or ""
+    fields = m.get("fields")
+    if not isinstance(fields, dict):
+        fields = {}
+    reply_to = m.get("reply_to_hash") or fields.get("reply_to")
+    if isinstance(reply_to, str) and HEX64_RE.fullmatch(reply_to.lower()):
+        quote = fields.get("reply_quoted_content")
+        quote = quote.strip()[:200] if isinstance(quote, str) else ""
+        if not (text.startswith("> ") and "\n\n" in text):
+            quote_lines = "\n".join(f"> {line}" for line in (quote or "…").splitlines())
+            text = f"{quote_lines}\n\n{text}"
+    return text
+
+
 def map_message(m: dict, origin: tuple[str, str] | None = None) -> dict:
     """``origin`` = (device_id, cmd_id) when the bridge sent this (outgoing) message on behalf of a device.
     ``origin_device`` is null for incoming messages and for messages sent from the MeshChatX UI itself."""
     incoming = bool(m["is_incoming"])
     return {
         "id": m["id"], "hash": m["hash"], "incoming": incoming, "state": m["state"],
-        "method": m.get("method"), "title": m.get("title") or "", "text": m.get("content") or "",
+        "method": m.get("method"), "title": m.get("title") or "", "text": _message_text(m),
         "ts": m["timestamp"], "attachments": _has_attachments(m.get("fields")),
         "origin_device": origin[0] if origin and not incoming else None,
         "cmd_id": origin[1] if origin and not incoming else None,
@@ -105,7 +120,7 @@ def _reaction_fields(m: dict) -> dict:
 
 
 def _is_reaction(m: dict) -> bool:
-    return bool(m.get("is_reaction") or _reaction_fields(m).get("reaction_to"))
+    return bool(m.get("is_reaction") or m.get("reaction_to") or _reaction_fields(m).get("reaction_to"))
 
 
 def map_reaction(m: dict, peer: str, *, incoming: bool) -> dict | None:
@@ -671,7 +686,7 @@ class Service(DeviceMixin):
                 self._lxmf_cache[peer] = {**self._lxmf_cache[peer], "is_unread": True}
             self._publish("lxmf.message", {
                 "peer": peer, "hash": m["hash"], "incoming": True, "state": m.get("state"),
-                "method": m.get("method"), "title": m.get("title") or "", "text": m.get("content") or "",
+                "method": m.get("method"), "title": m.get("title") or "", "text": _message_text(m),
                 "ts": m.get("timestamp"), "name": ev.get("remote_identity_name") or "",
                 "attachments": _has_attachments(m.get("fields")), "origin_device": None,
                 "cmd_id": None, "cursor": self.state.cursor()})
@@ -691,7 +706,7 @@ class Service(DeviceMixin):
             origin = self.state.outbound_get_many([str(m["hash"]).lower()]).get(str(m["hash"]).lower())
             self._publish("lxmf.message", {
                 "peer": peer, "hash": m["hash"], "incoming": False, "state": m.get("state"),
-                "method": m.get("method"), "title": m.get("title") or "", "text": m.get("content") or "",
+                "method": m.get("method"), "title": m.get("title") or "", "text": _message_text(m),
                 "ts": m.get("timestamp"), "attachments": _has_attachments(m.get("fields")),
                 "origin_device": origin[0] if origin else None, "cmd_id": origin[1] if origin else None,
                 "cursor": self.state.cursor()})

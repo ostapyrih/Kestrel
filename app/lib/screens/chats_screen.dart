@@ -366,7 +366,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       child: Row(
         children: [
           Container(
-            width: 340 + widget.navigationInset,
+            width: DesktopListPane.width + widget.navigationInset,
             decoration: BoxDecoration(
               border: Border(right: BorderSide(color: c.line)),
             ),

@@ -42,6 +42,7 @@ import time
 
 import RNS
 import LXMF
+from RNS.vendor import umsgpack
 
 OUT_LOCK = threading.Lock()
 EVENT_OUT = sys.stdout
@@ -223,13 +224,20 @@ class Peer:
             fields = {}
             if "reaction" in c:
                 reaction = c["reaction"]
-                fields[LXMF.FIELD_REACTION] = {
+                value = {
                     LXMF.REACTION_TO: bytes.fromhex(reaction["target"]),
                     LXMF.REACTION_CONTENT: reaction["emoji"].encode("utf-8"),
                 }
+                fields[LXMF.FIELD_REACTION] = (
+                    umsgpack.packb(value) if reaction.get("packed") else value
+                )
             if "reply_to" in c:
-                fields[0x30] = bytes.fromhex(c["reply_to"])
-                fields[0x31] = c["reply_quote"].encode("utf-8")
+                if c.get("legacy_reply"):
+                    fields[0x10] = {"reply_to": c["reply_to"]}
+                else:
+                    fields[0x30] = bytes.fromhex(c["reply_to"])
+                if "reply_quote" in c:
+                    fields[0x31] = c["reply_quote"].encode("utf-8")
             lxm = LXMF.LXMessage(d, self.dest, content, c.get("title", ""), fields=fields, desired_method=method)
             if "timestamp" in c:
                 # Same timestamp + content => identical message hash, so one

@@ -1328,7 +1328,8 @@ class NodeService {
     if (replyTo != null && replyTo.chatId != chatId) {
       throw ArgumentError('reply must target the same chat');
     }
-    final quote = replyExcerpt(replyTo?.text ?? '');
+    final original = replyTo?.text ?? '';
+    final quote = replyExcerpt(splitQuotedReply(original)?.body ?? original);
     final displayText = quotedReplyText(quote, text);
     if (chat.accountIdentity != 'B') {
       final b = bridge;
@@ -1451,9 +1452,14 @@ class NodeService {
       peerHex,
       title: peer?.displayName,
     );
-    final text = m.signatureValidated
-        ? quotedReplyText(readReplyQuote(m.fields), m.contentAsString)
-        : m.contentAsString;
+    final reply = m.signatureValidated ? readReply(m.fields) : null;
+    var quote = reply?.quote ?? '';
+    if (reply != null && quote.isEmpty) {
+      final original =
+          await repo.messageTextByHash(chatId, reply.target) ?? '…';
+      quote = replyExcerpt(splitQuotedReply(original)?.body ?? original);
+    }
+    final text = quotedReplyText(quote, m.contentAsString);
     final id = await repo.insertIncoming(
       identity: 'B',
       chatId: chatId,
