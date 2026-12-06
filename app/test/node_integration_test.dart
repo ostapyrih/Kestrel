@@ -188,6 +188,10 @@ void main() {
           ))[incoming.lxmfHash]?.length ==
           2,
     );
+    final reactions = (await repo.chatReactions(
+      peer.destHash,
+    ))[incoming.lxmfHash]!;
+    expect(reactions.singleWhere((reaction) => !reaction.mine).emoji, '❤️');
 
     await node.toggleReaction(incoming, '❤️');
     final removal = await peer.waitFor('received');
