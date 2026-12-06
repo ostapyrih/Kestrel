@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/ostapyrih/Kestrel/compare/app-v1.3.1...app-v1.3.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **app:** unify the desktop navigation backdrop ([#167](https://github.com/ostapyrih/Kestrel/issues/167)) ([650c137](https://github.com/ostapyrih/Kestrel/commit/650c1370b9e06efcc1611cdb8082f47fe1df1112))
+
 ## [1.3.1](https://github.com/ostapyrih/Kestrel/compare/app-v1.3.0...app-v1.3.1) (2026-12-06)
 
 
