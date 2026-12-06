@@ -22,7 +22,10 @@ import 'rooms_screen.dart';
 import 'widgets.dart';
 
 class ChatsScreen extends ConsumerStatefulWidget {
-  const ChatsScreen({super.key});
+  const ChatsScreen({super.key, this.navigationInset = 0});
+
+  /// Desktop rail width. The list background extends below the rail.
+  final double navigationInset;
 
   @override
   ConsumerState<ChatsScreen> createState() => _ChatsScreenState();
@@ -34,6 +37,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   ChatFilter _filter = ChatFilter.all;
   bool _searching = false;
   String _query = '';
+  String _forwardQuery = '';
 
   void _toggle(int id) {
     final sel = {...?_sel};
@@ -123,7 +127,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final c = KestrelColors.of(context);
     final chats = ref.watch(chatsProvider);
     final wide = MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
+    final bottomInset = wide ? 0.0 : MediaQuery.paddingOf(context).bottom;
     final selected = ref.watch(selectedChatProvider);
+    final forward = ref.watch(forwardDraftProvider);
+    final pickingForward = forward != null && forward.chatId == null;
+    ref.listen(forwardDraftProvider, (previous, next) {
+      if (previous?.chatId == null && previous != null && next != previous) {
+        setState(() => _forwardQuery = '');
+      }
+    });
     final draft = ref.watch(draftChatProvider);
     final bridgeMode = ref.watch(bridgeModeProvider);
     final roomsOn =
@@ -134,12 +146,35 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     Widget tile(ChatRow chat) => ChatTile(
       chat: chat,
       compact: wide,
+      leadingInset: widget.navigationInset,
       selected: wide && selected == chat.id,
-      selecting: sel != null,
+      selecting: !pickingForward && sel != null,
       checked: sel?.contains(chat.id) ?? false,
-      onLongPress: isDeletable(chat) ? () => _toggle(chat.id) : null,
-      onSecondaryTap: isDeletable(chat) ? (at) => _contextMenu(chat, at) : null,
-      onTap: sel != null
+      onLongPress: !pickingForward && isDeletable(chat)
+          ? () => _toggle(chat.id)
+          : null,
+      onSecondaryTap: !pickingForward && isDeletable(chat)
+          ? (at) => _contextMenu(chat, at)
+          : null,
+      onTap: pickingForward
+          ? () {
+              if (chat.isRemote || chat.peerHash == null) return;
+              ref.read(forwardDraftProvider.notifier).set((
+                text: forward.text,
+                chatId: chat.id,
+              ));
+              if (wide) {
+                ref.read(draftChatProvider.notifier).open(null);
+                ref.read(selectedChatProvider.notifier).select(chat.id);
+              } else {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ChatScreen(chatId: chat.id),
+                  ),
+                );
+              }
+            }
+          : sel != null
           ? () => isDeletable(chat) ? _toggle(chat.id) : null
           : wide
           ? () {
@@ -150,9 +185,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     );
 
     final Widget body;
-    if (_filter == ChatFilter.rooms) {
+    if (_filter == ChatFilter.rooms && !pickingForward) {
       body = ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          20 + widget.navigationInset,
+          20,
+          20,
+          20 + bottomInset,
+        ),
         children: [
           Text(
             s.t('rooms_soon'),
@@ -180,7 +220,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         data: (all) {
           final list = [
             for (final ch in all)
-              if (_matches(ch)) ch,
+              if (pickingForward
+                  ? !ch.isRemote &&
+                        ch.peerHash != null &&
+                        ch.kind == 'lxmf' &&
+                        ch.displayTitle.toLowerCase().contains(
+                          _forwardQuery.trim().toLowerCase(),
+                        )
+                  : _matches(ch))
+                ch,
           ];
           if (all.isEmpty) {
             return Center(
@@ -204,7 +252,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             );
           }
           return ListView.builder(
-            padding: EdgeInsets.only(top: wide ? 0 : 4, bottom: 12),
+            padding: EdgeInsets.only(
+              top: wide ? 0 : 4,
+              bottom: 12 + bottomInset,
+            ),
             itemCount: list.length,
             itemBuilder: (_, i) => tile(list[i]),
           );
@@ -216,7 +267,31 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       );
     }
 
-    final header = sel != null
+    final header = pickingForward
+        ? SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                ListTile(
+                  title: Text(s.t('msg_forward_to')),
+                  trailing: IconButton(
+                    tooltip: s.t('cancel'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () =>
+                        ref.read(forwardDraftProvider.notifier).set(null),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: SearchField(
+                    hint: s.t('search_hint'),
+                    onChanged: (value) => setState(() => _forwardQuery = value),
+                  ),
+                ),
+              ],
+            ),
+          )
+        : sel != null
         ? _SelectionBar(
             count: sel.length,
             onClose: () => setState(() => _sel = null),
@@ -247,10 +322,16 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       backgroundColor: wide ? c.surface : null,
       body: Column(
         children: [
-          header,
+          Padding(
+            padding: EdgeInsets.only(left: widget.navigationInset),
+            child: header,
+          ),
           // bridge off = a plain messenger: no account chips at all
-          if (bridgeMode && _filter != ChatFilter.rooms) ...[
-            const AccountSwitcher(),
+          if (!pickingForward && bridgeMode && _filter != ChatFilter.rooms) ...[
+            Padding(
+              padding: EdgeInsets.only(left: widget.navigationInset),
+              child: const AccountSwitcher(),
+            ),
             if (ref.watch(bridgeSyncingProvider).value ?? false)
               RepaintBoundary(
                 child: LinearProgressIndicator(
@@ -285,7 +366,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       child: Row(
         children: [
           Container(
-            width: 340,
+            width: 340 + widget.navigationInset,
             decoration: BoxDecoration(
               border: Border(right: BorderSide(color: c.line)),
             ),
@@ -395,6 +476,7 @@ class _ChatsHeader extends ConsumerWidget {
                     ],
                     RoundIconButton(
                       key: const ValueKey('chat-search'),
+                      frosted: true,
                       kicon: searching ? KIcons.close : KIcons.search,
                       tooltip: s.t('search_chats'),
                       onPressed: onSearch,
@@ -555,6 +637,7 @@ class StatusChips extends ConsumerWidget {
       children: [
         StatusChip(
           key: const ValueKey('chip-server'),
+          frosted: true,
           switch (conn) {
             NodeConnection.online => s.t('chip_server'),
             NodeConnection.connecting => s.t('chip_connecting'),
@@ -571,6 +654,7 @@ class StatusChips extends ConsumerWidget {
         // connected, "off" otherwise; opens the LoRa section
         StatusChip(
           key: const ValueKey('chip-lora'),
+          frosted: true,
           lora != null
               ? s.t('chip_lora', {'p': '$lora'})
               : s.t('chip_lora_off'),
@@ -582,6 +666,7 @@ class StatusChips extends ConsumerWidget {
         if (devices > 1)
           StatusChip(
             key: const ValueKey('chip-devices'),
+            frosted: true,
             devicesLabel(s, devices),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const MyDevicesScreen()),
@@ -746,12 +831,14 @@ class ChatTile extends ConsumerWidget {
     this.onLongPress,
     this.onSecondaryTap,
     this.compact = false,
+    this.leadingInset = 0,
   });
   final ChatRow chat;
   final bool selected;
 
   /// Desktop list: 40 px avatars, smaller type (DesktopChatList.dc.html).
   final bool compact;
+  final double leadingInset;
 
   /// Multi-select mode: a check mark replaces the avatar.
   final bool selecting;
@@ -771,7 +858,7 @@ class ChatTile extends ConsumerWidget {
     final title = chat.displayTitle;
     final bridgeMode = ref.watch(bridgeModeProvider);
     final avatar = compact ? 40.0 : 48.0;
-    final tile = Material(
+    final row = Material(
       color: selected || checked ? c.accentSoft : Colors.transparent,
       child: InkWell(
         onLongPress: onLongPress,
@@ -897,10 +984,15 @@ class ChatTile extends ConsumerWidget {
         ),
       ),
     );
-    if (onSecondaryTap == null) return tile;
-    return GestureDetector(
-      key: ValueKey('chat-tile-${chat.id}'),
-      onSecondaryTapUp: (d) => onSecondaryTap!(d.globalPosition),
+    final tile = onSecondaryTap == null
+        ? row
+        : GestureDetector(
+            key: ValueKey('chat-tile-${chat.id}'),
+            onSecondaryTapUp: (d) => onSecondaryTap!(d.globalPosition),
+            child: row,
+          );
+    return Padding(
+      padding: EdgeInsets.only(left: leadingInset),
       child: tile,
     );
   }

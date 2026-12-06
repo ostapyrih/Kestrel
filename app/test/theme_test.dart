@@ -38,6 +38,16 @@ void main() {
         }
       });
 
+      test('${t.name}: frosted controls keep readable text', () {
+        final c = t.colors;
+        final tint = c.glass.withValues(alpha: c.glass.a * .82);
+        for (final backdrop in [c.bg, c.surface, c.bubbleIn, c.bubbleOut]) {
+          final glass = Color.alphaBlend(tint, backdrop);
+          expect(contrastRatio(c.text, glass), greaterThanOrEqualTo(4.5));
+          expect(contrastRatio(c.muted, glass), greaterThanOrEqualTo(4.5));
+        }
+      });
+
       test('${t.name}: ThemeData carries the tokens', () {
         final theme = buildKestrelTheme(t.colors);
         expect(theme.extension<KestrelColors>(), same(t.colors));

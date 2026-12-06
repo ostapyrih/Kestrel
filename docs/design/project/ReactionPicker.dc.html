@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: вибір реакції</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<section class="glass glass-frosted t-{{theme}}" aria-label="Інші реакції" style="width: 100%; max-width: 368px; box-sizing: border-box; border-radius: 26px; padding: 8px 14px 14px; color: var(--text)">
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <h2 class="h2">Інші реакції</h2>
+    <a class="icon-btn" href="{{backHref}}" aria-label="Закрити" style="text-decoration: none; font-size: 22px; color: var(--text)">×</a>
+  </header>
+  <div style="display: flex; flex-wrap: wrap; justify-content: center">
+    <sc-for list="{{emoji}}" as="e" hint-placeholder-count="20">
+      <a class="icon-btn" href="{{finishHref}}" aria-label="Реакція {{e.value}}" style="width: 44px; height: 44px; font-size: 24px; text-decoration: none; background: {{e.background}}">{{e.value}}</a>
+    </sc-for>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":368,"height":200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const values = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉', '👏', '😊', '😍', '🤔', '🙌', '💯', '👀', '🤝', '👍🏻', '👎', '💔', '😡'];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      backHref: this.props.backHref ?? 'ReactSheet.dc.html',
+      finishHref: this.props.finishHref ?? 'Chat.dc.html',
+      emoji: values.map((value) => ({ value, background: value === this.props.picked ? 'var(--accent-soft)' : 'transparent' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

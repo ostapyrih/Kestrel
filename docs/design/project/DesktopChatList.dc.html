@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}.hov:hover{background:var(--line)}</style>
 </helmet>
-<section class="t-{{theme}}" aria-label="Чати" style="width: 340px; height: 900px; box-sizing: border-box; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--surface); font-family: Inter, system-ui, sans-serif; color: var(--text)">
+<section class="t-{{theme}}" aria-label="Чати" style="box-shadow: -84px 0 0 var(--surface); width: 340px; height: 900px; box-sizing: border-box; border-right: 1px solid var(--line); display: flex; flex-direction: column; background: var(--surface); font-family: Inter, system-ui, sans-serif; color: var(--text)">
   <div style="padding: 18px 16px 12px 16px; display: flex; flex-direction: column; gap: 12px">
     <div style="display: flex; align-items: center; gap: 8px">
       <h1 class="h2" style="font-size: 22px; flex: 1">Повідомлення</h1>
@@ -22,7 +22,7 @@
     </div>
     <input class="input" placeholder="Пошук (Ctrl+K)" aria-label="Пошук" style="font-size: 14px; padding: 8px 12px">
     <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="tablist" aria-label="Показати"><button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Кімнати RRC</button></div>
-    <dc-import name="StatusChips" devices-href="DesktopDevices.dc.html" theme="{{theme}}" hint-size="100%,28px"></dc-import>
+    <dc-import name="StatusChips" lora="LoRa · вимк." lora-on="{{ false }}" devices-href="DesktopDevices.dc.html" theme="{{theme}}" hint-size="100%,28px"></dc-import>
   </div>
   <div style="flex: 1; overflow: hidden; display: flex; flex-direction: column">
     <sc-for list="{{chats}}" as="c" hint-placeholder-count="8">

@@ -15,30 +15,31 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="t-{{theme}}" role="status" aria-label="Зв'язок" style="display: flex; flex-wrap: wrap; gap: 8px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
-  <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; border: 1px solid {{serverBd}}; background: {{serverBg}}; color: {{serverFg}}"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{serverText}}</span>
+  <span class="glass glass-frosted status-glass" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: {{serverFg}}"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{serverText}}</span>
   <sc-if value="{{hasLora}}" hint-placeholder-val="{{ true }}">
-    <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; border: 1px solid transparent; background: var(--lora-soft); color: var(--lora)"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{lora}}</span>
+    <span class="glass glass-frosted status-glass" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: {{loraFg}}"><span style="width: 7px; height: 7px; border-radius: 4px; background: currentColor; flex: none"></span>{{lora}}</span>
   </sc-if>
   <sc-if value="{{hasDevices}}" hint-placeholder-val="{{ true }}">
-    <a href="{{devicesHref}}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); text-decoration: none">{{devices}}</a>
+    <a class="glass glass-frosted status-glass" href="{{devicesHref}}" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 999px; padding: 4px 10px; color: var(--text); text-decoration: none">{{devices}}</a>
   </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"server":{"editor":"enum","options":["online","connecting","offline"],"default":"online"},"lora":{"editor":"text","default":"LoRa · 22 дБм"},"devices":{"editor":"text","default":"3 пристрої"},"devicesHref":{"editor":"text","default":"Devices.dc.html"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":320,"height":32}}'>
+<script type="text/x-dc" data-dc-script data-props='{"server":{"editor":"enum","options":["online","connecting","offline"],"default":"online"},"lora":{"editor":"text","default":"LoRa · 22 дБм"},"loraOn":{"editor":"boolean","default":true},"devices":{"editor":"text","default":"3 пристрої"},"devicesHref":{"editor":"text","default":"Devices.dc.html"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":320,"height":32}}'>
 class Component extends DCLogic {
   renderVals() {
     const server = this.props.server ?? 'online';
     const lora = this.props.lora ?? 'LoRa · 22 дБм';
     const devices = this.props.devices ?? '3 пристрої';
     const tone = {
-      online: { t: 'Сервер', bg: 'var(--accent-soft)', fg: 'var(--accent-text)', bd: 'transparent' },
-      connecting: { t: 'Підключення', bg: 'var(--surface-2)', fg: 'var(--text)', bd: 'var(--line)' },
-      offline: { t: 'Немає мережі', bg: 'var(--surface-2)', fg: 'var(--danger)', bd: 'var(--line)' }
+      online: { t: 'Сервер', fg: 'var(--accent-text)' },
+      connecting: { t: 'Підключення', fg: 'var(--text)' },
+      offline: { t: 'Немає мережі', fg: 'var(--danger)' }
     }[server];
     return {
       theme: this.props.theme ?? 'kestrel',
-      serverText: tone.t, serverBg: tone.bg, serverFg: tone.fg, serverBd: tone.bd,
+      serverText: tone.t, serverFg: tone.fg,
       lora, hasLora: lora !== '',
+      loraFg: this.props.loraOn === false ? 'var(--text)' : 'var(--lora)',
       devices, hasDevices: devices !== '',
       devicesHref: this.props.devicesHref ?? 'Devices.dc.html'
     };

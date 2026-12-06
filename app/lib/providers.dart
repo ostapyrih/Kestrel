@@ -21,6 +21,19 @@ final connectionProvider = StreamProvider<NodeConnection>((ref) async* {
   yield* n.connectionChanges;
 });
 
+/// A forward being picked, or staged in the selected destination chat.
+typedef ForwardDraft = ({String text, int? chatId});
+final forwardDraftProvider = NotifierProvider<ForwardSelection, ForwardDraft?>(
+  ForwardSelection.new,
+);
+
+class ForwardSelection extends Notifier<ForwardDraft?> {
+  @override
+  ForwardDraft? build() => null;
+
+  void set(ForwardDraft? draft) => state = draft;
+}
+
 /// Selected account chip: null = all, `A`, `B`, or `R` (histories of other devices).
 class AccountFilter extends Notifier<String?> {
   @override
@@ -82,11 +95,14 @@ final draftTextsProvider = NotifierProvider<DraftTexts, Map<String, String>>(
 final chatsProvider = StreamProvider<List<ChatRow>>((ref) {
   final repo = ref.watch(repoProvider);
   final f = ref.watch(accountFilterProvider);
+  final forward = ref.watch(forwardDraftProvider);
+  final pickingForward = forward != null && forward.chatId == null;
   // bridge off: only this device's own chats are shown (no histories of
   // other devices either: they are not even stored then)
   final mode = ref.watch(bridgeModeProvider);
   return repo.watch(() async {
     if (!mode) return repo.chats(accountIdentity: 'B');
+    if (pickingForward) return repo.chats();
     if (f == 'R') return repo.remoteChats();
     final own = await repo.chats(accountIdentity: f);
     if (f != null) return own;

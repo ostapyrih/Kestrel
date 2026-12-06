@@ -21,7 +21,7 @@ Back buttons, rows and tabs are prototype links between the files, so the canvas
 the flows.
 
 Stubs: a dashed outline (`.stub`) and a "Скоро" chip (`.chip-soon`) mark places for
-planned features (voice, calls, photos and files, the LoRa node map, replies), so the layout
+planned features (voice, calls, photos and files, the LoRa node map), so the layout
 already has room for them.
 
 ## Colours

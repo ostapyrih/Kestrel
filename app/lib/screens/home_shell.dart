@@ -62,8 +62,10 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   final _visited = <HomeSection>{HomeSection.chats};
 
-  static Widget _page(HomeSection s) => switch (s) {
-    HomeSection.chats => const ChatsScreen(),
+  static const _railWidth = 84.0;
+
+  static Widget _page(HomeSection s, bool wide) => switch (s) {
+    HomeSection.chats => ChatsScreen(navigationInset: wide ? _railWidth : 0),
     HomeSection.nodes => const NodesScreen(),
     HomeSection.browser => const NomadScreen(),
     HomeSection.lora => const LoraScreen(),
@@ -111,7 +113,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   enabled: s == section,
                   child: KeyedSubtree(
                     key: ValueKey('section-${s.name}'),
-                    child: _page(s),
+                    child: _page(s, wide),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -130,10 +132,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         child: Focus(
           autofocus: true,
           child: Material(
-            child: Row(
+            child: Stack(
               children: [
-                SectionRail(selected: section, onSelect: go),
-                Expanded(child: pages),
+                Positioned.fill(
+                  left: section == HomeSection.chats ? 0 : _railWidth,
+                  child: pages,
+                ),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: SectionRail(selected: section, onSelect: go),
+                ),
               ],
             ),
           ),
@@ -147,6 +157,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!didPop) go(HomeSection.chats);
       },
       child: Scaffold(
+        extendBody: section == HomeSection.chats,
         body: pages,
         bottomNavigationBar: SectionTabBar(selected: section, onSelect: go),
       ),
@@ -188,39 +199,36 @@ class SectionTabBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final c = KestrelColors.of(context);
     final unread = ref.watch(unreadTotalProvider).value ?? 0;
     final loraOn = ref.watch(loraOnProvider);
-    return ColoredBox(
-      color: c.bg,
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-          child: GlassSurface(
-            borderRadius: BorderRadius.circular(34),
-            padding: const EdgeInsets.all(6),
-            child: SizedBox(
-              height: 56,
-              child: Row(
-                children: [
-                  for (final (i, sec) in HomeSection.values.indexed) ...[
-                    if (i > 0) const SizedBox(width: 2),
-                    Expanded(
-                      child: _TabItem(
-                        key: ValueKey('tab-${sec.name}'),
-                        section: sec,
-                        labels: _labels(s, sec),
-                        selected: sec == selected,
-                        badge: sec == HomeSection.chats ? unread : 0,
-                        dot: sec == HomeSection.lora && loraOn,
-                        onTap: () => onSelect(sec),
-                      ),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+        child: GlassSurface(
+          frosted: true,
+          borderRadius: BorderRadius.circular(34),
+          padding: const EdgeInsets.all(6),
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                for (final (i, sec) in HomeSection.values.indexed) ...[
+                  if (i > 0) const SizedBox(width: 2),
+                  Expanded(
+                    child: _TabItem(
+                      key: ValueKey('tab-${sec.name}'),
+                      section: sec,
+                      labels: _labels(s, sec),
+                      selected: sec == selected,
+                      badge: sec == HomeSection.chats ? unread : 0,
+                      dot: sec == HomeSection.lora && loraOn,
+                      onTap: () => onSelect(sec),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
@@ -335,57 +343,70 @@ class SectionRail extends ConsumerWidget {
     final unread = ref.watch(unreadTotalProvider).value ?? 0;
     final loraOn = ref.watch(loraOnProvider);
     final mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
-    return Container(
+    return SizedBox(
       width: 84,
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(right: BorderSide(color: c.line)),
-      ),
-      padding: const EdgeInsets.symmetric(vertical: 18),
-      child: Column(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: c.accent,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              'K',
-              style: TextStyle(
-                color: c.onAccent,
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          for (final (i, sec) in HomeSection.values.indexed) ...[
-            Tooltip(
-              message: '${_labels(s, sec).$2} ($mod${i + 1})',
-              waitDuration: const Duration(milliseconds: 500),
-              child: SizedBox(
-                width: 68,
-                height: 60,
-                child: _TabItem(
-                  key: ValueKey('rail-${sec.name}'),
-                  rail: true,
-                  section: sec,
-                  labels: _labels(s, sec),
-                  selected: sec == selected,
-                  badge: sec == HomeSection.chats ? unread : 0,
-                  dot: sec == HomeSection.lora && loraOn,
-                  onTap: () => onSelect(sec),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: GlassSurface(
+                frosted: true,
+                borderRadius: BorderRadius.circular(26),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'K',
+                          style: TextStyle(
+                            color: c.onAccent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      for (final (i, sec) in HomeSection.values.indexed) ...[
+                        Tooltip(
+                          message: '${_labels(s, sec).$2} ($mod${i + 1})',
+                          waitDuration: const Duration(milliseconds: 500),
+                          child: SizedBox(
+                            width: 68,
+                            height: 60,
+                            child: _TabItem(
+                              key: ValueKey('rail-${sec.name}'),
+                              rail: true,
+                              section: sec,
+                              labels: _labels(s, sec),
+                              selected: sec == selected,
+                              badge: sec == HomeSection.chats ? unread : 0,
+                              dot: sec == HomeSection.lora && loraOn,
+                              onTap: () => onSelect(sec),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                    ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
+            Text('${mod}1…5', style: TextStyle(color: c.muted, fontSize: 11)),
           ],
-          const Spacer(),
-          Text('${mod}1…5', style: TextStyle(color: c.muted, fontSize: 11)),
-        ],
+        ),
       ),
     );
   }

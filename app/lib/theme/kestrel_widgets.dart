@@ -19,23 +19,36 @@ class GlassSurface extends StatelessWidget {
     required this.child,
     this.borderRadius = BorderRadius.zero,
     this.border = true,
+    this.frosted = false,
+    this.control = false,
     this.padding,
   });
 
   final Widget child;
   final BorderRadius borderRadius;
   final bool border;
+  final bool frosted;
+  final bool control;
   final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     final solid = KestrelLook.of(context).lessGlass;
+    final glassActive = !solid && frosted;
+    final tint = glassActive
+        ? c.glass.withValues(alpha: c.glass.a * .82)
+        : c.glass;
+    final edge = glassActive
+        ? control
+              ? c.glassLine.withValues(alpha: (c.glassLine.a * 1.8).clamp(0, 1))
+              : Color.lerp(c.glassLine, c.glassHi, .36)!
+        : c.glassLine;
     final box = DecoratedBox(
       decoration: BoxDecoration(
-        color: solid ? c.surface : c.glass,
+        color: solid ? c.surface : tint,
         borderRadius: borderRadius,
-        border: border ? Border.all(color: c.glassLine) : null,
+        border: border ? Border.all(color: edge) : null,
       ),
       child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
     );
@@ -43,7 +56,10 @@ class GlassSurface extends StatelessWidget {
     return ClipRRect(
       borderRadius: borderRadius,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(
+          sigmaX: frosted ? 14 : 18,
+          sigmaY: frosted ? 14 : 18,
+        ),
         child: box,
       ),
     );
@@ -747,6 +763,7 @@ class StatusChip extends StatelessWidget {
     super.key,
     this.tone = ChipTone.plain,
     this.dot = false,
+    this.frosted = false,
     this.onTap,
     this.fontSize = 13,
   });
@@ -757,6 +774,7 @@ class StatusChip extends StatelessWidget {
   /// 11 for the small chips inside rows (`голос групи`).
   final double fontSize;
   final bool dot;
+  final bool frosted;
   final VoidCallback? onTap;
 
   @override
@@ -768,35 +786,44 @@ class StatusChip extends StatelessWidget {
       ChipTone.lora => (c.loraSoft, c.lora),
       ChipTone.danger => (c.surface2, c.danger),
     };
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: tone == ChipTone.plain || tone == ChipTone.danger
-              ? c.line
-              : Colors.transparent,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dot) ...[
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: TextStyle(color: fg, fontSize: fontSize),
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dot) ...[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
           ),
+          const SizedBox(width: 6),
         ],
-      ),
+        Text(
+          label,
+          style: TextStyle(color: fg, fontSize: fontSize),
+        ),
+      ],
     );
+    final chip = frosted
+        ? GlassSurface(
+            frosted: true,
+            control: true,
+            borderRadius: BorderRadius.circular(999),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: content,
+          )
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: tone == ChipTone.plain || tone == ChipTone.danger
+                    ? c.line
+                    : Colors.transparent,
+              ),
+            ),
+            child: content,
+          );
     if (onTap == null) return chip;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
@@ -816,6 +843,7 @@ class RoundIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.filled = false,
+    this.frosted = false,
     this.size = 40,
     this.iconSize = 20,
     this.outlined = true,
@@ -828,6 +856,7 @@ class RoundIconButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   final bool filled;
+  final bool frosted;
   final double size;
   final double iconSize;
 
@@ -851,7 +880,7 @@ class RoundIconButton extends StatelessWidget {
     Widget button = Material(
       color: filled ? (enabled ? c.accent : c.surface2) : Colors.transparent,
       shape: CircleBorder(
-        side: !filled && outlined && !stub
+        side: !filled && !frosted && outlined && !stub
             ? BorderSide(color: c.glassLine)
             : BorderSide.none,
       ),
@@ -865,6 +894,15 @@ class RoundIconButton extends StatelessWidget {
         ),
       ),
     );
+    if (frosted && !filled) {
+      button = GlassSurface(
+        frosted: true,
+        control: true,
+        borderRadius: BorderRadius.circular(size / 2),
+        border: !stub,
+        child: button,
+      );
+    }
     if (stub) {
       button = CustomPaint(
         foregroundPainter: _DashedRRect(
@@ -872,7 +910,7 @@ class RoundIconButton extends StatelessWidget {
           size / 2,
           dash: 4,
           gap: 3,
-          alpha: 1,
+          alpha: frosted ? .65 : 1,
           width: 1.5,
         ),
         child: button,
@@ -1182,12 +1220,20 @@ class Composer extends StatelessWidget {
     required this.onSend,
     required this.onAttach,
     this.onKey,
+    this.quote,
+    this.quoteLabel,
+    this.hint,
+    this.onCancelQuote,
     this.desktop = false,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final VoidCallback onSend;
+  final VoidCallback? onSend;
+  final String? quote;
+  final String? quoteLabel;
+  final String? hint;
+  final VoidCallback? onCancelQuote;
   final VoidCallback onAttach;
 
   /// Hardware keys of the field (Enter sends).
@@ -1211,7 +1257,9 @@ class Composer extends StatelessWidget {
         textCapitalization: TextCapitalization.sentences,
         style: TextStyle(fontSize: desktop ? 14.5 : 15),
         decoration: InputDecoration(
-          hintText: desktop ? s.t('message_hint_desktop') : s.t('message_hint'),
+          hintText:
+              hint ??
+              (desktop ? s.t('message_hint_desktop') : s.t('message_hint')),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
@@ -1219,11 +1267,12 @@ class Composer extends StatelessWidget {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 10),
         ),
-        onSubmitted: (_) => onSend(),
+        onSubmitted: (_) => onSend?.call(),
       ),
     );
     final voice = RoundIconButton(
       key: const ValueKey('composer-voice'),
+      frosted: true,
       kicon: KIcons.mic,
       tooltip: s.t('voice_soon'),
       onPressed: null,
@@ -1232,16 +1281,72 @@ class Composer extends StatelessWidget {
       size: 36,
       iconSize: 18,
     );
+    final preview = quote == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.fromLTRB(
+              desktop ? 20 : 12,
+              0,
+              desktop ? 20 : 12,
+              4,
+            ),
+            child: GlassSurface(
+              frosted: true,
+              borderRadius: BorderRadius.circular(14),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: c.accent, width: 3),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              quoteLabel ?? '',
+                              style: TextStyle(
+                                color: c.accentText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              quote!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: s.t('cancel'),
+                    onPressed: onCancelQuote,
+                    icon: const Icon(Icons.close, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          );
+    final Widget controls;
     if (desktop) {
-      return Padding(
+      controls = Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
         child: GlassSurface(
+          frosted: true,
           borderRadius: BorderRadius.circular(16),
           padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
           child: Row(
             children: [
               RoundIconButton(
                 key: const ValueKey('composer-attach'),
+                frosted: true,
                 kicon: KIcons.plus,
                 tooltip: s.t('attach'),
                 outlined: false,
@@ -1255,6 +1360,7 @@ class Composer extends StatelessWidget {
               const SizedBox(width: 6),
               FilledButton(
                 key: const ValueKey('composer-send'),
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
                 onPressed: onSend,
                 child: Text(s.t('send')),
               ),
@@ -1262,50 +1368,57 @@ class Composer extends StatelessWidget {
           ),
         ),
       );
-    }
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-        child: Row(
-          children: [
-            GlassSurface(
-              borderRadius: BorderRadius.circular(23),
-              child: RoundIconButton(
-                key: const ValueKey('composer-attach'),
-                kicon: KIcons.plus,
-                tooltip: s.t('attach'),
-                size: 46,
-                outlined: false,
-                onPressed: onAttach,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: GlassSurface(
+    } else {
+      controls = SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+          child: Row(
+            children: [
+              GlassSurface(
+                frosted: true,
                 borderRadius: BorderRadius.circular(23),
-                padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
-                child: Row(
-                  children: [
-                    Expanded(child: input),
-                    voice,
-                    const SizedBox(width: 4),
-                    RoundIconButton(
-                      key: const ValueKey('composer-send'),
-                      kicon: KIcons.send,
-                      tooltip: s.t('send'),
-                      filled: true,
-                      size: 36,
-                      iconSize: 18,
-                      onPressed: onSend,
-                    ),
-                  ],
+                child: RoundIconButton(
+                  key: const ValueKey('composer-attach'),
+                  kicon: KIcons.plus,
+                  tooltip: s.t('attach'),
+                  size: 46,
+                  outlined: false,
+                  onPressed: onAttach,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: GlassSurface(
+                  frosted: true,
+                  borderRadius: BorderRadius.circular(23),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
+                  child: Row(
+                    children: [
+                      Expanded(child: input),
+                      voice,
+                      const SizedBox(width: 4),
+                      RoundIconButton(
+                        key: const ValueKey('composer-send'),
+                        kicon: KIcons.send,
+                        tooltip: s.t('send'),
+                        filled: true,
+                        size: 36,
+                        iconSize: 18,
+                        onPressed: onSend,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [?preview, controls],
     );
   }
 }
@@ -1336,6 +1449,7 @@ class ReactionBar extends StatelessWidget {
     final c = KestrelColors.of(context);
     final bar = GlassSurface(
       key: const ValueKey('reaction-bar'),
+      frosted: true,
       borderRadius: BorderRadius.circular(30),
       padding: const EdgeInsets.all(6),
       child: Row(
@@ -1365,6 +1479,7 @@ class ReactionBar extends StatelessWidget {
               ),
             ),
           RoundIconButton(
+            key: const ValueKey('reaction-more'),
             kicon: KIcons.plus,
             tooltip: s.t('reactions_more'),
             outlined: false,
@@ -1412,10 +1527,16 @@ class MenuCardItem {
 /// `MenuCard.dc.html`: a floating card of actions (message menu, attach
 /// menu on desktop).
 class MenuCard extends StatelessWidget {
-  const MenuCard({super.key, required this.items, this.width = 240});
+  const MenuCard({
+    super.key,
+    required this.items,
+    this.width = 240,
+    this.frosted = false,
+  });
 
   final List<MenuCardItem> items;
   final double width;
+  final bool frosted;
 
   @override
   Widget build(BuildContext context) {
@@ -1471,12 +1592,25 @@ class MenuCard extends StatelessWidget {
       );
     }
 
+    final content = Material(
+      type: MaterialType.transparency,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (n, i) in items.indexed) ...[
+            if (n > 0) Divider(height: 1, thickness: 1, color: c.line),
+            row(i),
+          ],
+        ],
+      ),
+    );
     return Container(
       width: width,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.line),
+        color: frosted ? null : c.surface,
+        border: frosted ? null : Border.all(color: c.line),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -1486,19 +1620,13 @@ class MenuCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (n, i) in items.indexed) ...[
-              if (n > 0) Divider(height: 1, thickness: 1, color: c.line),
-              row(i),
-            ],
-          ],
-        ),
-      ),
+      child: frosted
+          ? GlassSurface(
+              frosted: true,
+              borderRadius: BorderRadius.circular(20),
+              child: content,
+            )
+          : content,
     );
   }
 }

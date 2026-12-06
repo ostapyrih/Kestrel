@@ -16,6 +16,7 @@ import '../nomadnet/browser_sync.dart';
 import '../platform.dart';
 import 'identity_store.dart';
 import 'reaction_fields.dart';
+import 'reply_fields.dart';
 import 'sqlite_lxm_store.dart';
 
 enum NodeConnection { offline, connecting, online }
@@ -1317,21 +1318,40 @@ class NodeService {
     int chatId,
     String text, {
     bool viaNode = false,
+    MessageRow? replyTo,
   }) async {
     await ready;
     final chat = await repo.chat(chatId);
     if (chat == null || chat.peerHash == null) {
       throw StateError('unknown chat');
     }
+    if (replyTo != null && replyTo.chatId != chatId) {
+      throw ArgumentError('reply must target the same chat');
+    }
+    final quote = replyExcerpt(replyTo?.text ?? '');
+    final displayText = quotedReplyText(quote, text);
     if (chat.accountIdentity != 'B') {
       final b = bridge;
       if (b == null) throw StateError('bridge is not available');
-      return b.sendMessage(chatId, text);
+      return b.sendMessage(chatId, displayText);
     }
+    final hash = replyTo?.lxmfHash;
+    final nativeReply =
+        hash != null &&
+        hash.length == 64 &&
+        RegExp(r'^[0-9a-fA-F]+$').hasMatch(hash);
     return (await _sendB(
       chatId: chatId,
       peer: chat.peerHash!,
-      text: text,
+      text: displayText,
+      wireText: nativeReply ? text : null,
+      fields: nativeReply
+          ? {
+              LxmfField.replyTo: fromHex(hash),
+              if (quote.isNotEmpty)
+                LxmfField.replyQuote: Uint8List.fromList(utf8.encode(quote)),
+            }
+          : null,
       viaNode: viaNode,
     )).messageId;
   }
@@ -1341,6 +1361,8 @@ class NodeService {
     required String peer,
     String? title,
     required String text,
+    String? wireText,
+    Map<Object?, Object?>? fields,
     bool viaNode = false,
   }) async {
     final method = viaNode ? LxmfMethod.propagated : LxmfMethod.opportunistic;
@@ -1357,7 +1379,8 @@ class NodeService {
     );
     final o = await router.send(
       destinationHash: fromHex(peer),
-      content: text,
+      content: wireText ?? text,
+      fields: fields,
       method: method,
       tag: '${ids.outboxId}',
     );
@@ -1428,11 +1451,14 @@ class NodeService {
       peerHex,
       title: peer?.displayName,
     );
+    final text = m.signatureValidated
+        ? quotedReplyText(readReplyQuote(m.fields), m.contentAsString)
+        : m.contentAsString;
     final id = await repo.insertIncoming(
       identity: 'B',
       chatId: chatId,
       lxmfHash: hash,
-      text: m.contentAsString,
+      text: text,
       title: m.title.isEmpty ? null : m.titleAsString,
       ts: DateTime.fromMillisecondsSinceEpoch(tsMs),
       route: _routeName(r.method),
@@ -1451,7 +1477,7 @@ class NodeService {
         peer: peerHex,
         peerName: peer?.displayName,
         incoming: true,
-        text: m.contentAsString,
+        text: text,
         title: m.title.isEmpty ? null : m.titleAsString,
         tsMs: ts,
         route: _routeName(r.method),
