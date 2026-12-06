@@ -20,6 +20,7 @@ class GlassSurface extends StatelessWidget {
     this.borderRadius = BorderRadius.zero,
     this.border = true,
     this.frosted = false,
+    this.frostedSide = false,
     this.padding,
   });
 
@@ -27,25 +28,35 @@ class GlassSurface extends StatelessWidget {
   final BorderRadius borderRadius;
   final bool border;
   final bool frosted;
+  final bool frostedSide;
   final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     final solid = KestrelLook.of(context).lessGlass;
+    final tint = c.glass.withValues(
+      alpha: c.glass.a * (frostedSide ? .78 : .88),
+    );
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: solid ? c.surface : c.glass,
         gradient: !solid && frosted
             ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                begin: frostedSide
+                    ? Alignment.centerRight
+                    : Alignment.topCenter,
+                end: frostedSide
+                    ? Alignment.centerLeft
+                    : Alignment.bottomCenter,
                 colors: [
                   Color.alphaBlend(
-                    c.glassHi.withValues(alpha: c.glassHi.a * .42),
-                    c.glass.withValues(alpha: c.glass.a * .88),
+                    c.glassHi.withValues(
+                      alpha: c.glassHi.a * (frostedSide ? .8 : .42),
+                    ),
+                    tint,
                   ),
-                  c.glass.withValues(alpha: c.glass.a * .88),
+                  tint,
                 ],
                 stops: const [0, .68],
               )

@@ -340,6 +340,7 @@ class SectionRail extends ConsumerWidget {
       width: 84,
       child: GlassSurface(
         frosted: true,
+        frostedSide: true,
         border: false,
         child: Container(
           decoration: BoxDecoration(

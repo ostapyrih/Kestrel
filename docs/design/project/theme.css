@@ -204,6 +204,11 @@
   -webkit-backdrop-filter: blur(26px) saturate(145%);
   backdrop-filter: blur(26px) saturate(145%);
 }
+.glass.glass-frosted-side {
+  background:
+    linear-gradient(to left, color-mix(in srgb, var(--glass-hi) 80%, transparent), transparent 68%),
+    color-mix(in srgb, var(--glass) 78%, transparent);
+}
 @media (prefers-reduced-transparency: reduce) {
   .glass.glass-frosted {
     background: var(--surface);
