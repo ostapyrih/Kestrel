@@ -34,5 +34,6 @@ Future<UpdateService> createUpdateService(
     windowsArm64: Abi.current() == Abi.windowsArm64,
     autoCheckEnabled: () async =>
         await repo.getSetting(updateAutoCheckKey) != '0',
+    betaChannel: () async => await repo.getSetting(updateChannelKey) == 'beta',
   );
 }

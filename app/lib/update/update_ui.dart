@@ -285,6 +285,7 @@ List<Widget> updateSettingsRows(BuildContext context, WidgetRef ref) {
   final c = KestrelColors.of(context);
   final st = ref.watch(updateStateProvider).value ?? service.state;
   final auto = ref.watch(settingProvider(updateAutoCheckKey)).value != '0';
+  final beta = ref.watch(settingProvider(updateChannelKey)).value == 'beta';
   final available = st.status == UpdateStatus.available;
   final line = switch (st.status) {
     UpdateStatus.checking => ut(context, 'upd_checking'),
@@ -332,6 +333,20 @@ List<Widget> updateSettingsRows(BuildContext context, WidgetRef ref) {
         onChanged: (v) => ref
             .read(repoProvider)
             .setSetting(updateAutoCheckKey, v ? '1' : '0'),
+      ),
+    ),
+    KestrelRow(
+      title: ut(context, 'upd_beta'),
+      subtitle: ut(context, 'upd_beta_sub'),
+      trailing: Switch(
+        key: const ValueKey('update-beta'),
+        value: beta,
+        onChanged: (v) async {
+          await ref
+              .read(repoProvider)
+              .setSetting(updateChannelKey, v ? 'beta' : 'stable');
+          await service.checkNow();
+        },
       ),
     ),
   ];

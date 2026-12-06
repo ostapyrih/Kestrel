@@ -181,6 +181,7 @@ class UpdateService {
     this.linuxAppImage = false,
     this.windowsArm64 = false,
     this.autoCheckEnabled,
+    this.betaChannel,
     FetchBytes? fetch,
     DownloadFile? download,
     this.publicKeyB64 = releasePublicKeyB64,
@@ -199,6 +200,7 @@ class UpdateService {
       linuxAppImage = false,
       windowsArm64 = false,
       autoCheckEnabled = null,
+      betaChannel = null,
       publicKeyB64 = releasePublicKeyB64,
       exitApp = defaultExit,
       checkInterval = const Duration(hours: 6),
@@ -220,6 +222,9 @@ class UpdateService {
 
   /// Reads the "check automatically" setting (default on when null).
   final Future<bool> Function()? autoCheckEnabled;
+
+  /// Reads the update channel: true to offer beta (pre-release) builds too.
+  final Future<bool> Function()? betaChannel;
   final String publicKeyB64;
   final void Function() exitApp;
   final Duration checkInterval;
@@ -319,9 +324,13 @@ class UpdateService {
     if (_disabled || _busy || currentVersion == null) return;
     _set(_state.copyWith(status: UpdateStatus.checking, clearError: true));
     try {
+      final beta = betaChannel == null ? false : await betaChannel!();
       final raw = await _fetch(Uri.parse(releasesApiUrl));
       final newest = newestUpdate(
-        parseAppReleases(jsonDecode(utf8.decode(raw))),
+        parseAppReleases(
+          jsonDecode(utf8.decode(raw)),
+          includePrereleases: beta,
+        ),
         currentVersion!,
       );
       final now = DateTime.now();

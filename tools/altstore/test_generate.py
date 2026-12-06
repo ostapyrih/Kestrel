@@ -105,6 +105,17 @@ class SourceTest(unittest.TestCase):
         self.assertEqual(v["date"], "2026-11-26T13:41:41Z")
         self.assertEqual(vs[2]["buildVersion"], "0.2.0")
 
+    def test_beta_source_includes_prereleases(self):
+        rels = [release("app-v0.2.0"), release("app-v0.3.0", prerelease=True)]
+        stable = generate.build_source(rels, "https://x/y")
+        beta = generate.build_source(rels, "https://x/y", beta=True)
+        self.assertEqual([v["version"] for v in stable["apps"][0]["versions"]], ["0.2.0"])
+        self.assertEqual([v["version"] for v in beta["apps"][0]["versions"]], ["0.3.0", "0.2.0"])
+        self.assertEqual(beta["identifier"], "com.ostapyrih.kestrel.source.beta")
+        self.assertEqual(beta["name"], "Kestrel Beta")
+        # the same app: switching sources updates it in place
+        self.assertEqual(beta["apps"][0]["bundleIdentifier"], stable["apps"][0]["bundleIdentifier"])
+
     def test_deterministic(self):
         rels = [release("app-v0.2.0"), release("app-v0.3.0")]
         a = generate.build_source(rels, "https://x/y")

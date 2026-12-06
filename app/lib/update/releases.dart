@@ -39,14 +39,19 @@ bool isTrustedDownloadUrl(String url) =>
     url.toLowerCase().startsWith(trustedDownloadPrefix.toLowerCase());
 
 /// Parses the GitHub `GET /releases` payload and keeps only published
-/// (non-draft, non-prerelease) `app-v*` releases with a valid version.
-/// `bridge-v*` and any other tags are ignored.
-List<ReleaseInfo> parseAppReleases(Object? json) {
+/// (non-draft) `app-v*` releases with a valid version. Pre-releases (the
+/// beta channel: every release until it is promoted to stable) only with
+/// [includePrereleases]. `bridge-v*` and any other tags are ignored.
+List<ReleaseInfo> parseAppReleases(
+  Object? json, {
+  bool includePrereleases = false,
+}) {
   if (json is! List) return const [];
   final out = <ReleaseInfo>[];
   for (final r in json) {
     if (r is! Map) continue;
-    if (r['draft'] == true || r['prerelease'] == true) continue;
+    if (r['draft'] == true) continue;
+    if (r['prerelease'] == true && !includePrereleases) continue;
     final tag = r['tag_name'];
     if (tag is! String || !tag.startsWith('app-v')) continue;
     final version = AppVersion.tryParse(tag);

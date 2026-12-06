@@ -31,6 +31,8 @@ String updateErrorText(BuildContext context, UpdateState st) {
 const _uk = <String, String>{
   'upd_title': 'Оновлення',
   'upd_auto': 'Перевіряти оновлення автоматично',
+  'upd_beta': 'Бета-версії',
+  'upd_beta_sub': 'Нові зміни раніше, ще не перевірені як стабільні',
   'upd_check_now': 'Перевірити зараз',
   'upd_version': 'Поточна версія: {v}',
   'upd_checking': 'Перевірка...',
@@ -70,6 +72,8 @@ const _uk = <String, String>{
 const _en = <String, String>{
   'upd_title': 'Updates',
   'upd_auto': 'Check for updates automatically',
+  'upd_beta': 'Beta versions',
+  'upd_beta_sub': 'New changes sooner, not yet confirmed as stable',
   'upd_check_now': 'Check now',
   'upd_version': 'Current version: {v}',
   'upd_checking': 'Checking...',

@@ -13,3 +13,6 @@ const trustedDownloadPrefix =
 
 /// Setting key: "Check for updates automatically" ('1' / '0', default on).
 const updateAutoCheckKey = 'update_auto_check';
+
+/// Setting key: update channel, 'beta' for pre-releases too (default stable).
+const updateChannelKey = 'update_channel';

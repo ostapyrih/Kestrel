@@ -1,0 +1,118 @@
+name: promote-app
+
+# Moves a tested beta release to the stable channel. Every app release starts as
+# a beta (a GitHub pre-release, the Snap Store beta channel); run this by hand
+# with its tag once it has been tested:
+#   - the GitHub release stops being a pre-release and becomes "latest", so the
+#     in-app updater on the stable channel, Obtainium and the stable AltStore
+#     source offer it;
+#   - the same Snap Store revision is released to stable;
+#   - the Store package attached to the release is submitted to the Microsoft
+#     Store (with the Partner Center secrets set);
+#   - the AltStore / SideStore sources are regenerated.
+# Re-running it for the same tag is harmless.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to make stable (e.g. app-v1.3.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  TAG: ${{ inputs.tag }}
+
+jobs:
+  github:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make the release stable
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          case "$TAG" in app-v*) ;; *) echo "::error::not an app tag: $TAG"; exit 1 ;; esac
+          gh release view "$TAG" >/dev/null
+          gh release edit "$TAG" --prerelease=false --latest
+
+  snap:
+    needs: github
+    runs-on: ubuntu-latest
+    steps:
+      - name: Release the beta revision to stable
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not set; Snap Store left as it is"
+            exit 0
+          fi
+          sudo snap install snapcraft --classic
+          version="${TAG#app-v}"
+          snapcraft revisions kestrel | tee revisions.txt
+          # columns: Rev. Uploaded Arches Version Channels; the newest upload
+          # of this version for each architecture
+          revs=$(awk -v v="$version" 'NR>1 && $4==v {print $3, $1}' revisions.txt |
+            sort -k1,1 -k2,2nr | awk '!seen[$1]++ {print $2}')
+          if [ -z "$revs" ]; then
+            echo "::error::no Snap Store revision with version $version"
+            exit 1
+          fi
+          for r in $revs; do
+            snapcraft release kestrel "$r" stable
+          done
+
+  msstore:
+    needs: github
+    runs-on: windows-latest
+    env:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+      MSSTORE_SELLER_ID: ${{ secrets.MSSTORE_SELLER_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+      MSSTORE_APP_ID: 9P16ZVN61769
+    steps:
+      - name: Check the Partner Center secrets
+        id: secrets
+        shell: bash
+        run: |
+          if [ -z "$MSSTORE_CLIENT_SECRET" ]; then
+            echo "::notice::MSSTORE_* secrets are not set; upload the .msixupload from the release by hand"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download the Store package
+        if: steps.secrets.outputs.ok == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release download "$TAG" --pattern '*-windows-store.msixupload' --dir bundle
+      - uses: microsoft/setup-msstore-cli@v1
+        if: steps.secrets.outputs.ok == 'true'
+      - name: Submit to the Microsoft Store
+        if: steps.secrets.outputs.ok == 'true'
+        shell: pwsh
+        run: |
+          msstore settings --enableTelemetry false
+          msstore reconfigure --tenantId $env:MSSTORE_TENANT_ID --sellerId $env:MSSTORE_SELLER_ID `
+            --clientId $env:MSSTORE_CLIENT_ID --clientSecret $env:MSSTORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed" }
+          $upload = (Get-ChildItem bundle -Filter *.msixupload).FullName
+          msstore publish (Resolve-Path bundle).Path --inputFile $upload --appId $env:MSSTORE_APP_ID
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed" }
+
+  altstore:
+    needs: github
+    runs-on: ubuntu-latest
+    steps:
+      - name: Regenerate the AltStore / SideStore sources
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run altstore.yml --ref main
