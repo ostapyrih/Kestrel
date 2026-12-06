@@ -153,6 +153,8 @@ class MessageRow {
   bool get outgoing => direction == 'out';
 }
 
+typedef MessageReaction = ({String emoji, bool mine, bool pending});
+
 class LogRow {
   LogRow(this.stage, this.ts, this.detail);
   final String stage;
@@ -313,6 +315,10 @@ class Repo {
         'vault_tombstones',
         'vault_delete_out',
         'a_tombstones',
+        'deleted_messages',
+        'message_reactions',
+        'bridge_reactions',
+        'reaction_outbox',
         'group_legacy_devices',
         'browser_sync',
         'bridge_devices',
@@ -370,6 +376,7 @@ class Repo {
       await txn.delete('rrc_messages');
       await txn.delete('rrc_rooms');
       await txn.delete('bridge_devices');
+      await txn.delete('bridge_reactions');
       for (final e in {
         SettingKeys.bridgeStateId: '',
         SettingKeys.bridgeCursor: '0',
@@ -564,8 +571,8 @@ class Repo {
   )).isNotEmpty;
 
   /// Deletion cut-off (ms) of account A's chat with [peerHash], or null.
-  Future<int?> aTombstone(String peerHash) async {
-    final t = await _db.query(
+  Future<int?> aTombstone(String peerHash, {DatabaseExecutor? db}) async {
+    final t = await (db ?? _db).query(
       'a_tombstones',
       columns: ['before_ts'],
       where: 'peer_hash = ?',
@@ -1049,6 +1056,247 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     return r.isNotEmpty;
   }
 
+  static final _messageHash = RegExp(r'^(?:[a-f0-9]{32}|[a-f0-9]{64})$');
+
+  Future<bool> isMessageDeleted(
+    String identity,
+    String hash, {
+    DatabaseExecutor? db,
+  }) async => (await (db ?? _db).query(
+    'deleted_messages',
+    where: 'identity = ? AND hash = ?',
+    whereArgs: [identity, hash],
+    limit: 1,
+  )).isNotEmpty;
+
+  /// Remove the selected local message and remember any stable wire key.
+  Future<List<String>> deleteMessage(int id) async {
+    final keys = await _db.transaction((txn) async {
+      final rows = await txn.query(
+        'messages',
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      if (rows.isEmpty) return <String>[];
+      final row = MessageRow.fromMap(rows.single);
+      final keys = [?row.lxmfHash];
+      if (row.cmdId case final cmd?) keys.add('cmd:$cmd');
+      for (final key in keys) {
+        await _rememberMessageDeletion(txn, row.senderIdentity, key);
+      }
+      await _deleteMessageRow(txn, row);
+      return keys;
+    });
+    adb.notify();
+    return keys;
+  }
+
+  Future<void> applyMessageDeletion(String identity, String hash) async {
+    if (!const {'A', 'B'}.contains(identity) ||
+        !(_messageHash.hasMatch(hash) ||
+            (identity == 'A' &&
+                RegExp(r'^cmd:[a-zA-Z0-9_-]{8,64}$').hasMatch(hash)))) {
+      return;
+    }
+    await _db.transaction((txn) async {
+      await _rememberMessageDeletion(txn, identity, hash);
+      final command = hash.startsWith('cmd:');
+      final rows = await txn.query(
+        'messages',
+        where:
+            'sender_identity = ? AND ${command ? 'cmd_id' : 'lxmf_hash'} = ?',
+        whereArgs: [identity, command ? hash.substring(4) : hash],
+      );
+      for (final data in rows) {
+        await _deleteMessageRow(txn, MessageRow.fromMap(data));
+      }
+    });
+    adb.notify();
+  }
+
+  Future<void> _rememberMessageDeletion(
+    DatabaseExecutor txn,
+    String identity,
+    String hash,
+  ) async {
+    await txn.insert('deleted_messages', {
+      'identity': identity,
+      'hash': hash,
+    }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    if (identity == 'B') {
+      await txn.delete(
+        'message_reactions',
+        where: 'target = ?',
+        whereArgs: [hash],
+      );
+      await txn.delete(
+        'reaction_outbox',
+        where: 'target = ?',
+        whereArgs: [hash],
+      );
+      await txn.delete(
+        'vault_messages',
+        where: 'lxmf_hash = ?',
+        whereArgs: [hash],
+      );
+    } else {
+      await txn.delete(
+        'bridge_reactions',
+        where: 'target = ?',
+        whereArgs: [hash],
+      );
+    }
+  }
+
+  Future<void> _deleteMessageRow(DatabaseExecutor txn, MessageRow row) async {
+    for (final table in ['delivery_log', 'outbox', 'vault_upload']) {
+      await txn.delete(table, where: 'message_id = ?', whereArgs: [row.id]);
+    }
+    await txn.delete('messages', where: 'id = ?', whereArgs: [row.id]);
+    await txn.rawUpdate(
+      'UPDATE chats SET last_ts = (SELECT MAX(ts) FROM messages WHERE chat_id = ?), '
+      'unread = MIN(unread, (SELECT COUNT(*) FROM messages '
+      "WHERE chat_id = ? AND direction = 'in')) WHERE id = ?",
+      [row.chatId, row.chatId, row.chatId],
+    );
+  }
+
+  Future<Map<String, List<MessageReaction>>> chatReactions(
+    String peer, {
+    String identity = 'B',
+  }) async {
+    final rows = identity == 'A'
+        ? await _db.rawQuery(
+            'SELECT target, emoji, outgoing, MIN(pending) AS pending FROM bridge_reactions '
+            'WHERE peer = ? GROUP BY target, emoji, outgoing ORDER BY MIN(rowid)',
+            [peer],
+          )
+        : await _db.query(
+            'message_reactions',
+            where: 'peer = ? AND removed = 0',
+            whereArgs: [peer],
+            orderBy: 'ts, event',
+          );
+    final byMessage = <String, List<MessageReaction>>{};
+    for (final row in rows) {
+      (byMessage[row['target']! as String] ??= []).add((
+        emoji: row['emoji']! as String,
+        mine: row['outgoing'] == 1,
+        pending: row['pending'] == 1,
+      ));
+    }
+    return byMessage;
+  }
+
+  Future<void> cacheBridgeReaction({
+    required String peer,
+    required String target,
+    required String emoji,
+    required String event,
+    required bool outgoing,
+    required bool pending,
+  }) async {
+    if (peer.length != 32 ||
+        !_messageHash.hasMatch(peer) ||
+        target.length != 64 ||
+        !_messageHash.hasMatch(target) ||
+        event.length != 64 ||
+        !_messageHash.hasMatch(event) ||
+        emoji.trim().isEmpty ||
+        utf8.encode(emoji).length > 64) {
+      return;
+    }
+    await _db.transaction((txn) async {
+      if (await isMessageDeleted('A', target, db: txn)) return;
+      await txn.rawInsert(
+        'INSERT INTO bridge_reactions(event,peer,target,emoji,outgoing,pending) '
+        'VALUES (?,?,?,?,?,?) ON CONFLICT(event) DO UPDATE SET '
+        'pending=MIN(bridge_reactions.pending,excluded.pending)',
+        [event, peer, target, emoji, outgoing ? 1 : 0, pending ? 1 : 0],
+      );
+      // Older bridges returned reactions as empty chat messages.
+      final carriers = await txn.query(
+        'messages',
+        where: "sender_identity = 'A' AND lxmf_hash = ? AND text = ''",
+        whereArgs: [event],
+      );
+      for (final carrier in carriers) {
+        await _deleteMessageRow(txn, MessageRow.fromMap(carrier));
+      }
+    });
+    adb.notify();
+  }
+
+  Future<bool> finishBridgeReaction(String event) async {
+    final count = await _db.update(
+      'bridge_reactions',
+      {'pending': 0},
+      where: 'event = ?',
+      whereArgs: [event],
+    );
+    if (count != 0) adb.notify();
+    return count != 0;
+  }
+
+  Future<bool> applyReaction(
+    Map<Object?, Object?> data, {
+    bool pending = false,
+  }) async {
+    final peer = data['peer'];
+    final target = data['target'];
+    final emoji = data['emoji'];
+    final event = data['event'];
+    final ts = data['ts'];
+    if (peer is! String ||
+        peer.length != 32 ||
+        !_messageHash.hasMatch(peer) ||
+        target is! String ||
+        target.length != 64 ||
+        !_messageHash.hasMatch(target) ||
+        event is! String ||
+        event.length != 64 ||
+        !_messageHash.hasMatch(event) ||
+        emoji is! String ||
+        emoji.trim().isEmpty ||
+        utf8.encode(emoji).length > 64 ||
+        ts is! int) {
+      return false;
+    }
+    final changed = await _db.transaction((txn) async {
+      if (await isMessageDeleted('B', target, db: txn)) return false;
+      final count = await txn.rawUpdate(
+        'INSERT INTO message_reactions(peer,target,emoji,outgoing,removed,ts,event,pending) '
+        'VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(peer,target,emoji,outgoing) DO UPDATE SET '
+        'removed=excluded.removed, ts=excluded.ts, event=excluded.event, pending=excluded.pending '
+        'WHERE excluded.ts > message_reactions.ts OR '
+        '(excluded.ts = message_reactions.ts AND excluded.event > message_reactions.event)',
+        [
+          peer,
+          target,
+          emoji,
+          data['outgoing'] == true ? 1 : 0,
+          data['removed'] == true ? 1 : 0,
+          ts,
+          event,
+          pending ? 1 : 0,
+        ],
+      );
+      return count != 0;
+    });
+    if (changed) adb.notify();
+    return changed;
+  }
+
+  Future<void> reactionDelivered(String hash) async {
+    final count = await _db.update(
+      'message_reactions',
+      {'pending': 0},
+      where: 'event = ? AND pending = 1',
+      whereArgs: [hash],
+    );
+    if (count != 0) adb.notify();
+  }
+
   // ------------------------------------------------------- device group sync
 
   /// Tombstone device id of chats deleted through the group sync.
@@ -1079,7 +1327,34 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     bool notify = true,
     DatabaseExecutor? db,
   }) async {
-    final exec = db ?? _db;
+    if (db == null) {
+      final changed = await _db.transaction(
+        (txn) =>
+            applySyncedMessage(d, history: history, notify: false, db: txn),
+      );
+      if (changed && notify) {
+        adb.notify();
+        if (!history && d['incoming'] == true) {
+          final chatId = await findChatId('B', d['peer']! as String);
+          if (chatId != null &&
+              !await isMessageDeleted('B', d['hash']! as String)) {
+            await announceIncoming(
+              identity: 'B',
+              chatId: chatId,
+              hash: d['hash']! as String,
+              text: d['text']! as String,
+              ts: DateTime.fromMillisecondsSinceEpoch(
+                d['ts'] is num
+                    ? (d['ts']! as num).toInt()
+                    : DateTime.now().millisecondsSinceEpoch,
+              ),
+            );
+          }
+        }
+      }
+      return changed;
+    }
+    final exec = db;
     final hash = d['hash'];
     final peer = d['peer'];
     final text = d['text'];
@@ -1094,6 +1369,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     final tsMs = d['ts'] is num
         ? (d['ts']! as num).toInt()
         : DateTime.now().millisecondsSinceEpoch;
+    if (await isMessageDeleted('B', hash, db: exec)) return false;
     final cut = await groupTombstone(peer, db: exec);
     if (cut != null && tsMs <= cut) return false;
     final state = d['state'] is String ? d['state']! as String : null;
@@ -1169,15 +1445,6 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       notify: notify,
     );
     if (notify) adb.notify();
-    if (incoming && !history) {
-      await announceIncoming(
-        identity: 'B',
-        chatId: chatId,
-        hash: hash,
-        text: text,
-        ts: DateTime.fromMillisecondsSinceEpoch(tsMs),
-      );
-    }
     return true;
   }
 
@@ -1209,26 +1476,31 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     required String transport,
     required bool signatureValid,
   }) async {
-    final acc = await accountId(identity);
-    final id = await _db.insert('messages', {
-      'account_id': acc,
-      'chat_id': chatId,
-      'direction': 'in',
-      'lxmf_hash': lxmfHash,
-      'text': text,
-      'title': title,
-      'ts': ts.millisecondsSinceEpoch,
-      'sender_identity': identity,
-      'route': route,
-      'transport': transport,
-      'status': MsgStatus.received,
-      'signature_valid': signatureValid ? 1 : 0,
+    final id = await _db.transaction((txn) async {
+      if (await isMessageDeleted(identity, lxmfHash, db: txn)) return -1;
+      final acc = await accountId(identity, db: txn);
+      final id = await txn.insert('messages', {
+        'account_id': acc,
+        'chat_id': chatId,
+        'direction': 'in',
+        'lxmf_hash': lxmfHash,
+        'text': text,
+        'title': title,
+        'ts': ts.millisecondsSinceEpoch,
+        'sender_identity': identity,
+        'route': route,
+        'transport': transport,
+        'status': MsgStatus.received,
+        'signature_valid': signatureValid ? 1 : 0,
+      });
+      await txn.rawUpdate(
+        'UPDATE chats SET last_ts = ?, unread = unread + 1 WHERE id = ?',
+        [ts.millisecondsSinceEpoch, chatId],
+      );
+      await addLog(id, 'received', detail: route, db: txn, notify: false);
+      return id;
     });
-    await _db.rawUpdate(
-      'UPDATE chats SET last_ts = ?, unread = unread + 1 WHERE id = ?',
-      [ts.millisecondsSinceEpoch, chatId],
-    );
-    await addLog(id, 'received', detail: route);
+    if (id < 0) return id;
     adb.notify();
     await announceIncoming(
       identity: identity,

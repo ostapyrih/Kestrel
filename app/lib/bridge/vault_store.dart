@@ -359,6 +359,7 @@ LIMIT ?''',
         // removed here, or deleted by that device: older records stay away
         final cut = await tombstone(peer);
         if (cut != null && tsMs <= cut) continue;
+        if (await repo.isMessageDeleted('B', hash, db: txn)) continue;
         final peerName =
             r['peer_name'] is String && (r['peer_name'] as String).isNotEmpty
             ? r['peer_name'] as String

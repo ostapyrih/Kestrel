@@ -1,8 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:reticulum/reticulum.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../storage/repo.dart';
+import 'reaction_fields.dart';
 
 /// [LxmStore] backed by the `outbox` table (queue) and `messages` (dedup).
 ///
@@ -19,6 +21,7 @@ class SqliteLxmStore implements LxmStore {
   @override
   Future<List<LxmOutboundRecord>> loadOutbound() async {
     final rows = await repo.outboxPending();
+    final reactions = await repo.adb.db.query('reaction_outbox');
     return [
       for (final r in rows)
         if (r['lxmf_hash'] != null)
@@ -38,11 +41,41 @@ class SqliteLxmStore implements LxmStore {
             state: r['state']! as int,
             tag: '${r['id']}',
           ),
+      for (final r in reactions)
+        LxmOutboundRecord(
+          hash: fromHex(r['lxmf_hash']! as String),
+          destinationHash: fromHex(r['destination_hash']! as String),
+          packed: Uint8List.fromList(r['packed']! as List<int>),
+          desiredMethod: LxmfMethod.opportunistic,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(
+            r['created_ts']! as int,
+          ),
+          attempts: r['attempts']! as int,
+          state: r['state']! as int,
+          tag: '$reactionTag${r['target']}',
+        ),
     ];
   }
 
   @override
   Future<void> saveOutbound(LxmOutboundRecord r) async {
+    final tag = r.tag;
+    if (tag != null && tag.startsWith(reactionTag)) {
+      final target = tag.substring(reactionTag.length);
+      await repo.adb.db.transaction((txn) async {
+        if (await repo.isMessageDeleted('B', target, db: txn)) return;
+        await txn.insert('reaction_outbox', {
+          'target': target,
+          'lxmf_hash': toHex(r.hash),
+          'destination_hash': toHex(r.destinationHash),
+          'packed': r.packed,
+          'created_ts': r.createdAt.millisecondsSinceEpoch,
+          'attempts': r.attempts,
+          'state': r.state,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      });
+      return;
+    }
     final id = int.tryParse(r.tag ?? '');
     if (id == null) return;
     await repo.outboxSave(
@@ -55,7 +88,15 @@ class SqliteLxmStore implements LxmStore {
   }
 
   @override
-  Future<void> removeOutbound(Uint8List hash) => repo.outboxDone(toHex(hash));
+  Future<void> removeOutbound(Uint8List hash) async {
+    final id = toHex(hash);
+    await repo.adb.db.delete(
+      'reaction_outbox',
+      where: 'lxmf_hash = ?',
+      whereArgs: [id],
+    );
+    await repo.outboxDone(id);
+  }
 
   @override
   Future<bool> claimInbound(Uint8List hash) async {

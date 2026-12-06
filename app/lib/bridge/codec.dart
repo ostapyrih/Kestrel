@@ -3,13 +3,15 @@ import 'dart:typed_data';
 
 import 'package:reticulum/reticulum.dart';
 
-/// Wire shapes of the Kestrel bridge protocol v2 (docs/bridge-protocol.md).
+/// Wire shapes of the Kestrel bridge protocol (docs/bridge-protocol.md).
 ///
 /// Everything here is pure (no I/O) so it can be unit-tested against the
 /// examples of the spec. Payloads are msgpack maps with string keys; hashes
 /// are lower-case hex strings; binary fields are `Uint8List` (msgpack bin).
 
+// Start with v2 so older bridges can answer /hello and LXMF fallback.
 const int bridgeProtocolVersion = 2;
+const int bridgeMaxProtocolVersion = 3;
 
 /// Prefix of the pairing QR text (spec 5.1).
 const String pairingPrefix = 'kestrel-pair:v1:';
@@ -271,6 +273,7 @@ class HelloResult {
 
   /// The bridge can delete a conversation for all devices (`/delete_chat`).
   bool get canDeleteChat => capabilities.contains('delete_chat');
+  bool get canReact => capabilities.contains('lxmf_reactions');
   final bool compatOk;
 
   /// False while the bridge has not completed its first MeshChatX check (it
@@ -454,12 +457,42 @@ class BridgeMessage {
   bool get terminal => terminalMessageStates.contains(state);
 }
 
+class BridgeReaction {
+  const BridgeReaction({
+    required this.peer,
+    required this.target,
+    required this.emoji,
+    required this.hash,
+    required this.incoming,
+    required this.state,
+  });
+
+  factory BridgeReaction.fromMap(Map<String, Object?> m) => BridgeReaction(
+    peer: (m['peer'] as String?) ?? '',
+    target: (m['target'] as String?) ?? '',
+    emoji: (m['emoji'] as String?) ?? '',
+    hash: (m['hash'] as String?) ?? '',
+    incoming: m['incoming'] == true,
+    state: (m['state'] as String?) ?? '',
+  );
+
+  final String peer;
+  final String target;
+  final String emoji;
+  final String hash;
+  final bool incoming;
+  final String state;
+}
+
 class MessagesResult {
   MessagesResult({
     required this.peer,
     required this.hasMore,
     required this.gap,
     required this.messages,
+    this.reactions = const [],
+    this.pageCursor,
+    this.newestId,
   });
 
   factory MessagesResult.fromMap(Map<String, Object?> m) => MessagesResult(
@@ -469,12 +502,20 @@ class MessagesResult {
     messages: [
       for (final x in asMapList(m['messages'])) BridgeMessage.fromMap(x),
     ],
+    reactions: [
+      for (final x in asMapList(m['reactions'])) BridgeReaction.fromMap(x),
+    ],
+    pageCursor: asInt(m['page_cursor']),
+    newestId: asInt(m['newest_id']),
   );
 
   final String peer;
   final bool hasMore;
   final bool gap;
   final List<BridgeMessage> messages;
+  final List<BridgeReaction> reactions;
+  final int? pageCursor;
+  final int? newestId;
 }
 
 class RrcMessage {

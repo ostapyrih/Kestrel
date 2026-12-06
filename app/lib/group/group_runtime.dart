@@ -60,6 +60,7 @@ class GroupRuntime {
     this.browser,
     this.lora,
     this.onRelay,
+    this.onMessageDeleted,
     this.onDelivered,
     this.onRemoved,
     this.presenceInterval = const Duration(seconds: 10),
@@ -93,6 +94,7 @@ class GroupRuntime {
   /// A sibling asks this device to send a packed message of G over its
   /// LoRa radio (`relay` record).
   final Future<void> Function(Uint8List packed, String fromDevice)? onRelay;
+  final Future<void> Function(String hash)? onMessageDeleted;
 
   /// A sibling reports an outgoing message as delivered (stop sending it).
   final void Function(String hash)? onDelivered;
@@ -184,7 +186,11 @@ class GroupRuntime {
       sync: sync,
       storage: storage,
       source: AppBackfillSource(repo),
-      sink: AppBackfillSink(repo, browser: browser),
+      sink: AppBackfillSink(
+        repo,
+        browser: browser,
+        onMessageDeleted: onMessageDeleted,
+      ),
       isOnline: (id) => _ready && announcer.alive.containsKey(id),
     );
     await backfill.init();
@@ -348,6 +354,18 @@ class GroupRuntime {
               ((d['before_ts']! as num) * 1000).ceil(),
             );
           }
+        case SyncKind.deleteMessage:
+          if (d is Map && d['identity'] is String && d['hash'] is String) {
+            await repo.applyMessageDeletion(
+              d['identity'] as String,
+              d['hash'] as String,
+            );
+            if (d['identity'] == 'B') {
+              await onMessageDeleted?.call(d['hash'] as String);
+            }
+          }
+        case SyncKind.reaction:
+          if (d is Map) await repo.applyReaction(d);
         case SyncKind.read:
           if (d is Map && d['peer'] is String) {
             final id = await repo.findChatId('B', d['peer']! as String);
@@ -397,6 +415,12 @@ class GroupRuntime {
     SyncKind.deleteChat,
     {'peer': peer, 'before_ts': beforeTsMs / 1000},
   );
+
+  Future<void> publishMessageDeletion(String identity, String hash) => sync
+      .publish(SyncKind.deleteMessage, {'identity': identity, 'hash': hash});
+
+  Future<void> publishReaction(Map<String, Object?> data) =>
+      sync.publish(SyncKind.reaction, data);
 
   /// A live sibling with a LoRa radio online (one that also reaches the
   /// internet first), or null.

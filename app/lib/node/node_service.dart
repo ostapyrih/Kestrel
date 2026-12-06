@@ -15,6 +15,7 @@ import '../group/group_service.dart';
 import '../nomadnet/browser_sync.dart';
 import '../platform.dart';
 import 'identity_store.dart';
+import 'reaction_fields.dart';
 import 'sqlite_lxm_store.dart';
 
 enum NodeConnection { offline, connecting, online }
@@ -310,6 +311,7 @@ class NodeService {
       browser: BrowserSyncStore(repo.adb),
       lora: () => _anyExtraOnline,
       onRelay: _onRelay,
+      onMessageDeleted: _cancelMessagePackets,
       onDelivered: (h) => _chain(() => _onSiblingDelivered(h)),
       onRemoved: (by) async {
         // starting over stops the runtime that delivered the record: do it
@@ -1218,6 +1220,88 @@ class NodeService {
 
   static final _hexHash = RegExp(r'^[0-9a-fA-F]{32}$');
 
+  Future<void> deleteMessage(MessageRow message) async {
+    final keys = await repo.deleteMessage(message.id);
+    for (final hash in keys) {
+      if (message.senderIdentity == 'B') await _cancelMessagePackets(hash);
+      await _runtime?.publishMessageDeletion(message.senderIdentity, hash);
+    }
+  }
+
+  Future<void> _cancelMessagePackets(String hash) async {
+    if (!isRunning) return;
+    await cancelOutboundHashes([
+      hash,
+      for (final packet in router.pending)
+        if (packet.tag == '$reactionTag$hash') toHex(packet.hash),
+    ]);
+  }
+
+  // Successive taps must see the selection written by the previous tap.
+  Future<void> _reactionTail = Future<void>.value();
+
+  Future<void> toggleReaction(MessageRow message, String emoji) {
+    final result = _reactionTail.then((_) => _toggleReaction(message, emoji));
+    _reactionTail = result.catchError((Object _) {});
+    return result;
+  }
+
+  Future<void> _toggleReaction(MessageRow message, String emoji) async {
+    await ready;
+    final target = message.lxmfHash;
+    final chat = await repo.chat(message.chatId);
+    if (target == null ||
+        target.length != 64 ||
+        chat?.peerHash == null ||
+        await repo.message(message.id) == null) {
+      throw StateError('message cannot receive reactions');
+    }
+    final peer = chat!.peerHash!;
+    if (chat.accountIdentity == 'A') {
+      final service = bridge;
+      if (service == null) throw StateError('bridge is not available');
+      return service.addReaction(peer, target, emoji);
+    }
+    final reactions = (await repo.chatReactions(peer))[target] ?? [];
+    final removed = reactions.any((r) => r.mine && r.emoji == emoji);
+    final sent = await router.send(
+      destinationHash: fromHex(peer),
+      content: '',
+      fields: reactionFields((target: target, emoji: emoji, removed: removed)),
+      tag: '$reactionTag$target',
+    );
+    final event = _reactionEvent(sent.message, peer, (
+      target: target,
+      emoji: emoji,
+      removed: removed,
+    ), outgoing: true);
+    if (await repo.applyReaction(event, pending: !sent.state.terminal)) {
+      // On loopback the proof can arrive while SQLite is writing the reaction.
+      // The outbound event may have had no row to update yet.
+      if (sent.state.terminal ||
+          (sent.state == LxmState.sent &&
+              sent.method == LxmfMethod.propagated)) {
+        await repo.reactionDelivered(toHex(sent.hash));
+      }
+      await _runtime?.publishReaction(event);
+    }
+  }
+
+  Map<String, Object?> _reactionEvent(
+    LXMessage message,
+    String peer,
+    WireReaction reaction, {
+    bool outgoing = false,
+  }) => {
+    'peer': peer,
+    'target': reaction.target,
+    'emoji': reaction.emoji,
+    'removed': reaction.removed,
+    'outgoing': outgoing,
+    'ts': (message.timestamp! * 1000000).round(),
+    'event': toHex(message.hash!),
+  };
+
   /// True if [s] is a 16 byte hash in hex (an LXMF address).
   static bool isValidAddress(String s) => _hexHash.hasMatch(s.trim());
 
@@ -1313,8 +1397,24 @@ class NodeService {
     // Service messages from the bridge (LXMF fallback) are not chat messages.
     if (bridge?.handleLxmf(m) ?? false) return;
     final hash = toHex(m.hash!);
-    if (await repo.hasMessageHash('B', hash)) return;
+    if (await repo.hasMessageHash('B', hash) ||
+        await repo.isMessageDeleted('B', hash)) {
+      return;
+    }
     final peerHex = toHex(m.sourceHash);
+    final reaction = readReaction(m.fields);
+    if (reaction != null) {
+      if (!m.signatureValidated ||
+          m.timestamp == null ||
+          !m.timestamp!.isFinite) {
+        return;
+      }
+      final event = _reactionEvent(m, peerHex, reaction);
+      if (await repo.applyReaction(event)) {
+        await _runtime?.publishReaction(event);
+      }
+      return;
+    }
     final tsMs =
         ((m.timestamp ?? DateTime.now().millisecondsSinceEpoch / 1000) * 1000)
             .round();
@@ -1328,7 +1428,7 @@ class NodeService {
       peerHex,
       title: peer?.displayName,
     );
-    await repo.insertIncoming(
+    final id = await repo.insertIncoming(
       identity: 'B',
       chatId: chatId,
       lxmfHash: hash,
@@ -1339,6 +1439,7 @@ class NodeService {
       transport: transportOf(r.interface),
       signatureValid: m.signatureValidated,
     );
+    if (id < 0) return;
     // forward to the siblings (the receiver dedupes by message hash)
     final rt = _runtime;
     if (rt != null) {
@@ -1359,11 +1460,25 @@ class NodeService {
   }
 
   Future<void> _onOutboundEvent(LxmOutboundEvent e) async {
+    final tag = e.tag;
+    if (tag != null && tag.startsWith(reactionTag)) {
+      if (e.stage == 'ready' &&
+          await repo.isMessageDeleted('B', tag.substring(reactionTag.length))) {
+        await router.cancel(e.hash);
+      }
+      if (e.state.terminal || e.stage == 'propagated') {
+        await repo.reactionDelivered(toHex(e.hash));
+      }
+      return;
+    }
     if (e.tag?.startsWith(_relayTag) ?? false) return _onRelayEvent(e);
     final oid = int.tryParse(e.tag ?? '');
     if (oid == null) return;
     final ob = await repo.outbox(oid);
-    if (ob == null) return;
+    if (ob == null) {
+      if (e.stage == 'ready') await router.cancel(e.hash);
+      return;
+    }
     if (e.stage == 'ready') unawaited(_maybeRelay(e.hash, ob.messageId));
     // a sibling already delivered it (relayed over LoRa): never step back
     if ((await repo.message(ob.messageId))?.status == MsgStatus.delivered &&

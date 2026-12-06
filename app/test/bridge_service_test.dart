@@ -105,6 +105,52 @@ void main() {
   });
 
   group('sync into account A', () {
+    test(
+      'a tail page of reactions preserves history and advances the cursor',
+      () async {
+        final target = 'ab' * 32;
+        api.handlers['/get_messages'] = (a) {
+          expect(a['include_reactions'], true);
+          if (a['before_id'] == 2) {
+            return {
+              'peer': peer,
+              'has_more': false,
+              'page_cursor': 1,
+              'newest_id': 1,
+              'messages': [msgMap(1, target, text: 'parent')],
+            };
+          }
+          return {
+            'peer': peer,
+            'has_more': true,
+            'page_cursor': 2,
+            'newest_id': 2,
+            'messages': [],
+            'reactions': [
+              {
+                'peer': peer,
+                'target': target,
+                'hash': 'bc' * 32,
+                'emoji': '👍',
+                'incoming': true,
+                'state': 'delivered',
+              },
+            ],
+          };
+        };
+        api.connect(helloFor(me, capabilities: ['lxmf', 'lxmf_reactions']));
+        await svc.flushEvents();
+        final chat = (await svc.store.chatIdForPeer(peer))!;
+        expect((await repo.messages(chat)).single.text, 'parent');
+        expect((await repo.chat(chat))!.bridgeLastId, 2);
+        expect(
+          (await repo.chatReactions(peer, identity: 'A'))[target]!.single.emoji,
+          '👍',
+        );
+        expect(await repo.chatReactions(peer), isEmpty);
+      },
+    );
+
     test('conversations, messages, origin device, cursor persisted', () async {
       await up();
       final chat = (await svc.store.chatIdForPeer(peer))!;

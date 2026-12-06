@@ -86,11 +86,15 @@ class DispatchTest(ServiceBase):
         self.assertTrue(r["ok"])
         self.assertEqual(r["result"]["protocol_version"], 2)
         self.assertEqual(r["result"]["device"]["device_id"], PHONE_ID)
-        for v in (1, 3, "2", None):      # v1 clients learn what the bridge supports
+        current = await self.call("/hello", {"protocol_version": 2, "max_protocol_version": 3})
+        self.assertEqual(current["result"]["protocol_version"], 3)
+        self.assertIn("lxmf_reactions", current["result"]["capabilities"])
+        self.assertNotIn("lxmf_reactions", r["result"]["capabilities"])
+        for v in (1, 4, "2", None):      # v1 clients learn what the bridge supports
             r = await self.call("/hello", {"protocol_version": v})
             self.assertEqual(r["error"]["code"], errors.PROTOCOL_MISMATCH)
             d = r["error"]["details"]
-            self.assertEqual((d["min_version"], d["max_version"], d["server_version"]), (2, 2, 2))
+            self.assertEqual((d["min_version"], d["max_version"], d["server_version"]), (2, 3, 3))
             self.assertEqual(d["client_version"], v)
 
     async def test_unknown_path_and_bad_args(self):
@@ -285,6 +289,33 @@ class SyncTest(ServiceBase):
 
 
 class MessagesTest(ServiceBase):
+    async def test_reactions_have_separate_history_and_push_and_use_the_send_journal(self):
+        parent = self.fake.add_message(PEER, "hello")
+        parent["hash"] = "ab" * 32
+        args = {"to": PEER, "target": parent["hash"], "emoji": "❤️", "cmd_id": "reaction-0001"}
+        result = await self.call("/send_reaction", args)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(result["result"]["target"], parent["hash"])
+        self.assertEqual(result["result"]["emoji"], "❤️")
+        self.assertFalse(result["result"]["incoming"])
+        replay = await self.call("/send_reaction", args)
+        self.assertEqual(replay["error"]["details"]["cached"], result)
+        self.assertEqual(len(self.fake.messages[PEER]), 2)
+
+        reaction = self.fake.add_message(PEER, "")
+        reaction.update(hash="cd" * 32, is_reaction=True, reaction_to=parent["hash"], reaction_emoji="👍")
+        await self.svc.on_event({"type": "lxmf.delivery", "lxmf_message": reaction})
+        self.assertEqual(self.published[-1]["event"], "lxmf.reaction")
+        self.assertTrue(self.published[-1]["data"]["incoming"])
+        legacy = await self.call("/get_messages", {"peer": PEER, "limit": 1})
+        self.assertEqual([m["text"] for m in legacy["result"]["messages"]], ["hello"])
+        current = await self.call("/get_messages", {
+            "peer": PEER, "after_id": parent["id"], "limit": 1, "include_reactions": True,
+        })
+        self.assertEqual(current["result"]["messages"], [])
+        self.assertEqual(current["result"]["reactions"], [result["result"]])
+        self.assertEqual(current["result"]["page_cursor"], result["result"]["id"])
+
     async def test_latest_before_after(self):
         for i in range(30):
             self.fake.add_message(PEER, f"m{i}")

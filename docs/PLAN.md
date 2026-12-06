@@ -87,9 +87,9 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | D | Desktop builds (Windows, macOS, Linux) | ✅; own title bar on Windows/Linux 0.20.0; verify the unsigned macOS keychain on a real Mac |
 | UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | ✅ app 0.18.0–1.0.0: foundation, navigation, settings, chats, browser, LoRa, Nodes with the planned map, shared list components; rooms get their screens with native RRC |
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
-| M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | ⬜ |
+| M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | Direct LXMF chats support adding and removing reactions, with integration coverage for UTF-8 emoji and delivery proofs that arrive before the local database write. MeshChatX chats support adding and displaying reactions. Location, paper message UI and attachments are open. |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
-| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜ |
+| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜. The composer microphone is the entry point for voice messages. |
 
 The R2 refactor (split the big screen `build()` methods) was absorbed by the redesign: the screens were rebuilt
 from the shared widgets.
@@ -105,7 +105,7 @@ Proposed order (the owner decides; batch releases and leave time to test):
 3. **Rooms (R7) and native RRC**: join hubs from G, rooms in the chat list.
 4. **Sync diagnostics** from [edge-cases.md](edge-cases.md): E17 (send failures are silent), E30 (apply failures are
    not logged), E31 (path budget for "Sync now").
-5. **Stubs and finish (R8, R9)**, then **M** (reactions, location, paper message UI), **6b**, **V**.
+5. **Stubs and finish (R8, R9)**. Single-message deletion removes the local record and syncs its tombstone to paired Kestrel devices. Reply and forward remain open. Continue **M**, **6b**, **V**.
 6. Move the bridge to RNS 1.6.2 when its integration test passes.
 
 `1.0.0` only with the owner's explicit approval. After 1.0.0: [post-release-checklist.md](post-release-checklist.md).

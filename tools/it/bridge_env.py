@@ -108,7 +108,7 @@ def main():
             "conversations": [{"display_name": "Peer", "custom_display_name": None, "destination_hash": PEER,
                                "is_unread": True, "failed_messages_count": 0, "latest_message_preview": "hello",
                                "latest_message_created_at": "2026-01-01T00:00:00"}],
-            "messages": [{"peer": PEER, "text": "earlier message", "incoming": True}]})
+            "messages": [{"peer": PEER, "text": "earlier message", "incoming": True, "hash": "ab" * 32}]})
         sc = os.path.join(d, "sidecar")
         os.makedirs(sc)
         pw = os.path.join(sc, "password")

@@ -84,7 +84,11 @@ class BridgeStore {
   /// position. Stored chats and messages stay.
   Future<void> resetCursors() async {
     await repo.setSetting(SettingKeys.bridgeCursor, '0');
-    await _db.update('chats', {'bridge_last_id': null, 'bridge_older_done': 0});
+    await _db.update('chats', {
+      'bridge_last_id': null,
+      'bridge_older_done': 0,
+      'bridge_older_cursor': null,
+    });
     adb.notify();
   }
 
@@ -128,11 +132,44 @@ class BridgeStore {
 
   Future<int?> minBridgeId(int chatId) async {
     final r = await _db.rawQuery(
-      'SELECT MIN(bridge_id) AS m FROM messages WHERE chat_id = ?',
+      'SELECT COALESCE(bridge_older_cursor, '
+      '(SELECT MIN(bridge_id) FROM messages WHERE chat_id = chats.id)) AS m '
+      'FROM chats WHERE id = ?',
       [chatId],
     );
-    return r.first['m'] as int?;
+    return r.firstOrNull?['m'] as int?;
   }
+
+  Future<void> setOlderCursor(int chatId, int cursor) async {
+    await _db.rawUpdate(
+      'UPDATE chats SET bridge_older_cursor = MIN(COALESCE(bridge_older_cursor, ?), ?) WHERE id = ?',
+      [cursor, cursor, chatId],
+    );
+  }
+
+  Future<void> saveMessageCursor(int chatId, int cursor) async {
+    await _db.rawUpdate(
+      'UPDATE chats SET bridge_last_id = MAX(COALESCE(bridge_last_id, 0), ?) WHERE id = ?',
+      [cursor, chatId],
+    );
+  }
+
+  Future<void> cacheReaction(BridgeReaction reaction) =>
+      repo.cacheBridgeReaction(
+        peer: reaction.peer,
+        target: reaction.target,
+        emoji: reaction.emoji,
+        event: reaction.hash,
+        outgoing: !reaction.incoming,
+        pending:
+            !reaction.incoming &&
+            const {
+              '',
+              'generating',
+              'outbound',
+              'sending',
+            }.contains(reaction.state),
+      );
 
   Future<void> setOlderDone(int chatId, bool done) async {
     await _db.update(
@@ -161,101 +198,128 @@ class BridgeStore {
   /// by LXMF hash, then by `cmd_id` (a locally queued message that the bridge
   /// now reports). Never creates a duplicate. Returns the local message id.
   Future<int> upsertMessage(int chatId, BridgeMessage m) async {
-    final acc = await repo.accountId('A');
-    final status = statusForBridgeState(m.state, incoming: m.incoming);
-    final route = _validRoute(m.method);
-    final tsMs = (m.ts * 1000).round();
-    Map<String, Object?>? ex;
-    var r = await _db.query(
-      'messages',
-      where: 'account_id = ? AND lxmf_hash = ?',
-      whereArgs: [acc, m.hash],
-    );
-    if (r.isEmpty && m.cmdId != null) {
-      r = await _db.query(
+    final result = await _db.transaction((txn) async {
+      if (await repo.isMessageDeleted('A', m.hash, db: txn) ||
+          (m.cmdId != null &&
+              await repo.isMessageDeleted('A', 'cmd:${m.cmdId}', db: txn))) {
+        if (m.id case final id?) {
+          await txn.rawUpdate(
+            'UPDATE chats SET bridge_last_id = MAX(COALESCE(bridge_last_id, 0), ?) WHERE id = ?',
+            [id, chatId],
+          );
+        }
+        return (id: -1, fresh: false);
+      }
+      final acc = await repo.accountId('A', db: txn);
+      final status = statusForBridgeState(m.state, incoming: m.incoming);
+      final route = _validRoute(m.method);
+      final tsMs = (m.ts * 1000).round();
+      Map<String, Object?>? ex;
+      var r = await txn.query(
         'messages',
-        where: 'account_id = ? AND cmd_id = ?',
-        whereArgs: [acc, m.cmdId],
+        where: 'account_id = ? AND lxmf_hash = ?',
+        whereArgs: [acc, m.hash],
       );
-    }
-    if (r.isNotEmpty) ex = r.first;
-
-    if (ex == null) {
-      // deleted conversation: its old messages must never come back
-      // (`/get_messages` pages, snapshots, late pushes)
-      final cut = await _tombstoneOfChat(chatId);
-      if (cut != null && tsMs <= cut) {
-        return -1;
+      if (r.isEmpty && m.cmdId != null) {
+        r = await txn.query(
+          'messages',
+          where: 'account_id = ? AND cmd_id = ?',
+          whereArgs: [acc, m.cmdId],
+        );
       }
-    }
+      if (r.isNotEmpty) ex = r.first;
 
-    late int id;
-    if (ex != null) {
-      id = ex['id']! as int;
-      final old = ex['status']! as String;
-      // A message cancelled locally keeps that decision for the local row
-      // (its bridge copy cannot exist: cancel is only offered before the ack).
-      final vals = <String, Object?>{
-        'lxmf_hash': m.hash,
-        'bridge_id': ?m.id,
-        'origin_device': ?m.originDevice,
-        'cmd_id': ?m.cmdId,
-        'route': ?route,
-        if (old != MsgStatus.cancelled) 'status': status,
-        if (status == MsgStatus.failed) 'error': m.state,
-      };
-      await _db.update('messages', vals, where: 'id = ?', whereArgs: [id]);
-      if (old != status && old != MsgStatus.cancelled) {
-        await repo.addLog(id, _stage(status), detail: m.state);
+      if (ex == null) {
+        // deleted conversation: its old messages must never come back
+        // (`/get_messages` pages, snapshots, late pushes)
+        final cut = await _tombstoneOfChat(txn, chatId);
+        if (cut != null && tsMs <= cut) {
+          return (id: -1, fresh: false);
+        }
       }
-    } else {
-      id = await _db.insert('messages', {
-        'account_id': acc,
-        'chat_id': chatId,
-        'direction': m.incoming ? 'in' : 'out',
-        'lxmf_hash': m.hash,
-        'text': m.text,
-        'title': m.title.isEmpty ? null : m.title,
-        'ts': tsMs,
-        'sender_identity': 'A',
-        'route': route,
-        'transport': 'tcp',
-        'status': status,
-        'error': status == MsgStatus.failed ? m.state : null,
-        'bridge_id': m.id,
-        'origin_device': m.originDevice,
-        'cmd_id': m.cmdId,
-      });
-      await repo.addLog(id, _stage(status), detail: m.method);
-    }
-    await _db.rawUpdate(
-      'UPDATE chats SET last_ts = MAX(COALESCE(last_ts, 0), ?), '
-      'bridge_last_id = CASE WHEN ? IS NULL THEN bridge_last_id '
-      'ELSE MAX(COALESCE(bridge_last_id, 0), ?) END WHERE id = ?',
-      [tsMs, m.id, m.id, chatId],
-    );
+
+      late int id;
+      if (ex != null) {
+        id = ex['id']! as int;
+        final old = ex['status']! as String;
+        // A message cancelled locally keeps that decision for the local row
+        // (its bridge copy cannot exist: cancel is only offered before the ack).
+        final vals = <String, Object?>{
+          'lxmf_hash': m.hash,
+          'bridge_id': ?m.id,
+          'origin_device': ?m.originDevice,
+          'cmd_id': ?m.cmdId,
+          'route': ?route,
+          if (old != MsgStatus.cancelled) 'status': status,
+          if (status == MsgStatus.failed) 'error': m.state,
+        };
+        await txn.update('messages', vals, where: 'id = ?', whereArgs: [id]);
+        if (old != status && old != MsgStatus.cancelled) {
+          await repo.addLog(
+            id,
+            _stage(status),
+            detail: m.state,
+            db: txn,
+            notify: false,
+          );
+        }
+      } else {
+        id = await txn.insert('messages', {
+          'account_id': acc,
+          'chat_id': chatId,
+          'direction': m.incoming ? 'in' : 'out',
+          'lxmf_hash': m.hash,
+          'text': m.text,
+          'title': m.title.isEmpty ? null : m.title,
+          'ts': tsMs,
+          'sender_identity': 'A',
+          'route': route,
+          'transport': 'tcp',
+          'status': status,
+          'error': status == MsgStatus.failed ? m.state : null,
+          'bridge_id': m.id,
+          'origin_device': m.originDevice,
+          'cmd_id': m.cmdId,
+        });
+        await repo.addLog(
+          id,
+          _stage(status),
+          detail: m.method,
+          db: txn,
+          notify: false,
+        );
+      }
+      await txn.rawUpdate(
+        'UPDATE chats SET last_ts = MAX(COALESCE(last_ts, 0), ?), '
+        'bridge_last_id = CASE WHEN ? IS NULL THEN bridge_last_id '
+        'ELSE MAX(COALESCE(bridge_last_id, 0), ?) END WHERE id = ?',
+        [tsMs, m.id, m.id, chatId],
+      );
+      return (id: id, fresh: ex == null);
+    });
+    if (result.id < 0) return result.id;
     adb.notify();
-    if (ex == null && m.incoming) {
+    if (result.fresh && m.incoming) {
       await repo.announceIncoming(
         identity: 'A',
         chatId: chatId,
         hash: m.hash,
         text: m.text,
-        ts: DateTime.fromMillisecondsSinceEpoch(tsMs),
+        ts: DateTime.fromMillisecondsSinceEpoch((m.ts * 1000).round()),
       );
     }
-    return id;
+    return result.id;
   }
 
-  Future<int?> _tombstoneOfChat(int chatId) async {
-    final c = await _db.query(
+  Future<int?> _tombstoneOfChat(DatabaseExecutor txn, int chatId) async {
+    final c = await txn.query(
       'chats',
       columns: ['peer_hash'],
       where: "id = ? AND kind = 'lxmf'",
       whereArgs: [chatId],
     );
     final peer = c.isEmpty ? null : c.first['peer_hash'] as String?;
-    return peer == null ? null : repo.aTombstone(peer);
+    return peer == null ? null : repo.aTombstone(peer, db: txn);
   }
 
   /// Removes the chat again if every message offered for it was refused by a

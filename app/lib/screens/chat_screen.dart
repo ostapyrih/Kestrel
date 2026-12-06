@@ -184,6 +184,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ? const AsyncValue<List<MessageRow>>.data(<MessageRow>[])
         : ref.watch(messagesProvider(id));
     final identity = chat?.accountIdentity ?? widget.draft?.identity ?? 'B';
+    final peerForReactions = chat?.peerHash;
+    final bridgeReactions =
+        identity == 'A' &&
+        (ref.watch(bridgeStatusProvider).value?.hello?.canReact ?? false);
+    final reactions = chat?.isRemote == false && peerForReactions != null
+        ? ref
+                  .watch(chatReactionsProvider((identity, peerForReactions)))
+                  .value ??
+              const {}
+        : const <String, List<MessageReaction>>{};
     final isA = identity == 'A';
     final deviceNames = isA
         ? {
@@ -267,6 +277,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final items = <Widget>[];
       for (var i = list.length - 1; i >= 0; i--) {
         final m = list[i];
+        final canReact =
+            (identity == 'B' || bridgeReactions) &&
+            chat?.isRemote == false &&
+            chat?.kind == 'lxmf' &&
+            m.lxmfHash?.length == 64;
         items.add(
           MessageBubble(
             key: ValueKey('bubble-${m.id}'),
@@ -275,6 +290,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             showAccount: bridgeMode,
             desktop: desktop,
             originLabel: originLabel(s, m, deviceNames),
+            reactions: reactions[m.lxmfHash] ?? const [],
+            canRemoveReaction: identity == 'B',
+            onReaction: canReact
+                ? (emoji) => ref.read(nodeProvider).toggleReaction(m, emoji)
+                : null,
+            onDelete: chat?.isRemote == false
+                ? () => ref.read(nodeProvider).deleteMessage(m)
+                : null,
           ),
         );
         final older = i > 0 ? list[i - 1] : null;
@@ -419,7 +442,6 @@ Future<void> showAttachSheet(
       ),
       AttachTile(icon: KIcons.photo, label: s.t('attach_photo'), soon: true),
       AttachTile(icon: KIcons.file, label: s.t('attach_file'), soon: true),
-      AttachTile(icon: KIcons.voice, label: s.t('attach_voice'), soon: true),
       AttachTile(icon: KIcons.paper, label: s.t('attach_paper'), soon: true),
       AttachTile(
         icon: KIcons.contact,
@@ -442,7 +464,9 @@ Future<void> showAttachSheet(
                 children: [
                   for (var i = r; i < r + 3; i++) ...[
                     if (i > r) const SizedBox(width: 10),
-                    Expanded(child: items[i]),
+                    Expanded(
+                      child: i < items.length ? items[i] : const SizedBox(),
+                    ),
                   ],
                 ],
               ),
@@ -489,11 +513,6 @@ Future<void> showAttachMenu(BuildContext context) {
                   MenuCardItem(
                     s.t('attach_location'),
                     icon: KIcons.place,
-                    soon: true,
-                  ),
-                  MenuCardItem(
-                    s.t('attach_voice'),
-                    icon: KIcons.voice,
                     soon: true,
                   ),
                   MenuCardItem(
@@ -562,8 +581,16 @@ class MessageBubble extends StatelessWidget {
     this.deviceName,
     this.showAccount = true,
     this.desktop = false,
+    this.reactions = const [],
+    this.onReaction,
+    this.canRemoveReaction = true,
+    this.onDelete,
   });
   final MessageRow message;
+  final List<MessageReaction> reactions;
+  final Future<void> Function(String emoji)? onReaction;
+  final bool canRemoveReaction;
+  final Future<void> Function()? onDelete;
 
   /// False when the bridge is off: no `B · name` / `A` label in the line.
   final bool showAccount;
@@ -636,7 +663,15 @@ class MessageBubble extends StatelessWidget {
                       onPointerDown: (e) {
                         if (e.kind == PointerDeviceKind.mouse &&
                             e.buttons & kSecondaryMouseButton != 0) {
-                          showMessageMenu(context, m, e.position);
+                          showMessageMenu(
+                            context,
+                            m,
+                            e.position,
+                            reactions: reactions,
+                            onReaction: onReaction,
+                            canRemoveReaction: canRemoveReaction,
+                            onDelete: onDelete,
+                          );
                         }
                       },
                       child: SelectionArea(
@@ -654,10 +689,23 @@ class MessageBubble extends StatelessWidget {
                         null,
                         from: rect,
                         bubble: bubble,
+                        reactions: reactions,
+                        onReaction: onReaction,
+                        canRemoveReaction: canRemoveReaction,
+                        onDelete: onDelete,
                       ),
                       child: bubble,
                     ),
             ),
+            if (reactions.isNotEmpty)
+              _MessageReactions(
+                reactions: reactions,
+                canRemoveReaction: canRemoveReaction,
+                onReaction: onReaction == null
+                    ? null
+                    : (emoji) =>
+                          _runMessageAction(context, () => onReaction!(emoji)),
+              ),
             const SizedBox(height: 3),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -710,14 +758,17 @@ class MessageBubble extends StatelessWidget {
 /// (DesktopMessageMenu.dc.html, [at] is the click): floats at the click.
 /// Phone (ReactSheet.dc.html, [at] is null): the held [bubble] lifts from
 /// its place ([from], global) over a blurred chat, the bar above it and the
-/// card below, moved up or down only as far as needed to fit. Reply, forward, reactions and deleting one
-/// message are planned.
+/// card below, moved only as far as needed to fit.
 Future<void> showMessageMenu(
   BuildContext context,
   MessageRow m,
   Offset? at, {
   Rect? from,
   Widget? bubble,
+  List<MessageReaction> reactions = const [],
+  Future<void> Function(String emoji)? onReaction,
+  bool canRemoveReaction = true,
+  Future<void> Function()? onDelete,
 }) async {
   final s = Strings.of(context);
   final desktop = at != null;
@@ -749,10 +800,24 @@ Future<void> showMessageMenu(
             key: const ValueKey('msg-menu-details'),
             onTap: () => pop('details'),
           ),
-          MenuCardItem(s.t('msg_delete_mine'), soon: true, danger: true),
+          MenuCardItem(
+            s.t('msg_delete_mine'),
+            key: const ValueKey('msg-menu-delete-mine'),
+            soon: onDelete == null,
+            danger: true,
+            onTap: onDelete == null ? null : () => pop('delete'),
+          ),
         ],
       );
-      const bar = ReactionBar();
+      final bar = ReactionBar(
+        canRemove: canRemoveReaction,
+        picked: {
+          for (final r in reactions)
+            if (r.mine) r.emoji,
+        },
+        onPick: onReaction == null ? null : (emoji) => pop('reaction:$emoji'),
+        onMore: onReaction == null ? null : () => pop('more-reactions'),
+      );
       if (desktop) {
         // at the pointer, measured: opens up or left when there is no room
         return CustomSingleChildLayout(
@@ -785,6 +850,161 @@ Future<void> showMessageMenu(
     await copyWithSnack(context, m.text);
   } else if (pick == 'details') {
     await showMessageDetails(context, m);
+  } else if (pick == 'delete' && onDelete != null) {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('msg_delete_mine')),
+        content: Text(s.t('msg_delete_mine_body')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(s.t('cancel')),
+          ),
+          TextButton(
+            key: const ValueKey('msg-delete-confirm'),
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(
+              foregroundColor: KestrelColors.of(ctx).danger,
+            ),
+            child: Text(s.t('delete_confirm')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await _runMessageAction(context, onDelete);
+    }
+  } else if (onReaction != null && pick != null) {
+    final emoji = pick == 'more-reactions'
+        ? await _pickReaction(context)
+        : pick.startsWith('reaction:')
+        ? pick.substring(9)
+        : null;
+    if (emoji != null && context.mounted) {
+      if (!canRemoveReaction &&
+          reactions.any((r) => r.mine && r.emoji == emoji)) {
+        return;
+      }
+      await _runMessageAction(context, () => onReaction(emoji));
+    }
+  }
+}
+
+Future<void> _runMessageAction(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+  } on Object {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(Strings.of(context).t('msg_action_failed'))),
+    );
+  }
+}
+
+Future<String?> _pickReaction(BuildContext context) =>
+    showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              for (final emoji in [
+                ...ReactionBar.emoji,
+                '🔥',
+                '🎉',
+                '👏',
+                '😊',
+                '😍',
+                '🤔',
+                '🙌',
+                '💯',
+                '👀',
+                '🤝',
+                '👍🏻',
+                '👎',
+                '💔',
+                '😡',
+              ])
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, emoji),
+                  child: Text(emoji, style: const TextStyle(fontSize: 24)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+class _MessageReactions extends StatelessWidget {
+  const _MessageReactions({
+    required this.reactions,
+    required this.canRemoveReaction,
+    this.onReaction,
+  });
+
+  final List<MessageReaction> reactions;
+  final bool canRemoveReaction;
+  final ValueChanged<String>? onReaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final grouped = <String, List<MessageReaction>>{};
+    for (final r in reactions) {
+      (grouped[r.emoji] ??= []).add(r);
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+      child: Wrap(
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final entry in grouped.entries)
+            ActionChip(
+              key: ValueKey('reaction-chip-${entry.key}'),
+              onPressed:
+                  onReaction == null ||
+                      (!canRemoveReaction && entry.value.any((r) => r.mine))
+                  ? null
+                  : () => onReaction!(entry.key),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.compact,
+              shape: const StadiumBorder(),
+              side: BorderSide(
+                color: entry.value.any((r) => r.mine) ? c.accent : c.line,
+              ),
+              backgroundColor: entry.value.any((r) => r.mine)
+                  ? c.accentSoft
+                  : c.surface,
+              label: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 3,
+                children: [
+                  Text(entry.key, style: const TextStyle(fontSize: 16)),
+                  Text(
+                    '${entry.value.length}',
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (entry.value.any((r) => r.pending))
+                    Icon(Icons.schedule, size: 12, color: c.muted),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 

@@ -31,11 +31,14 @@ class LxmfPeer {
   static Future<LxmfPeer> start({String name = 'Python Peer'}) async {
     final python = findPython();
     if (python == null) throw StateError('no python with rns found');
-    final proc = await Process.start(python, [
-      '../tools/it/lxmf_peer.py',
-      '--name',
-      name,
-    ]);
+    // Both ends of the JSON-lines protocol must agree on UTF-8, including
+    // when the Windows runner uses a legacy code page for redirected I/O.
+    final proc = await Process.start(
+      python,
+      ['../tools/it/lxmf_peer.py', '--name', name],
+      environment: {'PYTHONIOENCODING': 'utf-8'},
+    );
+    proc.stdin.encoding = utf8;
     final readyC = Completer<Map<String, Object?>>();
     late LxmfPeer peer;
     proc.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((

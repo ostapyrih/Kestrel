@@ -105,6 +105,7 @@ class FakeMeshChatX:
         r.add_delete(f"{API}/lxmf-messages/conversation/{{peer}}", self.delete_conversation)
         r.add_delete(f"{API}/lxmf-messages/{{msg_hash}}", self.delete_message)
         r.add_post(f"{API}/lxmf-messages/send", self.send)
+        r.add_post(f"{API}/lxmf-messages/reactions", self.send_reaction)
         r.add_post(f"{API}/lxmf/conversations/{{peer}}/mark-as-read", self.mark_read)
         r.add_get(f"{API}/rrc/hubs", self.rrc_hubs)
         r.add_get(f"{API}/rrc/hubs/{{hub}}/rooms/{{room}}/messages", self.rrc_messages)
@@ -205,6 +206,14 @@ class FakeMeshChatX:
                 c["is_unread"] = False
         return web.json_response({"message": "ok"})
 
+    async def send_reaction(self, request):
+        body = await request.json()
+        m = self.add_message(body["destination_hash"], "", incoming=False, state="outbound")
+        m.update(hash=secrets.token_hex(32), is_reaction=True,
+                 reaction_to=body["target_message_hash"], reaction_emoji=body["emoji"])
+        await self.emit({"type": "lxmf_message_created", "lxmf_message": m})
+        return web.json_response({"lxmf_message": m})
+
     async def rrc_hubs(self, request):
         return web.json_response({"hubs": self.hubs})
 
@@ -257,7 +266,9 @@ class FakeMeshChatX:
         for c in body.get("conversations", []):
             self.conversations.append(c)
         for m in body.get("messages", []):
-            self.add_message(m["peer"], m["text"], m.get("incoming", True))
+            row = self.add_message(m["peer"], m["text"], m.get("incoming", True))
+            if "hash" in m:
+                row["hash"] = m["hash"]
         self.hubs.extend(body.get("hubs", []))
         return web.json_response({})
 

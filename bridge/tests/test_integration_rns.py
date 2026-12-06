@@ -299,7 +299,7 @@ tcp_port = {tcp_port}
         # a v1 client is told clearly what the bridge supports
         v1 = res["hello_v1"]["error"]
         self.assertEqual(v1["code"], "protocol_mismatch")
-        self.assertEqual((v1["details"]["min_version"], v1["details"]["max_version"]), (2, 2))
+        self.assertEqual((v1["details"]["min_version"], v1["details"]["max_version"]), (2, 3))
         self.assertTrue(res["hello"]["result"]["compat"]["ok"])
         self.assertEqual([c["peer"] for c in res["sync"]["result"]["lxmf"]], [PEER])
         self.assertEqual(res["messages"]["result"]["messages"][0]["text"], "earlier message")

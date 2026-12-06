@@ -1268,7 +1268,6 @@ class Composer extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             GlassSurface(
               borderRadius: BorderRadius.circular(23),
@@ -1287,7 +1286,6 @@ class Composer extends StatelessWidget {
                 borderRadius: BorderRadius.circular(23),
                 padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(child: input),
                     voice,
@@ -1313,15 +1311,22 @@ class Composer extends StatelessWidget {
 }
 
 /// `ReactionBar.dc.html`: six quick reactions and "more", 44 px each.
-/// Reactions come with phase M; until then the bar is shown but inert.
 class ReactionBar extends StatelessWidget {
-  const ReactionBar({super.key, this.picked, this.onPick});
+  const ReactionBar({
+    super.key,
+    this.picked = const {},
+    this.onPick,
+    this.onMore,
+    this.canRemove = true,
+  });
 
   /// The reaction already given (highlighted), if any.
-  final String? picked;
+  final Set<String> picked;
 
   /// Null: reactions are not available yet.
   final ValueChanged<String>? onPick;
+  final VoidCallback? onMore;
+  final bool canRemove;
 
   static const emoji = ['👍', '❤️', '😂', '😮', '😢', '🙏'];
 
@@ -1339,11 +1344,14 @@ class ReactionBar extends StatelessWidget {
         children: [
           for (final e in emoji)
             Material(
-              color: e == picked ? c.accentSoft : Colors.transparent,
+              color: picked.contains(e) ? c.accentSoft : Colors.transparent,
               shape: const CircleBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: onPick == null ? null : () => onPick!(e),
+                key: ValueKey('reaction-pick-$e'),
+                onTap: onPick == null || (!canRemove && picked.contains(e))
+                    ? null
+                    : () => onPick!(e),
                 child: SizedBox(
                   width: 44,
                   height: 44,
@@ -1362,7 +1370,7 @@ class ReactionBar extends StatelessWidget {
             outlined: false,
             color: c.muted,
             size: 44,
-            onPressed: null,
+            onPressed: onMore,
           ),
         ],
       ),

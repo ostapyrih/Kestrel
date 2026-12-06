@@ -23,18 +23,19 @@ from .vault import Vault
 log = logging.getLogger("kestrel.service")
 
 COMPAT_RETRY_AFTER = 10.0   # seconds; hint for clients while the first MeshChatX compat check is pending
-MUTATING = frozenset({"/send_lxmf", "/send_rrc"})
+MUTATING = frozenset({"/send_lxmf", "/send_rrc", "/send_reaction"})
 PATHS = ("/hello", "/sync_chats", "/get_messages", "/list_rooms", "/get_room_messages",
-         "/send_lxmf", "/send_rrc", "/subscribe", "/mark_read", "/delete_chat",
+         "/send_lxmf", "/send_rrc", "/send_reaction", "/subscribe", "/mark_read", "/delete_chat",
          "/devices/list", "/devices/approve", "/devices/rename", "/devices/set_role", "/devices/revoke",
          "/devices/invite", "/devices/redeem",
          "/vault/put", "/vault/list", "/vault/get", "/vault/key", "/vault/set_keys")
 # Paths that only exist on the Link transport (binary payloads, interactive, or too chatty for LoRa).
-LINK_ONLY = frozenset({"/subscribe", "/delete_chat", "/devices/list", "/devices/approve", "/devices/rename", "/devices/set_role",
+LINK_ONLY = frozenset({"/subscribe", "/delete_chat", "/send_reaction", "/devices/list", "/devices/approve", "/devices/rename", "/devices/set_role",
                        "/devices/revoke", "/devices/invite", "/devices/redeem",
                        "/vault/put", "/vault/list", "/vault/get", "/vault/key", "/vault/set_keys"})
 CMD_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 HEX32_RE = re.compile(r"^[0-9a-f]{32}$")
+HEX64_RE = re.compile(r"[0-9a-f]{64}")
 METHODS = (None, "direct", "opportunistic", "propagated")
 UPSTREAM_MAX_COUNT = 1000
 CONV_LIST_LIMIT = 500        # MeshChatXClient.list_conversations default; a full list may be truncated
@@ -95,6 +96,30 @@ def map_message(m: dict, origin: tuple[str, str] | None = None) -> dict:
         "origin_device": origin[0] if origin and not incoming else None,
         "cmd_id": origin[1] if origin and not incoming else None,
     }
+
+
+def _reaction_fields(m: dict) -> dict:
+    fields = m.get("fields")
+    reaction = fields.get("reaction") if isinstance(fields, dict) else None
+    return reaction if isinstance(reaction, dict) else {}
+
+
+def _is_reaction(m: dict) -> bool:
+    return bool(m.get("is_reaction") or _reaction_fields(m).get("reaction_to"))
+
+
+def map_reaction(m: dict, peer: str, *, incoming: bool) -> dict | None:
+    fields = _reaction_fields(m)
+    target = m.get("reaction_to") or fields.get("reaction_to")
+    emoji = m.get("reaction_emoji") or fields.get("reaction_content")
+    event = m.get("hash")
+    if not all(isinstance(h, str) and HEX64_RE.fullmatch(h.lower()) for h in (target, event)):
+        return None
+    if not isinstance(emoji, str) or not emoji.strip() or len(emoji.encode("utf-8")) > 64:
+        return None
+    return {"id": m.get("id"), "hash": event.lower(), "peer": peer,
+            "target": target.lower(), "emoji": emoji, "incoming": incoming,
+            "state": m.get("state"), "ts": m.get("timestamp")}
 
 
 def map_rrc_message(m: dict) -> dict:
@@ -202,7 +227,9 @@ class Service(DeviceMixin):
             return codec.ok(await self._mark_read(args, ctx))
         if path == "/delete_chat":
             return codec.ok(await self._delete_chat(args, ctx))
-        handler = {"/sync_chats": self._sync_chats, "/get_messages": self._get_messages,
+        if path == "/get_messages":
+            return codec.ok(await self._get_messages(args, ctx))
+        handler = {"/sync_chats": self._sync_chats,
                    "/list_rooms": self._list_rooms, "/get_room_messages": self._get_room_messages}[path]
         return codec.ok(await handler(args))
 
@@ -224,7 +251,8 @@ class Service(DeviceMixin):
         cmd_id = args.get("cmd_id")
         if not isinstance(cmd_id, str) or not CMD_ID_RE.match(cmd_id):
             raise BridgeError(errors.BAD_REQUEST, "'cmd_id' (8-64 chars A-Za-z0-9_-) is required")
-        runner = self._send_lxmf if path == "/send_lxmf" else self._send_rrc
+        runner = {"/send_lxmf": self._send_lxmf, "/send_rrc": self._send_rrc,
+                  "/send_reaction": self._send_reaction}[path]
         # validate before reserving so that a malformed request does not burn the cmd_id
         prepared = runner(args, ctx, dry=True)
         if not ctx.journal_reserved:
@@ -266,8 +294,11 @@ class Service(DeviceMixin):
                               min_version=MIN_PROTOCOL_VERSION, max_version=MAX_PROTOCOL_VERSION)
         lim = self.cfg.limits
         dev = self._hello_identity(args, ctx)
+        client_max = args.get("max_protocol_version")
+        if type(client_max) is int:
+            v = max(v, min(client_max, MAX_PROTOCOL_VERSION))
         return {
-            "protocol_version": PROTOCOL_VERSION,
+            "protocol_version": v,
             "min_protocol_version": MIN_PROTOCOL_VERSION,
             "max_protocol_version": MAX_PROTOCOL_VERSION,
             "server": f"kestrel-bridge/{__version__}",
@@ -276,7 +307,8 @@ class Service(DeviceMixin):
             "cursor": self.state.cursor(),
             "device": dev.to_wire(),
             "capabilities": ["lxmf", "rrc", "push", "lxmf_transport", "devices", "pairing", "read_state",
-                             "origin_device", "vault", "pairing_invite", "vault_invite", "delete_chat"],
+                             "origin_device", "vault", "pairing_invite", "vault_invite", "delete_chat"]
+                            + (["lxmf_reactions"] if v >= 3 else []),
             "compat": {"ok": self.compat_ok, "meshchatx_version": self.client.version,
                        "api_version": self.client.api_version,
                        "checked": self.compat_checked, "error": self.last_compat_error},
@@ -443,35 +475,54 @@ class Service(DeviceMixin):
                 "lxmf": lxmf, "rrc": rrc, "deleted": deleted}
 
     # ---- /get_messages -------------------------------------------------------------------------
-    async def _get_messages(self, args: dict) -> dict:
+    async def _get_messages(self, args: dict, ctx: Ctx) -> dict:
         peer = _hex32(args, "peer")
         limit = _limit(args, self.cfg)
         before = _opt_int(args, "before_id", 1)
         after = _opt_int(args, "after_id", 0)
         if before is not None and after is not None:
             raise BridgeError(errors.BAD_REQUEST, "use only one of before_id / after_id")
+        include_reactions = ctx.transport == "link" and args.get("include_reactions") is True
+        def visible(m):
+            return not _is_reaction(m) or include_reactions
+
         gap = False
         if after is not None:
             fetch = lambda order, aid, count: self.client.conversation_messages(peer, count, order, aid)  # noqa: E731
             msgs, gap = await fetch_after(fetch, after, UPSTREAM_MAX_COUNT)
+            msgs = [m for m in msgs if visible(m)]
             has_more = len(msgs) > limit
             if gap:
                 msgs = msgs[-limit:]   # newest rows; the client pages backwards with before_id
             else:
                 msgs = msgs[:limit]
-        elif before is not None:
-            raw = await self.client.conversation_messages(peer, limit, "desc", before)
-            msgs = sorted(raw, key=lambda m: m["id"])
-            has_more = len(raw) >= limit
         else:
-            raw = await self.client.conversation_messages(peer, limit, "asc", None)
-            msgs = sorted(raw, key=lambda m: m["id"])
-            has_more = len(raw) >= limit
+            msgs = []
+            raw = await self.client.conversation_messages(peer, limit, "desc" if before else "asc", before)
+            while True:
+                msgs.extend(m for m in raw if visible(m))
+                has_more = len(raw) >= limit or len(msgs) > limit
+                if len(msgs) >= limit or len(raw) < limit:
+                    break
+                oldest = min(m["id"] for m in raw)
+                if before is not None and oldest >= before:
+                    break
+                before = oldest
+                raw = await self.client.conversation_messages(peer, limit, "desc", before)
+            msgs = sorted(msgs, key=lambda m: m["id"])[-limit:]
         if msgs:
             self.state.set_last_id(f"lxmf:{peer}", max(m["id"] for m in msgs))
         origins = self.state.outbound_get_many([str(m["hash"]).lower() for m in msgs if not m["is_incoming"]])
-        return {"peer": peer, "has_more": has_more, "gap": gap,
-                "messages": [map_message(m, origins.get(str(m["hash"]).lower())) for m in msgs]}
+        result = {"peer": peer, "has_more": has_more, "gap": gap,
+                  "messages": [map_message(m, origins.get(str(m["hash"]).lower()))
+                               for m in msgs if not _is_reaction(m)]}
+        if include_reactions:
+            result["reactions"] = [reaction for m in msgs if _is_reaction(m)
+                                   if (reaction := map_reaction(m, peer, incoming=bool(m["is_incoming"]))) is not None]
+            result["page_cursor"] = (msgs[0 if before is not None or after is None else -1]["id"]
+                                     if msgs else None)
+            result["newest_id"] = msgs[-1]["id"] if msgs else None
+        return result
 
     async def _mark_read(self, args: dict, ctx: Ctx) -> dict:
         """Mark a conversation read in MeshChatX (shared with its web UI). Every device (including the
@@ -531,6 +582,24 @@ class Service(DeviceMixin):
                 "has_more": has_more, "gap": gap}
 
     # ---- commands --------------------------------------------------------------------------------
+    def _send_reaction(self, args: dict, ctx: Ctx, dry: bool = False, prepared=None):
+        if dry:
+            dest = _hex32(args, "to")
+            target = args.get("target")
+            if not isinstance(target, str) or not HEX64_RE.fullmatch(target.lower()):
+                raise BridgeError(errors.BAD_REQUEST, "'target' must be a full LXMF message hash")
+            return dest, target.lower(), _text(args, "emoji", 64)
+        return self._do_send_reaction(prepared)
+
+    async def _do_send_reaction(self, prepared) -> dict:
+        dest, target, emoji = prepared
+        lm = await self.client.send_reaction(dest, target, emoji)
+        reaction = map_reaction({**lm, "reaction_to": target, "reaction_emoji": emoji},
+                                dest, incoming=False)
+        if reaction is None:
+            raise BridgeError(errors.UPSTREAM_ERROR, "invalid reaction response from MeshChatX")
+        return reaction
+
     def _send_lxmf(self, args: dict, ctx: Ctx, dry: bool = False, prepared=None):
         if dry:
             dest = _hex32(args, "to")
@@ -593,6 +662,11 @@ class Service(DeviceMixin):
                 return
             peer = str(m["source_hash"]).lower()
             self.state.touch_conv(f"lxmf:{peer}", f"ws:{m['hash']}", force=True)
+            if _is_reaction(m):
+                reaction = map_reaction(m, peer, incoming=True)
+                if reaction is not None:
+                    self._publish("lxmf.reaction", reaction)
+                return
             if peer in self._lxmf_cache:     # so that a quick read in MeshChatX is seen as a flip
                 self._lxmf_cache[peer] = {**self._lxmf_cache[peer], "is_unread": True}
             self._publish("lxmf.message", {
@@ -604,6 +678,12 @@ class Service(DeviceMixin):
         elif t == "lxmf_message_created":
             m = ev["lxmf_message"]
             peer = str(m["destination_hash"]).lower()
+            if _is_reaction(m):
+                self.state.touch_conv(f"lxmf:{peer}", f"ws:{m['hash']}", force=True)
+                reaction = map_reaction(m, peer, incoming=False)
+                if reaction is not None:
+                    self._publish("lxmf.reaction", reaction)
+                return
             gates = [g for g in self._inflight.get(peer, []) if not g.done()]
             if gates:
                 await asyncio.wait(gates, timeout=2.0)
