@@ -82,7 +82,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | S | Device group without the bridge | ✅ app 0.10.0, hardening to 0.16.6 |
 | S2 | Sync reliability: live records, prompt gap requests, catch-up on resume, "Sync now", history pulled from every sibling | ✅ app 0.17.0–0.18.0; watch on real devices, next only if still slow: records over a link |
 | L | LoRa relay: a device without a radio sends through a sibling with one | ✅ app 0.21.0; needs a real desktop + phone + RNode test |
-| P | `reticulum` on pub.dev (version = RNS release) | ✅ 1.6.2 (2026-12-03), 1.6.2+1; `sendPacked` and the media request data wait in "Unreleased" |
+| P | `reticulum` on pub.dev (version = RNS release) | ✅ 1.6.2 and 1.6.2+1. The 1.6.2+2 release notes cover radio airtime, Channel/Buffer, GROUP destinations, paper messages and other updates. |
 | C | RNS 1.6.2 / LXMF 1.3.2 compatibility | ✅ app 0.17.0; the bridge stays on `rns==1.6.1` until its integration test passes under 1.6.2 stamp enforcement |
 | D | Desktop builds (Windows, macOS, Linux) | ✅; own title bar on Windows/Linux 0.20.0; verify the unsigned macOS keychain on a real Mac |
 | UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | ✅ app 0.18.0–1.0.0: foundation, navigation, settings, chats, browser, LoRa, Nodes with the planned map, shared list components; rooms get their screens with native RRC |
@@ -106,6 +106,6 @@ Proposed order (the owner decides; batch releases and leave time to test):
 4. **Sync diagnostics** from [edge-cases.md](edge-cases.md): E17 (send failures are silent), E30 (apply failures are
    not logged), E31 (path budget for "Sync now").
 5. **Stubs and finish (R8, R9)**, then **M** (reactions, location, paper message UI), **6b**, **V**.
-6. Publish `reticulum` 1.6.2+2 with the "Unreleased" changes; move the bridge to RNS 1.6.2 when its test passes.
+6. Publish `reticulum` 1.6.2+2 from the version tag. Move the bridge to RNS 1.6.2 when its test passes.
 
 `1.0.0` only with the owner's explicit approval. After 1.0.0: [post-release-checklist.md](post-release-checklist.md).
