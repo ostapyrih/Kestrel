@@ -129,7 +129,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('composer-attach')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('attach-sheet')), findsOneWidget);
-      expect(find.text('Скоро'), findsNWidgets(6));
+      expect(find.text('Скоро'), findsNWidgets(5));
+      expect(find.text('Голосове'), findsNothing);
     });
 
     testWidgets('phone: composer buttons are centered beside the input', (

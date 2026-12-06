@@ -442,7 +442,6 @@ Future<void> showAttachSheet(
       ),
       AttachTile(icon: KIcons.photo, label: s.t('attach_photo'), soon: true),
       AttachTile(icon: KIcons.file, label: s.t('attach_file'), soon: true),
-      AttachTile(icon: KIcons.voice, label: s.t('attach_voice'), soon: true),
       AttachTile(icon: KIcons.paper, label: s.t('attach_paper'), soon: true),
       AttachTile(
         icon: KIcons.contact,
@@ -465,7 +464,9 @@ Future<void> showAttachSheet(
                 children: [
                   for (var i = r; i < r + 3; i++) ...[
                     if (i > r) const SizedBox(width: 10),
-                    Expanded(child: items[i]),
+                    Expanded(
+                      child: i < items.length ? items[i] : const SizedBox(),
+                    ),
                   ],
                 ],
               ),
@@ -512,11 +513,6 @@ Future<void> showAttachMenu(BuildContext context) {
                   MenuCardItem(
                     s.t('attach_location'),
                     icon: KIcons.place,
-                    soon: true,
-                  ),
-                  MenuCardItem(
-                    s.t('attach_voice'),
-                    icon: KIcons.voice,
                     soon: true,
                   ),
                   MenuCardItem(

@@ -89,7 +89,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
 | M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | Direct LXMF chats support adding and removing reactions, with integration coverage for UTF-8 emoji and delivery proofs that arrive before the local database write. MeshChatX chats support adding and displaying reactions. Location, paper message UI and attachments are open. |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
-| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜ |
+| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜. The composer microphone is the entry point for voice messages. |
 
 The R2 refactor (split the big screen `build()` methods) was absorbed by the redesign: the screens were rebuilt
 from the shared widgets.

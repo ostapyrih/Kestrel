@@ -52,7 +52,6 @@ class Strings {
   static const _uk = <String, String>{
     'soon': 'Скоро',
     'attach_title': 'Додати',
-    'attach_voice': 'Голосове',
     'attach_paper': 'Паперове',
     'attach_contact': 'Контакт',
     'attach_hint': 'Через LoRa підуть лише місце й короткий текст. Фото й файли чекатимуть швидкого зʼєднання, і про це буде видно в чаті.',
@@ -553,7 +552,6 @@ class Strings {
   static const _en = <String, String>{
     'soon': 'Soon',
     'attach_title': 'Add',
-    'attach_voice': 'Voice',
     'attach_paper': 'Paper',
     'attach_contact': 'Contact',
     'attach_hint': 'Over LoRa only a location and short text go through. Photos and files wait for a fast link, and the chat shows it.',
