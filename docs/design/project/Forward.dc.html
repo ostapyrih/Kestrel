@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<title>Kestrel: Переслати</title>
+<title>Kestrel: Повідомлення</title>
 <script src="./_runtime/react.js"></script>
 <script src="./_runtime/react-dom.js"></script>
 <script src="./_runtime/support.js"></script>
@@ -12,43 +12,68 @@
 <x-dc>
 <helmet>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-<style>body{margin:0}
-.action-preview { border: 1px solid var(--border, #433b35); border-radius: 24px; padding: 18px; display: flex; flex-direction: column; min-height: 380px; }
-.action-preview h1, .action-preview h2 { font-size: 19px; margin: 0 0 16px; }
-.history { flex: 1; display: grid; align-content: center; justify-items: start; gap: 16px; }
-.example { padding: 12px; border-radius: 16px; background: var(--surface-2); }
-.sent { justify-self: end; }
-.quote { border-inline-start: 3px solid var(--accent); padding-inline: 10px; margin-bottom: 8px; }
-.quote strong { display: block; color: var(--accent); }
-.composer, .recipient { display: flex; gap: 10px; align-items: center; }
-.composer { justify-content: space-between; }
-.action-preview input, .action-preview button { font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--border, #433b35); border-radius: 14px; padding: 10px; }
-.action-preview input { flex: 1; min-width: 0; }
-.action-preview button.primary { color: var(--on-accent); background: var(--accent); }
-.action-preview fieldset { border: 0; margin: 12px 0; padding: 0; flex: 1; }
-.recipient { padding-block: 10px; }
-.recipient input { flex: none; accent-color: var(--accent); }</style>
+<style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 390px; height: 844px; display: flex">
-<div class="scrim"></div>
-<div style="position: absolute; inset: auto 12px 16px; z-index: 4">
-<section class="glass action-preview" aria-labelledby="forward">
-    <h2 id="forward">Переслати в чат</h2>
-    <div class="example">Бачу тебе на карті, я біля мосту</div>
-    <p class="composer"><input type="search" aria-label="Пошук чатів" placeholder="Пошук чатів"></p>
-    <fieldset aria-label="Чат призначення">
-      <label class="recipient"><input type="radio" name="chat" checked> Марко</label>
-      <label class="recipient"><input type="radio" name="chat"> Ірина</label>
-    </fieldset>
-    <div class="composer"><a class="btn" href="ReactSheet.dc.html">Скасувати</a><button class="primary">Переслати</button></div>
-  </section>
-</div>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+
+  <div style="position: absolute; inset: 0; padding: 184px 0 120px 0; display: flex; flex-direction: column">
+    <sc-for list="{{chats}}" as="c" hint-placeholder-count="8">
+      <a class="row" href="{{c.href}}" style="padding: 10px 20px; gap: 12px">
+        <span class="avatar" style="border-radius: {{c.radius}}">{{c.initial}}</span>
+        <span class="row-main">
+          <span style="display: flex; align-items: center; gap: 6px">
+            <span style="font-weight: 600; font-size: 16px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+            <sc-if value="{{c.lora}}" hint-placeholder-val="{{ false }}"><span class="tag-lora">LoRa</span></sc-if>
+            <sc-if value="{{c.isRoom}}" hint-placeholder-val="{{ false }}"><span class="chip" style="font-size: 10.5px; padding: 1px 6px">RRC</span></sc-if>
+            <span class="muted" style="font-size: 13px">{{c.time}}</span>
+          </span>
+          <span style="display: flex; align-items: center; gap: 8px">
+            <span class="muted" style="font-size: 14px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.last}}</span>
+            <sc-if value="{{c.hasUnread}}" hint-placeholder-val="{{ false }}"><span class="badge">{{c.unread}}</span></sc-if>
+          </span>
+        </span>
+      </a>
+    </sc-for>
+  </div>
+
+  <header class="glass topbar" style="display: flex; flex-direction: column; gap: 10px; padding-right: 16px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <h1 class="h1" style="flex: 1">Переслати в чат</h1>
+      <button class="icon-btn glass" aria-label="Пошук">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+      </button>
+      <a class="fab" href="NewChat.dc.html" aria-label="Новий чат">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </a>
+    </div>
+    <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="tablist" aria-label="Показати">
+      <button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Кімнати</button>
+    </div>
+    <dc-import name="StatusChips" theme="{{theme}}" hint-size="100%,28px"></dc-import>
+  </header>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2">
+    <dc-import name="TabBar" active="chats" theme="{{theme}}" hint-size="390px,112px"></dc-import>
+  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { theme: this.props.theme ?? 'kestrel' };
+    const chats = [
+      { name: 'Оксана', last: 'Добре, до зустрічі біля мосту', time: '14:32', unread: 2 },
+      { name: '#загальна', last: 'Андрій: Супер, дякую', time: '14:10', unread: 3, room: true },
+      { name: 'Андрій', last: 'Сигнал є, два стрибки через ретранслятор', time: '13:05', lora: true },
+      { name: 'Тарас', last: 'Надіслав через вузол, забереш як буде мережа', time: '11:40', unread: 1 },
+      { name: '#антени', last: 'Олена: фото нової яги', time: '10:40', room: true },
+      { name: 'Нотатки', last: 'Антена, павербанк, кабель USB-C', time: '10:12' },
+      { name: 'Марта', last: 'Фото завтра скину', time: 'Вчора' },
+      { name: 'Ярослав', last: 'Дякую, все дійшло', time: 'Пн', lora: true }
+    ];
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      chats: chats.map((c) => ({ ...c, isRoom: !!c.room, href: 'ForwardChat.dc.html?to=' + encodeURIComponent(c.name), radius: c.room ? '14px' : '24px', initial: c.room ? '#' : c.name.slice(0, 1), hasUnread: (c.unread || 0) > 0, unread: c.unread || 0, lora: !!c.lora }))
+    };
   }
 }
 </script>

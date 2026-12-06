@@ -15,11 +15,20 @@
 <style>body{margin:0}</style>
 </helmet>
 <div class="t-{{theme}}" style="width: {{w}}px; box-sizing: border-box; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <sc-if value="{{hasQuote}}" hint-placeholder-val="{{ false }}">
+    <div class="glass" style="margin: 0 12px 6px; border-radius: 14px; padding: 8px 10px; display: flex; align-items: center; gap: 8px">
+      <div style="border-inline-start: 3px solid var(--accent); padding-inline: 9px; flex: 1; min-width: 0">
+        <strong style="font-size: 13px; color: var(--accent-text)">{{quoteLabel}}</strong>
+        <div style="font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{quote}}</div>
+      </div>
+      <a class="icon-btn" href="{{cancelQuote}}" aria-label="Скасувати" style="width: 32px; height: 32px">×</a>
+    </div>
+  </sc-if>
   <sc-if value="{{phone}}" hint-placeholder-val="{{ true }}">
     <div style="padding: 0 10px 28px 10px; display: flex; align-items: flex-end; gap: 8px">
       <a class="icon-btn glass" href="{{attach}}" aria-label="Додати: фото, місце, файл" style="width: 46px; height: 46px; border-radius: 23px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
       <div class="glass" style="flex: 1; min-height: 46px; border-radius: 23px; display: flex; align-items: center; padding: 0 5px 0 16px; box-sizing: border-box; gap: 4px">
-        <input placeholder="Повідомлення" aria-label="Повідомлення" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font: inherit; font-size: 15px">
+        <input placeholder="{{placeholder}}" aria-label="{{placeholder}}" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font: inherit; font-size: 15px">
         <a class="icon-btn stub" href="{{voice}}" aria-label="Голосове (скоро)" style="width: 36px; height: 36px; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></a>
         <button class="fab" aria-label="Надіслати" style="width: 36px; height: 36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button>
       </div>
@@ -29,7 +38,7 @@
     <div style="padding: 0 20px 18px 20px">
       <div class="glass" style="display: flex; align-items: center; gap: 6px; border-radius: 16px; padding: 6px 6px 6px 8px; box-shadow: none">
         <a class="icon-btn" href="{{attach}}" aria-label="Додати: місце, голосове, файл" style="width: 36px; height: 36px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></a>
-        <input class="input" placeholder="Повідомлення · Enter надіслати, Shift+Enter новий рядок" aria-label="Повідомлення" style="background: none; border: 0; padding: 8px 0; font-size: 14.5px">
+        <input class="input" placeholder="{{placeholder}}" aria-label="{{placeholder}}" style="background: none; border: 0; padding: 8px 0; font-size: 14.5px">
         <a class="icon-btn stub" href="{{voice}}" aria-label="Голосове (скоро)" style="width: 36px; height: 36px; color: var(--muted)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></a>
         <button class="btn btn-primary">Надіслати</button>
       </div>
@@ -46,6 +55,11 @@ class Component extends DCLogic {
       w: this.props.w ?? 390,
       attach: this.props.attach ?? 'AttachSheet.dc.html',
       voice: this.props.voice ?? '#',
+      quote: this.props.quote ?? '',
+      hasQuote: !!this.props.quote,
+      quoteLabel: this.props.quoteLabel ?? '',
+      cancelQuote: this.props.cancelQuote ?? '#',
+      placeholder: this.props.placeholder ?? 'Повідомлення',
       desktop,
       phone: !desktop
     };

@@ -331,6 +331,16 @@
    "is_interactive": true,
    "radius": 44
   },
+  "ForwardChat.dc.html": {
+   "x": 940,
+   "y": 4616,
+   "w": 390,
+   "h": 844,
+   "title": "Пересилання · чат призначення",
+   "page": "main",
+   "is_interactive": true,
+   "radius": 44
+  },
   "Forward.dc.html": {
    "x": 470,
    "y": 4616,
@@ -434,6 +444,15 @@
    "w": 1440,
    "h": 900,
    "title": "Комп: Відповісти",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "DesktopForwardChat.dc.html": {
+   "x": 3040,
+   "y": 3560,
+   "w": 1440,
+   "h": 900,
+   "title": "Пересилання · чат призначення",
    "page": "desktop",
    "is_interactive": true
   },
@@ -831,6 +850,7 @@
   "MessageSheet.dc.html",
   "Reply.dc.html",
   "Forward.dc.html",
+  "ForwardChat.dc.html",
   "ReactSheet.dc.html",
   "AttachSheet.dc.html",
   "LocationShare.dc.html",
@@ -863,6 +883,7 @@
   "DesktopContact.dc.html",
   "DesktopReply.dc.html",
   "DesktopForward.dc.html",
+  "DesktopForwardChat.dc.html",
   "DesktopMessageMenu.dc.html",
   "DesktopMuteMenu.dc.html",
   "DesktopLocation.dc.html",
