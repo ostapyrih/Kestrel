@@ -276,7 +276,8 @@ void main() {
     });
     // a fresh table on an upgraded database is filled by the migration;
     // here the same statements run on demand
-    for (final sql in migrations.last.statements.skip(3)) {
+    final heardMigration = migrations.singleWhere((step) => step.version == 13);
+    for (final sql in heardMigration.statements.skip(3)) {
       await adb.db.execute(sql);
     }
     final r = (await store.row('e' * 32))!;

@@ -376,6 +376,50 @@ CREATE TABLE heard (
         "SELECT hash, 'page', name, hops, last_seen, lora_seen "
         'FROM nomad_nodes WHERE announced = 1',
   ]),
+  Migration(14, [
+    'ALTER TABLE chats ADD COLUMN bridge_older_cursor INTEGER',
+    '''
+CREATE TABLE deleted_messages (
+  identity TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  PRIMARY KEY (identity, hash)
+)''',
+    '''
+CREATE TABLE message_reactions (
+  peer TEXT NOT NULL,
+  target TEXT NOT NULL,
+  emoji TEXT NOT NULL,
+  outgoing INTEGER NOT NULL,
+  removed INTEGER NOT NULL,
+  ts INTEGER NOT NULL,
+  event TEXT NOT NULL,
+  pending INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (peer, target, emoji, outgoing)
+)''',
+    'CREATE INDEX reactions_target ON message_reactions(target)',
+    '''
+CREATE TABLE reaction_outbox (
+  lxmf_hash TEXT PRIMARY KEY,
+  target TEXT NOT NULL,
+  destination_hash TEXT NOT NULL,
+  packed BLOB NOT NULL,
+  attempts INTEGER NOT NULL,
+  state INTEGER NOT NULL,
+  created_ts INTEGER NOT NULL
+)''',
+  ]),
+  Migration(15, [
+    '''
+CREATE TABLE bridge_reactions (
+  event TEXT PRIMARY KEY,
+  peer TEXT NOT NULL,
+  target TEXT NOT NULL,
+  emoji TEXT NOT NULL,
+  outgoing INTEGER NOT NULL,
+  pending INTEGER NOT NULL
+)''',
+    'CREATE INDEX bridge_reactions_target ON bridge_reactions(peer, target)',
+  ]),
 ];
 
 /// Version of the SYNC SEMANTICS this app implements (what the bridge change
@@ -452,6 +496,7 @@ abstract final class SettingKeys {
 
   /// [kSyncSemanticsVersion] this database was last caught up to.
   static const syncSemanticsVersion = 'sync_semantics_version';
+  static const bridgeReactionState = 'bridge_reaction_state';
 
   // Vault sync. Cursor and downloaded histories are reset when the bridge is
   // turned off; the upload sequence, `vault_gen` and the key chain (secure

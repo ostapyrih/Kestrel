@@ -272,6 +272,17 @@ class MeshChatXClient:
         _need(body["lxmf_message"], ("hash",), "/lxmf-messages/send.lxmf_message")
         return body["lxmf_message"]
 
+    async def send_reaction(self, dest: str, target: str, emoji: str) -> dict:
+        path = "/lxmf-messages/reactions"
+        body = await self.request(
+            "POST", path,
+            json={"destination_hash": dest, "target_message_hash": target, "emoji": emoji},
+            timeout=self.cfg.send_timeout,
+        )
+        _need(body, ("lxmf_message",), path)
+        _need(body["lxmf_message"], ("hash",), path + ".lxmf_message")
+        return body["lxmf_message"]
+
     async def delete_conversation(self, peer: str) -> None:
         """``DELETE /lxmf-messages/conversation/{peer}``: removes the whole conversation from MeshChatX.
         A 404 means MeshChatX has no such conversation (``not_found``)."""

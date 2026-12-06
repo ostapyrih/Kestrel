@@ -32,6 +32,26 @@ void main() {
       });
     }
     await a.applySyncedDelete('22' * 16, 5);
+    final deleted = {
+      'hash': 'ef' * 32,
+      'peer': peer,
+      'incoming': false,
+      'text': 'deleted',
+      'ts': 1700000000006,
+    };
+    await a.applySyncedMessage(deleted);
+    final chat = await a.findChatId('B', peer);
+    await a.deleteMessage((await a.messages(chat!)).last.id);
+    final reaction = {
+      'peer': peer,
+      'target': '10' * 16 + '10' * 16,
+      'emoji': '👍',
+      'event': '32' * 32,
+      'ts': 2,
+      'outgoing': true,
+      'removed': true,
+    };
+    await a.applyReaction(reaction);
     final src = AppBackfillSource(a, maxMessages: 2);
     final sink = AppBackfillSink(b);
     String? phase;
@@ -71,5 +91,11 @@ void main() {
     expect(srcChat.unread, 3);
     expect(chats.single.unread, srcChat.unread);
     expect(await b.groupTombstone('22' * 16), 5);
+    expect(await b.applySyncedMessage(deleted), isFalse);
+    expect(
+      await b.applyReaction({...reaction, 'ts': 1, 'removed': false}),
+      isFalse,
+    );
+    expect(await b.chatReactions(peer), isEmpty);
   });
 }

@@ -39,6 +39,8 @@ abstract final class SyncKind {
   static const identity = 'identity';
   static const messages = 'messages';
   static const deleteChat = 'delete_chat';
+  static const deleteMessage = 'delete_message';
+  static const reaction = 'reaction';
   static const browser = 'browser';
   static const read = 'read';
 
@@ -239,7 +241,9 @@ class DeviceSync {
   /// so one lost record does not hold back the messages behind it.
   static const Set<String> _orderFree = {
     SyncKind.messages,
-    SyncKind.deleteChat
+    SyncKind.deleteChat,
+    SyncKind.deleteMessage,
+    SyncKind.reaction,
   };
   final Map<String, Timer> _gapTimers = {};
   final Map<String, int> _gapAttempts = {};

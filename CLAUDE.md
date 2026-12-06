@@ -41,6 +41,13 @@ docs/      PLAN.md, device-sync.md, bridge-protocol.md, edge-cases.md, design/ (
 - Commits end with a `Co-Authored-By` line attributing Claude.
 - All repo-facing text (docs, README, changelogs, release notes, PR/issue text, commit messages) is written in English. App UI strings are localized (Ukrainian default, English fallback).
 
+## App design
+- Use the matching mockups in [docs/design/](docs/design/) as the reference for every app UI change.
+  Follow [docs/redesign.md](docs/redesign.md) for shared widgets, theme tokens, localization,
+  and phone and desktop layouts.
+- When implementing a feature marked "Soon", follow the mockups for its active state and how
+  users reach it. Check the result against the relevant phone and desktop mockups.
+
 ## Versions, changelog, releases
 - **release-please** (manifest, monorepo): two components with independent versions and tags:
   - `app` → tag `app-vX.Y.Z`, version in `app/pubspec.yaml` (`X.Y.Z+build`), `app/CHANGELOG.md`

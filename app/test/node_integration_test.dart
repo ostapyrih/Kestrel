@@ -112,5 +112,53 @@ void main() {
     expect(incoming.direction, 'in');
     expect(incoming.signatureValid, isTrue);
     await peer.waitFor('delivered');
+
+    await node.toggleReaction(incoming, '❤️');
+    final addition = await peer.waitFor('received');
+    expect(addition['content'], '');
+    expect(addition['reaction'], {'target': incoming.lxmfHash, 'emoji': '❤️'});
+    await waitFor(
+      () async =>
+          (await repo.chatReactions(
+            peer.destHash,
+          ))[incoming.lxmfHash]?.single.pending ==
+          false,
+    );
+
+    peer.send({
+      'cmd': 'send',
+      'dest_hash': node.addressHex,
+      'content': '',
+      'reaction': {'target': incoming.lxmfHash, 'emoji': '❤️'},
+    });
+    await waitFor(
+      () async =>
+          (await repo.chatReactions(
+            peer.destHash,
+          ))[incoming.lxmfHash]?.length ==
+          2,
+    );
+
+    await node.toggleReaction(incoming, '❤️');
+    final removal = await peer.waitFor('received');
+    expect(removal['content'], '');
+    expect(removal['reaction'], isNull);
+    final extension =
+        unpackb(fromHex(removal['ratspeak_chat'] as String)) as Map;
+    expect(extension['kind'], 'reaction');
+    expect(extension['action'], 'remove');
+    expect(extension['emoji'], '❤️');
+    expect(toHex(extension['target'] as List<int>), incoming.lxmfHash);
+    expect(
+      (await repo.chatReactions(peer.destHash))[incoming.lxmfHash]!.single.mine,
+      isFalse,
+    );
+    expect((await repo.messages(chat)).length, 2);
+
+    await node.deleteMessage(incoming);
+    expect((await repo.messages(chat)).single.id, mid);
+    expect(await repo.log(incoming.id), isEmpty);
+    expect(await repo.chatReactions(peer.destHash), isEmpty);
+    expect(await repo.isMessageDeleted('B', incoming.lxmfHash!), isTrue);
   });
 }

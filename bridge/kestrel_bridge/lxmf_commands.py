@@ -137,7 +137,7 @@ class LxmfCommands:
         except CommandRejected as e:
             log.warning("LXMF command rejected: %s", e.code)
             if e.device_id and e.cmd_id and self._may_reply(e):
-                self._reply(e.device_id, {"v": PROTOCOL_VERSION, "cmd_id": e.cmd_id, **self._rejection_body(e)})
+                self._reply(e.device_id, {"v": MIN_PROTOCOL_VERSION, "cmd_id": e.cmd_id, **self._rejection_body(e)})
             return
         ctx = Ctx(device_id=phone, transport="lxmf", journal_reserved=True)
         fut = asyncio.run_coroutine_threadsafe(
@@ -150,7 +150,7 @@ class LxmfCommands:
         if not resp.get("ok") and resp["error"]["code"] in errors.RETRYABLE:
             self.state.journal_release(phone, payload["cmd_id"])
         resp = codec.clamp_response(resp, self.cfg.limits.lxmf_max_response_bytes)
-        self._reply(phone, {"v": PROTOCOL_VERSION, "cmd_id": payload["cmd_id"], **resp})
+        self._reply(phone, {"v": payload["v"], "cmd_id": payload["cmd_id"], **resp})
 
     def _rejection_body(self, e: CommandRejected) -> dict:
         body = e.to_wire()

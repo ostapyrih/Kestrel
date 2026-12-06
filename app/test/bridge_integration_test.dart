@@ -150,7 +150,8 @@ void main() {
         what: 'device 1 connected ($log)',
       );
       final hello = d1.bridge.status.hello!;
-      expect(hello.protocolVersion, 2);
+      expect(hello.protocolVersion, 3);
+      expect(hello.canReact, isTrue);
       expect(hello.device.deviceId, d1.id);
       expect(hello.device.bootstrap, isTrue);
 
@@ -252,6 +253,31 @@ void main() {
       // the app owns the device name: device 2's own /hello replaced the
       // proposed name that the approver used
       expect(names[d2.id], 'Dart two');
+
+      // Reactions travel as A and reach the second device without a bubble.
+      final beforeReaction = (await d1.repo.messages(chat1)).length;
+      await d1.node.toggleReaction(first, '❤️');
+      await d1.node.toggleReaction(first, '❤️');
+      Future<List<MessageReaction>> reactionsOn(Dev d) async =>
+          (await d.repo.chatReactions(
+            env.peer,
+            identity: 'A',
+          ))[first.lxmfHash] ??
+          [];
+      await waitFor(
+        () async =>
+            (await reactionsOn(d2)).any((r) => r.mine && r.emoji == '❤️'),
+        what: 'bridge reaction on the second device',
+      );
+      expect((await reactionsOn(d1)).single.emoji, '❤️');
+      expect((await d1.repo.messages(chat1)).length, beforeReaction);
+      final reactionCalls = (await env.calls())['calls']! as List;
+      expect(
+        reactionCalls.where(
+          (call) => call[1] == '/api/v1/lxmf-messages/reactions',
+        ),
+        hasLength(1),
+      );
 
       // invite pairing: device 1 shows an invite QR, a brand new device 3
       // joins from it alone (no bridge address typed)

@@ -1,6 +1,6 @@
 # Kestrel bridge protocol
 
-`protocol_version`: **2** (supported range: min 2, max 2)
+`protocol_version`: **3** (supported range: min 2, max 3)
 
 Any wire-visible change must bump `protocol_version` and update this file. A client can be
 written from this document alone; where it says MUST / MUST NOT it is normative.
@@ -9,6 +9,13 @@ Parties: **D** = a device of the user (phone, desktop; each has its own RNS iden
 identity (`kestrel-bridge`), **A** = MeshChatX identity (controlled by S through the MeshChatX
 HTTP/WebSocket API). See [PLAN.md](PLAN.md) section 3. Traffic between a device and S never reaches
 A's inbox.
+
+## Changes in v3
+
+- The `lxmf_reactions` capability enables adding reactions as A and reading them from history and push events.
+  `/send_reaction` requires a Link. The bridge continues serving protocol v2 clients.
+- Clients can send `protocol_version: 2` and `max_protocol_version: 3` in `/hello`. A v3 bridge selects 3
+  and advertises the capability. A v2 bridge accepts the request as v2.
 
 ## Changes from v1
 
@@ -36,7 +43,7 @@ v1 had a flat whitelist of phone keys and one global view. v2 (breaking, no v1 c
 - Config: `[[devices]]` replaces `[whitelist]` (the old key is still read as bootstrap devices, with a warning).
 
 A v1 client calling `/hello` with `protocol_version: 1` gets `protocol_mismatch` with
-`details: {server_version: 2, min_version: 2, max_version: 2, client_version: 1}` and MUST tell the user
+`details: {server_version: 3, min_version: 2, max_version: 3, client_version: 1}` and MUST tell the user
 to upgrade. Its LXMF commands (`"v": 1`) are answered with the same error. Nothing else works for it.
 
 ## 1. Conventions
@@ -278,15 +285,15 @@ Request `{"token": bin(16), "name": str, "platform": str}` (`name`, `platform` a
 All of this works on both transports unless stated. `limit` is clamped to `limits.page_max` (default 100).
 
 ### 6.1 `/hello`
-Request: `{"protocol_version": 2, "client": "<name/version>"?, "name": str?, "platform": str?}`. `name` and `platform` are the caller's own
+Request: `{"protocol_version": 2, "max_protocol_version": 3?, "client": "<name/version>"?, "name": str?, "platform": str?}`. The result reports the negotiated protocol version. `name` and `platform` are the caller's own
 device name and platform as the **app** knows them (the app owns the device name; the config `[[devices]].name` is only the initial
 one): when present and different from the stored record, the bridge validates them (4.1; `bad_request` otherwise), updates the
 caller's own record and pushes `device_updated`. A `/hello` without them (keepalives) changes nothing. A `protocol_version` outside [min, max] fails with
 `protocol_mismatch`, `details: {server_version, min_version, max_version, client_version}`. Result:
 ```
-{"protocol_version": 2, "min_protocol_version": 2, "max_protocol_version": 2, "server": "kestrel-bridge/<ver>",
+{"protocol_version": 3, "min_protocol_version": 2, "max_protocol_version": 3, "server": "kestrel-bridge/<ver>",
  "time": <float>, "state_id": "<hex16>", "cursor": <int>, "device": <device record>,
- "capabilities": ["lxmf","rrc","push","lxmf_transport","devices","pairing","read_state","origin_device","vault","pairing_invite","vault_invite","delete_chat"],
+ "capabilities": ["lxmf","rrc","push","lxmf_transport","devices","pairing","read_state","origin_device","vault","pairing_invite","vault_invite","delete_chat","lxmf_reactions"],
  "compat": {"ok": bool, "meshchatx_version": str|null, "api_version": int|null, "checked": bool, "error": str|null},
  "profile": "full"|"constrained"|null,
  "vault": {"key_epoch": int, "in_use": bool, "used_bytes": int},
@@ -397,6 +404,14 @@ The bridge undoes MeshChatX's "active room" side effect of reading history.
 ## 7. Sending, idempotency, push
 
 ### 7.1 Sending (mutating)
+`/send_reaction` (Link only) accepts `{"cmd_id", "to": hash32, "target": hash64, "emoji": str}`. It adds an LXMF
+reaction as A through MeshChatX. `target` is the full hash of the message and `emoji` is at most 64 UTF-8 bytes.
+The result is `{"id": int|null, "hash": hash64, "peer": hash32, "target": hash64, "emoji": str,
+"incoming": bool, "state": str|null, "ts": float|null}`. The same shape is used for `lxmf.reaction` pushes
+and for the `reactions` array of `/get_messages` when `include_reactions: true` is requested over a Link.
+Those pages also include `page_cursor` (the newest row for `after_id`, or the oldest when paging back)
+and `newest_id`. These cursors include reaction rows. The `messages` array contains chat messages.
+
 `/send_lxmf`: `{"cmd_id", "to": hash32, "text", "delivery_method": "direct"|"opportunistic"|"propagated"|null}` (`text` <= `limits.max_text_bytes`, default 4096).
 Sent **as A**, visible in MeshChatX. Ack result: `{"lxmf_hash", "state", "method", "to", "ts"}` (`lxmf_hash` = `hash` in messages and push). Further state changes
 come as `lxmf.state` push events with the same `cmd_id`. The message is attributed to the calling device (6.4).
@@ -409,7 +424,7 @@ Idempotency: every mutating request MUST carry `cmd_id`. The bridge journals `(d
 release the `cmd_id`; other failures (e.g. `send_failed`) are final: use a new `cmd_id`. Malformed requests do not consume it. Rate limit
 `limits.send_rate_per_minute` (default 30 per device). `cmd_id`s are per device: two devices cannot collide.
 LXMF transport adds, in this order (a failure at any step drops the command): 1. `signature_validated` is exactly true; 2. the sender's full public key
-belongs to a trusted device (else no reply); 3. valid payload (`v == 2`, known non-Link-only `path`, valid `cmd_id`); 4. `abs(now - ts) <= limits.lxmf_ts_window`
+belongs to a trusted device (else no reply); 3. valid payload (`v` in the supported protocol range, known non-Link-only `path`, valid `cmd_id`); 4. `abs(now - ts) <= limits.lxmf_ts_window`
 (default 86400; silent drop); 5. `cmd_id` unused (every LXMF command consumes its id; at most 5 `replay` replies per device and hour).
 
 ### 7.2 Subscribe and events

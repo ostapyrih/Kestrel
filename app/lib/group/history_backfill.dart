@@ -9,6 +9,8 @@ import '../storage/repo.dart';
 /// first so a deleted chat's messages are refused when they arrive.
 abstract final class BackfillPhase {
   static const tombstones = 'tomb';
+  static const deletedMessages = 'deleted_msg';
+  static const reactions = 'reactions';
   static const messages = 'msg';
   static const read = 'read';
   static const browser = 'bsync';
@@ -44,7 +46,9 @@ class AppBackfillSource implements BackfillSource {
         "WHERE a.identity = 'B' AND c.kind = 'lxmf' AND c.unread > 0",
       ) +
       await _count('SELECT COUNT(*) FROM browser_sync') +
-      await _count('SELECT COUNT(*) FROM nomad_history');
+      await _count('SELECT COUNT(*) FROM nomad_history') +
+      await _count('SELECT COUNT(*) FROM deleted_messages') +
+      await _count('SELECT COUNT(*) FROM message_reactions');
 
   @override
   Future<BackfillBatch> read(String? phase, int cursor) async {
@@ -65,8 +69,38 @@ class AppBackfillSource implements BackfillSource {
             for (final r in rows)
               {'peer': r['peer_hash'], 'before_ts': r['before_ts']},
           ],
-          nextPhase: BackfillPhase.messages,
+          nextPhase: BackfillPhase.deletedMessages,
           total: total,
+        );
+      case BackfillPhase.deletedMessages:
+      case BackfillPhase.reactions:
+        final deletions = p == BackfillPhase.deletedMessages;
+        final table = deletions ? 'deleted_messages' : 'message_reactions';
+        final rows = await _db.rawQuery(
+          'SELECT rowid AS cursor, * FROM $table WHERE rowid > ? ORDER BY rowid LIMIT 100',
+          [cursor],
+        );
+        return BackfillBatch(
+          phase: p,
+          items: [
+            for (final row in rows)
+              if (deletions)
+                {'identity': row['identity'], 'hash': row['hash']}
+              else
+                {
+                  'peer': row['peer'],
+                  'target': row['target'],
+                  'emoji': row['emoji'],
+                  'event': row['event'],
+                  'ts': row['ts'],
+                  'outgoing': row['outgoing'] == 1,
+                  'removed': row['removed'] == 1,
+                },
+          ],
+          nextPhase: rows.length == 100
+              ? p
+              : (deletions ? BackfillPhase.messages : null),
+          nextCursor: rows.length == 100 ? rows.last['cursor']! as int : 0,
         );
       case BackfillPhase.messages:
         final rows = await _db.rawQuery(
@@ -115,7 +149,8 @@ class AppBackfillSource implements BackfillSource {
         return BackfillBatch(
           phase: p,
           items: [
-            for (final r in rows) {'peer': r['peer_hash'], 'unread': r['unread']},
+            for (final r in rows)
+              {'peer': r['peer_hash'], 'unread': r['unread']},
           ],
           nextPhase: BackfillPhase.browser,
         );
@@ -154,8 +189,10 @@ class AppBackfillSource implements BackfillSource {
                 r['ts']! as int,
               ),
           ],
-          nextPhase: rows.length == 200 ? BackfillPhase.browserHistory : null,
-          nextCursor: rows.isEmpty ? 0 : rows.last['id']! as int,
+          nextPhase: rows.length == 200
+              ? BackfillPhase.browserHistory
+              : BackfillPhase.reactions,
+          nextCursor: rows.length == 200 ? rows.last['id']! as int : 0,
         );
     }
     // unknown phase (a newer sibling): nothing to serve, the stream ends
@@ -166,9 +203,10 @@ class AppBackfillSource implements BackfillSource {
 /// Applies the history on the new device. Idempotent: messages are upserted
 /// by LXMF hash, tombstones and browser ops merge.
 class AppBackfillSink implements BackfillSink {
-  AppBackfillSink(this.repo, {this.browser});
+  AppBackfillSink(this.repo, {this.browser, this.onMessageDeleted});
   final Repo repo;
   final BrowserSyncStore? browser;
+  final Future<void> Function(String hash)? onMessageDeleted;
 
   /// Items that could not be applied and were skipped (edge case E22): one
   /// malformed record must never block the rest of the history.
@@ -231,6 +269,24 @@ class AppBackfillSink implements BackfillSink {
           }
         }
         if (changed) repo.adb.notify();
+      case BackfillPhase.deletedMessages:
+        for (final item in items) {
+          if (item is Map &&
+              item['identity'] is String &&
+              item['hash'] is String) {
+            await repo.applyMessageDeletion(
+              item['identity'] as String,
+              item['hash'] as String,
+            );
+            if (item['identity'] == 'B') {
+              await onMessageDeleted?.call(item['hash'] as String);
+            }
+          }
+        }
+      case BackfillPhase.reactions:
+        for (final item in items) {
+          if (item is Map) await repo.applyReaction(item);
+        }
       case BackfillPhase.read:
         for (final m in items) {
           if (m is Map && m['peer'] is String && m['unread'] is int) {

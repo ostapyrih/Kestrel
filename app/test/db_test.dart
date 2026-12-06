@@ -185,7 +185,7 @@ void main() {
 
   test('the only code that deletes chats or messages is '
       'Repo.purgeBridgeAccountData (account A), the vault cache reset, '
-      'Repo._deleteChatRows (scoped by account) and removeVaultHistory '
+      'Repo._deleteChatRows, single-message deletion and removeVaultHistory '
       '(scoped by device)', () {
     final re = RegExp(
       r'''(DELETE\s+FROM\s+(chats|messages|outbox|delivery_log|vault_chats|vault_messages)\b|\.delete\(\s*['"](chats|messages|outbox|delivery_log|vault_chats|vault_messages)['"]|DROP\s+TABLE)''',
@@ -259,6 +259,10 @@ void main() {
 
         deleteRows = take('Future<_Deleted> _deleteChatRows(');
         vaultRemoval = take('Future<void> removeVaultHistory(');
+        final messageRemoval = take('Future<void> _deleteMessageRow(');
+        final vaultCopyRemoval = take('Future<void> _rememberMessageDeletion(');
+        expect(messageRemoval, contains("whereArgs: [row.id]"));
+        expect(vaultCopyRemoval, contains("where: 'lxmf_hash = ?'"));
       }
       if (re.hasMatch(src)) offenders.add(f.path);
     }

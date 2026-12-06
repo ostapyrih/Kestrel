@@ -382,6 +382,11 @@ class BridgeService {
     _upstreamUp = h.compatOk;
     _ownField = h.device.isField;
     try {
+      if (h.canReact &&
+          await repo.getSetting(SettingKeys.bridgeReactionState) != h.stateId) {
+        await store.resetCursors();
+        await repo.setSetting(SettingKeys.bridgeReactionState, h.stateId);
+      }
       await repo.setSetting(
         SettingKeys.bridgeOwnRoles,
         h.device.roles.join(','),
@@ -537,68 +542,96 @@ class BridgeService {
     }
   }
 
+  Future<MessagesResult> _readMessagePage(
+    int chatId,
+    String peer,
+    int limit, {
+    int? after,
+    int? before,
+  }) async {
+    final page = MessagesResult.fromMap(
+      await _api!.call('/get_messages', {
+        'peer': peer,
+        'limit': limit,
+        'after_id': ?after,
+        'before_id': ?before,
+        if (_api?.linkUp == true && (_statusNow.hello?.canReact ?? false))
+          'include_reactions': true,
+      }),
+    );
+    for (final m in page.messages) {
+      await store.upsertMessage(chatId, m);
+    }
+    for (final reaction in page.reactions) {
+      await store.cacheReaction(reaction);
+    }
+    if (page.newestId case final cursor?) {
+      await store.saveMessageCursor(chatId, cursor);
+    }
+    return page;
+  }
+
   /// Fetches new messages of one conversation (catch-up after the stored
   /// highest id, tail for a new one) and refreshes open outgoing states.
   Future<void> _fetchConversation(int chatId, String peer) async {
-    final chat = await repo.chat(chatId);
-    final last = chat?.bridgeLastId;
+    final last = (await repo.chat(chatId))?.bridgeLastId;
     if (last == null) {
-      final r = MessagesResult.fromMap(
-        await _api!.call('/get_messages', {'peer': peer, 'limit': 50}),
-      );
-      for (final m in r.messages) {
-        await store.upsertMessage(chatId, m);
-      }
-      if (!r.hasMore) await store.setOlderDone(chatId, true);
+      await _readOlderMessages(chatId, peer, null);
       return;
     }
     var after = last;
     var gap = false;
     while (true) {
-      final r = MessagesResult.fromMap(
-        await _api!.call('/get_messages', {
-          'peer': peer,
-          'after_id': after,
-          'limit': 100,
-        }),
-      );
-      for (final m in r.messages) {
-        await store.upsertMessage(chatId, m);
-        if (m.id != null && m.id! > after) after = m.id!;
+      final page = await _readMessagePage(chatId, peer, 100, after: after);
+      final previous = after;
+      if (page.pageCursor case final cursor? when cursor > after) {
+        after = cursor;
       }
-      gap = gap || r.gap;
-      if (!r.hasMore || r.messages.isEmpty) break;
+      for (final m in page.messages) {
+        if (m.id case final id? when id > after) after = id;
+      }
+      gap = gap || page.gap;
+      if (!page.hasMore || after == previous) break;
     }
     if (gap || await store.hasOpenOutgoing(chatId)) {
-      // a delivery-state change only marks the conversation changed (spec 6.2)
-      final r = MessagesResult.fromMap(
-        await _api!.call('/get_messages', {'peer': peer, 'limit': 50}),
-      );
-      for (final m in r.messages) {
-        await store.upsertMessage(chatId, m);
+      // A delivery-state change only marks the conversation changed.
+      await _readMessagePage(chatId, peer, 50);
+    }
+  }
+
+  Future<bool> _readOlderMessages(int chatId, String peer, int? before) async {
+    var cursor = before;
+    while (true) {
+      final page = await _readMessagePage(chatId, peer, 50, before: cursor);
+      final ids = [?page.pageCursor, for (final m in page.messages) ?m.id]
+        ..sort();
+      final next = ids.firstOrNull;
+      if (next != null) await store.setOlderCursor(chatId, next);
+      if (!page.hasMore) {
+        await store.setOlderDone(chatId, true);
+        return false;
       }
+      if (page.messages.isNotEmpty ||
+          next == null ||
+          (cursor != null && next >= cursor)) {
+        return true;
+      }
+      // A page may contain only reactions. Keep going to the chat messages.
+      cursor = next;
     }
   }
 
   /// Pages back in a chat; returns true if there may be more.
   Future<bool> loadOlder(int chatId) async {
-    final api = _api;
-    final chat = await repo.chat(chatId);
-    if (api == null || chat?.peerHash == null) return false;
-    final before = await store.minBridgeId(chatId);
-    final r = MessagesResult.fromMap(
-      await api.call('/get_messages', {
-        'peer': chat!.peerHash,
-        'limit': 50,
-        'before_id': ?before,
-      }),
+    final peer = (await repo.chat(chatId))?.peerHash;
+    if (_api == null || peer == null) return false;
+    final more = await _readOlderMessages(
+      chatId,
+      peer,
+      await store.minBridgeId(chatId),
     );
-    for (final m in r.messages) {
-      await store.upsertMessage(chatId, m);
-    }
     await store.dropIfEmpty(chatId);
-    if (!r.hasMore) await store.setOlderDone(chatId, true);
-    return r.hasMore;
+    return more;
   }
 
   /// The bridge can delete a conversation for all devices and is connected.
@@ -698,13 +731,22 @@ class BridgeService {
         await store.upsertMessage(chatId, m);
         await store.dropIfEmpty(chatId);
       case 'lxmf.state':
+        final hash = d['hash'] as String?;
+        final state = (d['state'] as String?) ?? '';
+        if (hash != null &&
+            (terminalMessageStates.contains(state) || state == 'sent') &&
+            await repo.finishBridgeReaction(hash)) {
+          return;
+        }
         final known = await store.applyState(
-          hash: d['hash'] as String?,
+          hash: hash,
           cmdId: d['cmd_id'] as String?,
-          state: (d['state'] as String?) ?? '',
+          state: state,
           method: d['method'] as String?,
         );
         if (!known) unawaited(Future(() => resync()));
+      case 'lxmf.reaction':
+        await store.cacheReaction(BridgeReaction.fromMap(d));
       case 'chat_deleted':
         final peer = d['peer'];
         final before = asDouble(d['before_ts']);
@@ -760,6 +802,23 @@ class BridgeService {
 
   bool get _canSendNow =>
       (_api?.linkUp ?? false) || (_api?.canFallback ?? false);
+
+  Future<void> addReaction(String peer, String target, String emoji) async {
+    final api = _api;
+    if (api == null || !api.linkUp || !(_statusNow.hello?.canReact ?? false)) {
+      throw BridgeTransportError('Bridge reactions need a compatible Link');
+    }
+    final reactions = (await repo.chatReactions(peer, identity: 'A'))[target];
+    if (reactions?.any((r) => r.mine && r.emoji == emoji) ?? false) return;
+    final cmdId = newCmdId();
+    final response = await api.call('/send_reaction', {
+      'cmd_id': cmdId,
+      'to': peer,
+      'target': target,
+      'emoji': emoji,
+    });
+    await store.cacheReaction(BridgeReaction.fromMap(response));
+  }
 
   /// Queues [text] as A in A chat [chatId]. The outbox row freezes sender A
   /// and route `via_bridge`; nothing is sent before it is stored.

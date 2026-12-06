@@ -8,11 +8,27 @@ import 'package:kestrel/screens/chat_screen.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/screens/home_shell.dart';
 import 'package:kestrel/screens/new_chat_screen.dart';
+import 'package:kestrel/storage/repo.dart';
 import 'package:kestrel/theme/kestrel_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'support/fixtures.dart';
+
+class _MessageActionsNode extends FakeNode {
+  final reacted = <(int, String)>[];
+  final deletedMessages = <int>[];
+
+  @override
+  Future<void> toggleReaction(MessageRow message, String emoji) async {
+    reacted.add((message.id, emoji));
+  }
+
+  @override
+  Future<void> deleteMessage(MessageRow message) async {
+    deletedMessages.add(message.id);
+  }
+}
 
 void main() {
   Future<void> show(
@@ -20,6 +36,7 @@ void main() {
     Widget home, {
     Size size = const Size(420, 860),
     bool bridgeEnabled = false,
+    FakeNode? node,
   }) async {
     tester.platformDispatcher.localeTestValue = const Locale('uk');
     tester.platformDispatcher.localesTestValue = [const Locale('uk')];
@@ -33,6 +50,7 @@ void main() {
         overrides: fixtureOverrides(
           conn: NodeConnection.online,
           bridgeEnabled: bridgeEnabled,
+          node: node,
         ),
         child: KestrelApp(home: home),
       ),
@@ -114,6 +132,26 @@ void main() {
       expect(find.text('Скоро'), findsNWidgets(6));
     });
 
+    testWidgets('phone: composer buttons are centered beside the input', (
+      tester,
+    ) async {
+      await show(tester, const ChatScreen(chatId: 1));
+      final input = find.byKey(const ValueKey('composer-input'));
+      final attach = find.byKey(const ValueKey('composer-attach'));
+      final voice = find.byKey(const ValueKey('composer-voice'));
+      final send = find.byKey(const ValueKey('composer-send'));
+
+      for (final text in ['', 'Перший рядок\nДругий рядок']) {
+        await tester.enterText(input, text);
+        await tester.pump();
+
+        final center = tester.getCenter(input).dy;
+        expect(tester.getCenter(attach).dy, closeTo(center, 0.01));
+        expect(tester.getCenter(voice).dy, closeTo(center, 0.01));
+        expect(tester.getCenter(send).dy, closeTo(center, 0.01));
+      }
+    });
+
     testWidgets('message sheet: copy buttons, facts, log', (tester) async {
       await show(tester, const ChatScreen(chatId: 1));
       await tester.longPress(find.text('Вітаю, як справи?'));
@@ -126,6 +164,34 @@ void main() {
       expect(find.byKey(const ValueKey('detail-copy-text')), findsOneWidget);
       expect(find.byKey(const ValueKey('detail-copy-hash')), findsOneWidget);
       expect(find.text('Журнал доставки'), findsOneWidget);
+    });
+
+    testWidgets('lifted menu routes reaction taps and confirms deletion', (
+      tester,
+    ) async {
+      final node = _MessageActionsNode();
+      await show(tester, const ChatScreen(chatId: 1), node: node);
+      Future<void> openMenu() async {
+        await tester.longPress(find.text('Вітаю, як справи?'));
+        await tester.pumpAndSettle();
+      }
+
+      const reaction = ValueKey('reaction-pick-❤️');
+      await openMenu();
+      await tester.tap(find.byKey(reaction));
+      await tester.pumpAndSettle();
+      await openMenu();
+      await tester.tap(find.byKey(reaction));
+      await tester.pumpAndSettle();
+      expect(node.reacted, [(2, '❤️'), (2, '❤️')]);
+
+      await openMenu();
+      await tester.tap(find.byKey(const ValueKey('msg-menu-delete-mine')));
+      await tester.pumpAndSettle();
+      expect(node.deletedMessages, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('msg-delete-confirm')));
+      await tester.pumpAndSettle();
+      expect(node.deletedMessages, [2]);
     });
 
     testWidgets('contact sheet: address, rename field, QR', (tester) async {

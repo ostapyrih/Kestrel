@@ -442,6 +442,7 @@ class BridgeConnection implements BridgeApi {
         '/hello',
         {
           'protocol_version': bridgeProtocolVersion,
+          'max_protocol_version': bridgeMaxProtocolVersion,
           'client': clientName,
           if (_deviceName != null) 'name': _deviceName,
           if (_platform != null) 'platform': _platform,
@@ -489,6 +490,7 @@ class BridgeConnection implements BridgeApi {
         try {
           await _request(link, '/hello', {
             'protocol_version': bridgeProtocolVersion,
+            'max_protocol_version': bridgeMaxProtocolVersion,
           }, keepaliveTimeout);
           misses = 0;
         } on BridgeError {
@@ -598,6 +600,7 @@ class BridgeConnection implements BridgeApi {
   static bool lxmfAllowed(String path) =>
       path != '/subscribe' &&
       path != '/delete_chat' && // Link only: over LXMF it would just hang
+      path != '/send_reaction' &&
       !path.startsWith('/devices/') &&
       !path.startsWith('/vault/');
 

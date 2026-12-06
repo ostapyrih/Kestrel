@@ -126,6 +126,13 @@ final deliveryLogProvider = StreamProvider.family<List<LogRow>, int>((ref, id) {
   return repo.watch(() => repo.log(id));
 });
 
+final chatReactionsProvider = StreamProvider.autoDispose
+    .family<Map<String, List<MessageReaction>>, (String, String)>((ref, key) {
+      final repo = ref.watch(repoProvider);
+      final (identity, peer) = key;
+      return repo.watch(() => repo.chatReactions(peer, identity: identity));
+    });
+
 /// Peers heard most recently ("heard nearby" in a new chat).
 final peersProvider = StreamProvider<List<PeerRow>>((ref) {
   final repo = ref.watch(repoProvider);

@@ -64,6 +64,9 @@ class Strings {
     'msg_delete_mine': 'Видалити в мене',
     'reactions_soon': 'Реакції: скоро',
     'reactions_more': 'Інші реакції',
+    'msg_delete_mine_body':
+        'Повідомлення буде видалено з Kestrel на твоїх спарених пристроях.',
+    'msg_action_failed': 'Не вдалося виконати дію з повідомленням.',
     'route_direct': 'напряму',
     'route_opportunistic': 'одним пакетом',
     'sent_at': 'Надіслано',
@@ -562,6 +565,9 @@ class Strings {
     'msg_delete_mine': 'Delete for me',
     'reactions_soon': 'Reactions: soon',
     'reactions_more': 'More reactions',
+    'msg_delete_mine_body':
+        'The message will be deleted from Kestrel on your paired devices.',
+    'msg_action_failed': 'Could not complete the message action.',
     'route_direct': 'direct',
     'route_opportunistic': 'single packet',
     'sent_at': 'Sent',

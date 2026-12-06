@@ -162,6 +162,15 @@ class Peer:
         )
         if len(content) <= 2048:
             info["content"] = content.decode("utf-8", "replace")
+        reaction = message.fields.get(LXMF.FIELD_REACTION)
+        if reaction is not None:
+            info["reaction"] = {
+                "target": reaction[LXMF.REACTION_TO].hex(),
+                "emoji": reaction[LXMF.REACTION_CONTENT].decode("utf-8"),
+            }
+        custom = message.fields.get(LXMF.FIELD_CUSTOM_TYPE)
+        if custom == b"ratspeak.chat.v2":
+            info["ratspeak_chat"] = message.fields[LXMF.FIELD_CUSTOM_DATA].hex()
         emit("received", **info)
 
     def watch_sync(self):
@@ -207,7 +216,14 @@ class Peer:
                 content = pseudo_random(c["size"]).hex()[: c["size"]]
             else:
                 content = c["content"]
-            lxm = LXMF.LXMessage(d, self.dest, content, c.get("title", ""), desired_method=method)
+            fields = {}
+            if "reaction" in c:
+                reaction = c["reaction"]
+                fields[LXMF.FIELD_REACTION] = {
+                    LXMF.REACTION_TO: bytes.fromhex(reaction["target"]),
+                    LXMF.REACTION_CONTENT: reaction["emoji"].encode("utf-8"),
+                }
+            lxm = LXMF.LXMessage(d, self.dest, content, c.get("title", ""), fields=fields, desired_method=method)
             if "timestamp" in c:
                 # Same timestamp + content => identical message hash, so one
                 # message can be sent over two routes (dedup tests).

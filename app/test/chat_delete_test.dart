@@ -655,6 +655,42 @@ void main() {
 
     tearDown(() => svc.stop());
 
+    test(
+      'delete for me survives a bridge history replay and advances pagination',
+      () async {
+        await up();
+        final chat = (await svc.store.chatIdForPeer(peer))!;
+        final removed = (await repo.messages(chat)).single;
+        final olderHash = 'ab' * 16;
+        await repo.applyMessageDeletion('A', olderHash);
+        await repo.deleteMessage(removed.id);
+        expect(await repo.log(removed.id), isEmpty);
+        await svc.resync();
+        expect(await repo.messages(chat), isEmpty);
+        expect(api.callsTo('/delete_chat'), isEmpty);
+
+        final survivor = msgMap(2, 'ac' * 16, text: 'survives', ts: 1700000001);
+        final restoredChat = await svc.store.ensureChat(peer);
+        await svc.store.upsertMessage(
+          restoredChat,
+          BridgeMessage.fromMap(survivor),
+        );
+        api.handlers['/get_messages'] = (_) => {
+          'peer': peer,
+          'has_more': true,
+          'gap': false,
+          'messages': [
+            msgMap(1, olderHash, text: 'also deleted', ts: 1699999999),
+          ],
+        };
+        expect(await svc.loadOlder(restoredChat), isTrue);
+        expect(await svc.store.minBridgeId(restoredChat), 1);
+        expect((await repo.messages(restoredChat)).map((m) => m.text), [
+          'survives',
+        ]);
+      },
+    );
+
     test('delete for all: /delete_chat, then the local chat, messages and '
         'unsent ones are gone', () async {
       api.handlers['/delete_chat'] = (a) => {
