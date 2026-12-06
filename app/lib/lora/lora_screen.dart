@@ -60,6 +60,7 @@ class LoraScreen extends ConsumerWidget {
       body: HeaderListLayout(
         card: false,
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        bottomInset: MediaQuery.paddingOf(context).bottom,
         header: [
           _StatusCard(view: v),
           _ChannelCard(
@@ -201,8 +202,8 @@ class _DesktopLora extends ConsumerWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    flex: 6,
+                  SizedBox(
+                    width: DesktopListPane.width,
                     child: card(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -224,7 +225,6 @@ class _DesktopLora extends ConsumerWidget {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    flex: 5,
                     child: card(
                       child: const SingleChildScrollView(
                         child: _ChannelForm(desktop: true),

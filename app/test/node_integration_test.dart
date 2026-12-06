@@ -178,7 +178,7 @@ void main() {
       'cmd': 'send',
       'dest_hash': node.addressHex,
       'content': '',
-      'reaction': {'target': incoming.lxmfHash, 'emoji': '❤️'},
+      'reaction': {'target': incoming.lxmfHash, 'emoji': '❤️', 'packed': true},
     });
     await waitFor(
       'incoming Python reaction is attached to the message',
@@ -230,10 +230,10 @@ void main() {
       'dest_hash': node.addressHex,
       'content': 'Python reply',
       'reply_to': reply['hash'],
-      'reply_quote': 'a reply',
+      'legacy_reply': true,
     });
     await waitFor(
-      'native reply quote is stored with the message text',
+      'legacy reply without a quote resolves the original in this chat',
       () async =>
           (await repo.messages(chat))
               .any((row) => row.text == '> a reply\n\nPython reply'),

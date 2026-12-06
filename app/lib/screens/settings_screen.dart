@@ -70,7 +70,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Row(
       children: [
         SizedBox(
-          width: 280,
+          width: DesktopListPane.width,
           child: _Nav(
             selected: _area,
             onSelect: (a) => setState(() => _area = a),
@@ -174,7 +174,12 @@ class _Hub extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings'))),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          24 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           Card(
             clipBehavior: Clip.antiAlias,

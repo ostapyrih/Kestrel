@@ -3,12 +3,13 @@ import 'dart:typed_data';
 
 import 'package:reticulum/reticulum.dart';
 
+import 'chat_fields.dart';
+
 typedef WireReaction = ({String target, String emoji, bool removed});
 
 const reactionTag = 'reaction:';
 const _ratspeakV2 = 'ratspeak.chat.v2';
 const _ratspeakV1 = 'ratspeak.chat.v1';
-final _hash = RegExp(r'^[0-9a-fA-F]{64}$');
 
 Map<Object?, Object?> reactionFields(WireReaction reaction) {
   final target = fromHex(reaction.target);
@@ -30,50 +31,29 @@ Map<Object?, Object?> reactionFields(WireReaction reaction) {
 }
 
 WireReaction? readReaction(Map<Object?, Object?> fields) {
-  try {
-    final standard = fields[LxmfField.reaction];
-    if (standard is Map) return _reaction(standard[0], standard[1]);
-    final legacy = fields[0x10];
-    if (legacy is Map && legacy.containsKey('reaction_to')) {
-      return _reaction(legacy['reaction_to'], legacy['emoji']);
-    }
-    final type = _text(fields[LxmfField.customType]);
-    final bytes = fields[LxmfField.customData];
-    if ((type == _ratspeakV2 || type == _ratspeakV1) &&
-        bytes is Uint8List &&
-        bytes.length <= 512) {
-      final data = unpackb(bytes);
-      if (data is Map &&
-          data['kind'] == 'reaction' &&
-          const {'add', 'remove'}.contains(data['action'])) {
-        return _reaction(
-          data['target'],
-          data['emoji'],
-          removed: data['action'] == 'remove',
-        );
-      }
-    }
-  } on FormatException {
-    return null;
-  } on MsgPackException {
-    return null;
+  final standard = chatFieldMap(fields[LxmfField.reaction]);
+  final legacy = chatFieldMap(fields[0x10]);
+  final type = chatFieldText(fields[LxmfField.customType]);
+  final envelope = type == _ratspeakV2 || type == _ratspeakV1
+      ? chatFieldMap(fields[LxmfField.customData])
+      : null;
+  if (envelope?['kind'] == 'reaction' && envelope?['action'] == 'remove') {
+    return _reaction(envelope?['target'], envelope?['emoji'], removed: true);
   }
-  return null;
+  return _reaction(
+        standard?[0] ?? standard?['0'],
+        standard?[1] ?? standard?['1'],
+      ) ??
+      _reaction(legacy?['reaction_to'], legacy?['emoji']) ??
+      (envelope?['kind'] == 'reaction' && envelope?['action'] == 'add'
+          ? _reaction(envelope?['target'], envelope?['emoji'])
+          : null);
 }
 
-String? _text(Object? value) => switch (value) {
-  String text => text,
-  Uint8List bytes => utf8.decode(bytes),
-  _ => null,
-};
-
 WireReaction? _reaction(Object? hash, Object? content, {bool removed = false}) {
-  final target = hash is Uint8List && hash.length == 32
-      ? toHex(hash)
-      : _text(hash)?.toLowerCase();
-  final emoji = _text(content);
+  final target = chatFieldHash(hash);
+  final emoji = chatFieldText(content);
   if (target == null ||
-      !_hash.hasMatch(target) ||
       emoji == null ||
       emoji.trim().isEmpty ||
       utf8.encode(emoji).length > 64) {

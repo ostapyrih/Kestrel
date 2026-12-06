@@ -16,7 +16,7 @@
 </helmet>
 <div class="screen t-{{theme}}" style="width: 390px; height: 844px">
 
-  <div style="position: absolute; inset: 0; padding: 238px 0 120px 0; display: flex; flex-direction: column">
+  <div class="tab-scroll" style="position: absolute; inset: 0; padding: 238px 0 120px 0; display: flex; flex-direction: column">
     <sc-for list="{{nodes}}" as="n" hint-placeholder-count="8">
       <dc-import name="ListRow" title="{{n.name}}" sub="{{n.line}}" kind="{{n.type}}" lora="{{n.isLora}}" href="{{n.href}}" w="{{ 390 }}" theme="{{theme}}" hint-size="390px,60px"></dc-import>
     </sc-for>

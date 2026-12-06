@@ -1047,6 +1047,17 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     return r.isEmpty ? null : MessageRow.fromMap(r.first);
   }
 
+  Future<String?> messageTextByHash(int chatId, String hash) async {
+    final rows = await _db.query(
+      'messages',
+      columns: ['text'],
+      where: 'chat_id = ? AND lxmf_hash = ?',
+      whereArgs: [chatId, hash],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : rows.first['text'] as String?;
+  }
+
   Future<bool> hasMessageHash(String identity, String lxmfHash) async {
     final r = await _db.rawQuery(
       'SELECT 1 FROM messages m JOIN accounts a ON a.id = m.account_id '

@@ -220,6 +220,8 @@
 .h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.5px; }
 .h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .body { position: absolute; inset: 0; padding: 112px 16px 124px 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+.tab-scroll { overflow-y: auto; }
+.tab-scroll > * { flex-shrink: 0; }
 .body-sub { padding-bottom: 32px; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; }

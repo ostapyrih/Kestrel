@@ -375,6 +375,7 @@ class _BrowserNodesState extends ConsumerState<BrowserNodesList> {
     final all = ref.watch(nomadNodesProvider).value ?? const [];
     final list = _filterNodes(all, _search.text, _sort);
     return HeaderListLayout(
+      bottomInset: MediaQuery.paddingOf(context).bottom,
       header: [
         SearchField(
           key: const ValueKey('nn-search'),
@@ -417,7 +418,12 @@ class BrowserBookmarksList extends ConsumerWidget {
     final store = ref.read(nomadServiceProvider).store;
     final s = Strings.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        14,
+        16,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         SectionTitle(nt(context, 'nn_tab_bookmarks')),
         const SizedBox(height: 8),
@@ -1449,7 +1455,12 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
       wrapAll: _wrapAll,
       padding: widget.desktop
           ? const EdgeInsets.fromLTRB(40, 28, 40, 28)
-          : const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          : EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              24 + MediaQuery.paddingOf(context).bottom,
+            ),
       onZoomChanged: (z) => _savePrefs(zoom: z),
       onLink: (target, data) => c.followLink(target, data),
       loadImage: c.loadImage,

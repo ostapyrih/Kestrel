@@ -303,7 +303,7 @@ class MessagesTest(ServiceBase):
         self.assertEqual(len(self.fake.messages[PEER]), 2)
 
         reaction = self.fake.add_message(PEER, "")
-        reaction.update(hash="cd" * 32, is_reaction=True, reaction_to=parent["hash"], reaction_emoji="👍")
+        reaction.update(hash="cd" * 32, reaction_to=parent["hash"], reaction_emoji="👍")
         await self.svc.on_event({"type": "lxmf.delivery", "lxmf_message": reaction})
         self.assertEqual(self.published[-1]["event"], "lxmf.reaction")
         self.assertTrue(self.published[-1]["data"]["incoming"])
@@ -315,6 +315,15 @@ class MessagesTest(ServiceBase):
         self.assertEqual(current["result"]["messages"], [])
         self.assertEqual(current["result"]["reactions"], [result["result"]])
         self.assertEqual(current["result"]["page_cursor"], result["result"]["id"])
+
+    async def test_meshchatx_reply_quote_reaches_the_app_as_text(self):
+        message = self.fake.add_message(PEER, "Good")
+        message["reply_to_hash"] = "ab" * 32
+        message["fields"] = {"reply_quoted_content": "How are you?"}
+        await self.svc.on_event({"type": "lxmf.delivery", "lxmf_message": message})
+        self.assertEqual(self.published[-1]["data"]["text"], "> How are you?\n\nGood")
+        response = await self.call("/get_messages", {"peer": PEER})
+        self.assertEqual(response["result"]["messages"][-1]["text"], "> How are you?\n\nGood")
 
     async def test_latest_before_after(self):
         for i in range(30):

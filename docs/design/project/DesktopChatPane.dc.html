@@ -45,7 +45,7 @@
   <dc-import name="Composer" desktop="{{ true }}" w="{{w}}" attach="DesktopAttach.dc.html" voice="DesktopVoice.dc.html" theme="{{theme}}" hint-size="100%,70px"></dc-import>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1016},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1016,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":996},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":996,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     const msgs = [
@@ -57,7 +57,7 @@ class Component extends DCLogic {
     ];
     return {
       theme: this.props.theme ?? 'kestrel',
-      w: this.props.w ?? 1016,
+      w: this.props.w ?? 996,
       msgs: msgs.map((m) => ({
         ...m,
         isText: !m.kind, isLocation: m.kind === 'location', isVoice: m.kind === 'voice', lora: !!m.lora,

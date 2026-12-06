@@ -22,12 +22,12 @@
   <dc-import name="Composer" quote="Бачу тебе на карті, я біля мосту" quote-label="Відповідь Оксані" cancel-quote="Desktop.dc.html" desktop="{{ true }}" w="{{w}}" attach="DesktopAttach.dc.html" voice="DesktopVoice.dc.html" theme="{{theme}}" hint-size="100%,128px"></dc-import>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1016},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1016,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":996},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":996,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
     return {
       theme: this.props.theme ?? 'kestrel',
-      w: this.props.w ?? 1016,
+      w: this.props.w ?? 996,
     };
   }
 }

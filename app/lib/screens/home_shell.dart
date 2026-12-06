@@ -157,7 +157,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!didPop) go(HomeSection.chats);
       },
       child: Scaffold(
-        extendBody: section == HomeSection.chats,
+        extendBody: true,
         body: pages,
         bottomNavigationBar: SectionTabBar(selected: section, onSelect: go),
       ),
