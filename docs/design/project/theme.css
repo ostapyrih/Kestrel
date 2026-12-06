@@ -199,14 +199,14 @@
 /* Floating composer and navigation surfaces share the same soft glass edge. */
 .glass.glass-frosted {
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--glass-hi) 42%, transparent), transparent 68%),
+    linear-gradient(180deg, color-mix(in srgb, var(--glass-hi) 18%, transparent), transparent 42%),
     color-mix(in srgb, var(--glass) 88%, transparent);
   -webkit-backdrop-filter: blur(26px) saturate(145%);
   backdrop-filter: blur(26px) saturate(145%);
 }
 .glass.glass-frosted-side {
   background:
-    linear-gradient(to left, color-mix(in srgb, var(--glass-hi) 80%, transparent), transparent 68%),
+    linear-gradient(to left, color-mix(in srgb, var(--glass-hi) 28%, transparent), transparent 42%),
     color-mix(in srgb, var(--glass) 78%, transparent);
 }
 @media (prefers-reduced-transparency: reduce) {

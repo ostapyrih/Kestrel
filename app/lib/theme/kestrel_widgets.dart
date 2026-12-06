@@ -52,13 +52,13 @@ class GlassSurface extends StatelessWidget {
                 colors: [
                   Color.alphaBlend(
                     c.glassHi.withValues(
-                      alpha: c.glassHi.a * (frostedSide ? .8 : .42),
+                      alpha: c.glassHi.a * (frostedSide ? .28 : .18),
                     ),
                     tint,
                   ),
                   tint,
                 ],
-                stops: const [0, .68],
+                stops: const [0, .42],
               )
             : null,
         borderRadius: borderRadius,
