@@ -32,9 +32,9 @@
 class Component extends DCLogic {
   renderVals() {
     const items = this.props.items ?? [
-      { label: 'Відповісти', soon: true },
+      { label: 'Відповісти', href: 'Reply.dc.html' },
       { label: 'Копіювати текст', keys: 'Ctrl+C' },
-      { label: 'Переслати', soon: true },
+      { label: 'Переслати', href: 'Forward.dc.html' },
       { label: 'Деталі доставки', href: 'MessageSheet.dc.html' },
       { label: 'Видалити в мене', danger: true }
     ];

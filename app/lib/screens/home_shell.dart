@@ -199,6 +199,7 @@ class SectionTabBar extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
           child: GlassSurface(
+            frosted: true,
             borderRadius: BorderRadius.circular(34),
             padding: const EdgeInsets.all(6),
             child: SizedBox(

@@ -19,12 +19,14 @@ class GlassSurface extends StatelessWidget {
     required this.child,
     this.borderRadius = BorderRadius.zero,
     this.border = true,
+    this.frosted = false,
     this.padding,
   });
 
   final Widget child;
   final BorderRadius borderRadius;
   final bool border;
+  final bool frosted;
   final EdgeInsetsGeometry? padding;
 
   @override
@@ -34,6 +36,20 @@ class GlassSurface extends StatelessWidget {
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: solid ? c.surface : c.glass,
+        gradient: !solid && frosted
+            ? LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.alphaBlend(
+                    c.glassHi.withValues(alpha: c.glassHi.a * .42),
+                    c.glass.withValues(alpha: c.glass.a * .88),
+                  ),
+                  c.glass.withValues(alpha: c.glass.a * .88),
+                ],
+                stops: const [0, .68],
+              )
+            : null,
         borderRadius: borderRadius,
         border: border ? Border.all(color: c.glassLine) : null,
       ),
@@ -43,7 +59,10 @@ class GlassSurface extends StatelessWidget {
     return ClipRRect(
       borderRadius: borderRadius,
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(
+          sigmaX: frosted ? 22 : 18,
+          sigmaY: frosted ? 22 : 18,
+        ),
         child: box,
       ),
     );
@@ -1182,12 +1201,20 @@ class Composer extends StatelessWidget {
     required this.onSend,
     required this.onAttach,
     this.onKey,
+    this.quote,
+    this.quoteLabel,
+    this.hint,
+    this.onCancelQuote,
     this.desktop = false,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
-  final VoidCallback onSend;
+  final VoidCallback? onSend;
+  final String? quote;
+  final String? quoteLabel;
+  final String? hint;
+  final VoidCallback? onCancelQuote;
   final VoidCallback onAttach;
 
   /// Hardware keys of the field (Enter sends).
@@ -1211,7 +1238,9 @@ class Composer extends StatelessWidget {
         textCapitalization: TextCapitalization.sentences,
         style: TextStyle(fontSize: desktop ? 14.5 : 15),
         decoration: InputDecoration(
-          hintText: desktop ? s.t('message_hint_desktop') : s.t('message_hint'),
+          hintText:
+              hint ??
+              (desktop ? s.t('message_hint_desktop') : s.t('message_hint')),
           border: InputBorder.none,
           enabledBorder: InputBorder.none,
           focusedBorder: InputBorder.none,
@@ -1219,7 +1248,7 @@ class Composer extends StatelessWidget {
           isDense: true,
           contentPadding: const EdgeInsets.symmetric(vertical: 10),
         ),
-        onSubmitted: (_) => onSend(),
+        onSubmitted: (_) => onSend?.call(),
       ),
     );
     final voice = RoundIconButton(
@@ -1232,10 +1261,65 @@ class Composer extends StatelessWidget {
       size: 36,
       iconSize: 18,
     );
+    final preview = quote == null
+        ? null
+        : Padding(
+            padding: EdgeInsets.fromLTRB(
+              desktop ? 20 : 12,
+              0,
+              desktop ? 20 : 12,
+              4,
+            ),
+            child: GlassSurface(
+              frosted: true,
+              borderRadius: BorderRadius.circular(14),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: c.accent, width: 3),
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              quoteLabel ?? '',
+                              style: TextStyle(
+                                color: c.accentText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              quote!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: s.t('cancel'),
+                    onPressed: onCancelQuote,
+                    icon: const Icon(Icons.close, size: 18),
+                  ),
+                ],
+              ),
+            ),
+          );
+    final Widget controls;
     if (desktop) {
-      return Padding(
+      controls = Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
         child: GlassSurface(
+          frosted: true,
           borderRadius: BorderRadius.circular(16),
           padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
           child: Row(
@@ -1262,50 +1346,57 @@ class Composer extends StatelessWidget {
           ),
         ),
       );
-    }
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
-        child: Row(
-          children: [
-            GlassSurface(
-              borderRadius: BorderRadius.circular(23),
-              child: RoundIconButton(
-                key: const ValueKey('composer-attach'),
-                kicon: KIcons.plus,
-                tooltip: s.t('attach'),
-                size: 46,
-                outlined: false,
-                onPressed: onAttach,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: GlassSurface(
+    } else {
+      controls = SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+          child: Row(
+            children: [
+              GlassSurface(
+                frosted: true,
                 borderRadius: BorderRadius.circular(23),
-                padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
-                child: Row(
-                  children: [
-                    Expanded(child: input),
-                    voice,
-                    const SizedBox(width: 4),
-                    RoundIconButton(
-                      key: const ValueKey('composer-send'),
-                      kicon: KIcons.send,
-                      tooltip: s.t('send'),
-                      filled: true,
-                      size: 36,
-                      iconSize: 18,
-                      onPressed: onSend,
-                    ),
-                  ],
+                child: RoundIconButton(
+                  key: const ValueKey('composer-attach'),
+                  kicon: KIcons.plus,
+                  tooltip: s.t('attach'),
+                  size: 46,
+                  outlined: false,
+                  onPressed: onAttach,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              Expanded(
+                child: GlassSurface(
+                  frosted: true,
+                  borderRadius: BorderRadius.circular(23),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
+                  child: Row(
+                    children: [
+                      Expanded(child: input),
+                      voice,
+                      const SizedBox(width: 4),
+                      RoundIconButton(
+                        key: const ValueKey('composer-send'),
+                        kicon: KIcons.send,
+                        tooltip: s.t('send'),
+                        filled: true,
+                        size: 36,
+                        iconSize: 18,
+                        onPressed: onSend,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+      );
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [?preview, controls],
     );
   }
 }

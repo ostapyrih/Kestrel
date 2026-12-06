@@ -214,5 +214,29 @@ void main() {
     expect(await repo.log(incoming.id), isEmpty);
     expect(await repo.chatReactions(peer.destHash), isEmpty);
     expect(await repo.isMessageDeleted('B', incoming.lxmfHash!), isTrue);
+
+    final replyId = await node.sendMessage(chat, 'a reply', replyTo: m);
+    final reply = await peer.waitFor('received');
+    expect(reply['content'], 'a reply');
+    expect(reply['reply_to'], m.lxmfHash);
+    expect(reply['reply_quote'], m.text);
+    expect(
+      (await repo.message(replyId))!.text,
+      '> hello from the app\n\na reply',
+    );
+
+    peer.send({
+      'cmd': 'send',
+      'dest_hash': node.addressHex,
+      'content': 'Python reply',
+      'reply_to': reply['hash'],
+      'reply_quote': 'a reply',
+    });
+    await waitFor(
+      'native reply quote is stored with the message text',
+      () async =>
+          (await repo.messages(chat))
+              .any((row) => row.text == '> a reply\n\nPython reply'),
+    );
   });
 }

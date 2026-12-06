@@ -45,14 +45,17 @@ class FakeNode extends Fake implements NodeService {
 
   /// Messages sent with "send via node".
   final viaNodeSent = <(int, String)>[];
+  final replyTargets = <int>[];
 
   @override
   Future<int> sendMessage(
     int chatId,
     String text, {
     bool viaNode = false,
+    MessageRow? replyTo,
   }) async {
     sent.add((chatId, text));
+    if (replyTo != null) replyTargets.add(replyTo.id);
     if (viaNode) viaNodeSent.add((chatId, text));
     return 1;
   }

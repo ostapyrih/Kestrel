@@ -195,6 +195,61 @@ void main() {
       expect(node.deletedMessages, [2]);
     });
 
+    testWidgets('reply stages a quote and sends the selected message ID', (
+      tester,
+    ) async {
+      final node = FakeNode();
+      await show(tester, const ChatScreen(chatId: 1), node: node);
+      await tester.longPress(find.text('Вітаю, як справи?'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Відповісти'));
+      await tester.pumpAndSettle();
+      expect(find.text('Відповідь · Ви'), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const ValueKey('composer-input')),
+        'Добре!',
+      );
+      await tester.tap(find.byKey(const ValueKey('composer-send')));
+      await tester.pumpAndSettle();
+      expect(node.sent, [(1, 'Добре!')]);
+      expect(node.replyTargets, [2]);
+      expect(find.text('Відповідь · Ви'), findsNothing);
+    });
+
+    testWidgets('forward selects a chat and sends with or without a comment', (
+      tester,
+    ) async {
+      final node = FakeNode();
+      await show(tester, const ChatsScreen(), node: node);
+      for (final comment in ['', 'Глянь']) {
+        await tester.tap(find.text('Alice'));
+        await tester.pumpAndSettle();
+        await tester.longPress(find.text('Вітаю, як справи?'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Переслати'));
+        await tester.pumpAndSettle();
+        expect(find.text('Переслати в чат'), findsOneWidget);
+        await tester.tap(find.text('Alice'));
+        await tester.pumpAndSettle();
+        expect(find.text('Додати коментар…'), findsOneWidget);
+        if (comment.isNotEmpty) {
+          await tester.enterText(
+            find.byKey(const ValueKey('composer-input')),
+            comment,
+          );
+        }
+        await tester.tap(find.byKey(const ValueKey('composer-send')));
+        await tester.pumpAndSettle();
+        expect(find.text('Додати коментар…'), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('chat-back')));
+        await tester.pumpAndSettle();
+      }
+      expect(node.sent, [
+        (1, 'Переслано\nВітаю, як справи?'),
+        (1, 'Глянь\n\nПереслано\nВітаю, як справи?'),
+      ]);
+    });
+
     testWidgets('contact sheet: address, rename field, QR', (tester) async {
       await show(tester, const ChatScreen(chatId: 1));
       await tester.tap(find.byKey(const ValueKey('chat-title')));
@@ -291,6 +346,36 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
+  });
+
+  testWidgets('desktop: forward uses the selected destination pane', (
+    tester,
+  ) async {
+    final node = FakeNode();
+    await show(
+      tester,
+      const ChatsScreen(),
+      size: const Size(1400, 900),
+      bridgeEnabled: true,
+      node: node,
+    );
+    await tester.tap(find.text('Alice'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.text('Вітаю, як справи?'),
+      buttons: kSecondaryMouseButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Переслати'));
+    await tester.pumpAndSettle();
+    expect(find.text('Переслати в чат'), findsOneWidget);
+    await tester.tap(find.text('Marichka'));
+    await tester.pumpAndSettle();
+    expect(find.text('Додати коментар…'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('composer-send')));
+    await tester.pumpAndSettle();
+    expect(node.sent, [(2, 'Переслано\nВітаю, як справи?')]);
   });
 
   testWidgets('desktop: new chat opens as a dialog over the list', (

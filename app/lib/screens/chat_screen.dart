@@ -22,6 +22,7 @@ import '../theme/kestrel_widgets.dart';
 import 'bridge_widgets.dart';
 import 'chats_screen.dart' show formatChatTime, shortAddress;
 import 'delete_chat.dart';
+import 'home_shell.dart' show HomeSection, homeSectionProvider;
 import 'propagation_widgets.dart';
 import 'vault_widgets.dart';
 import 'widgets.dart';
@@ -42,6 +43,27 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _text = TextEditingController();
   final _focus = FocusNode();
+  MessageRow? _reply;
+  bool _sending = false;
+
+  ForwardDraft? _forward(ForwardDraft? draft) =>
+      draft != null && _chatId != null && draft.chatId == _chatId
+      ? draft
+      : null;
+
+  void _startForward(MessageRow message, bool desktop) {
+    setState(() => _reply = null);
+    ref.read(homeSectionProvider.notifier).select(HomeSection.chats);
+    ref.read(forwardDraftProvider.notifier).set((
+      text: message.text,
+      chatId: null,
+    ));
+    if (desktop && ref.read(selectedChatProvider) == _chatId) {
+      ref.read(selectedChatProvider.notifier).select(null);
+    } else if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
+  }
 
   /// The chat row; null while this is a draft (nothing stored yet).
   late int? _chatId = widget.chatId;
@@ -123,23 +145,52 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _send() async {
-    final t = _text.text.trim();
-    if (t.isEmpty) return;
-    final id = _chatId;
-    if (id != null) {
-      _text.clear();
-      await ref.read(nodeProvider).sendMessage(id, t);
-      return;
-    }
-    final d = widget.draft!;
-    _text.clear();
-    _drafts.set(d.draftKey, '');
-    // first message: creates the chat row, message and outbox row at once
-    final sent = await ref.read(nodeProvider).sendToPeer(d, t);
-    if (mounted) {
-      setState(() => _chatId = sent.chatId);
-      _track(sent.chatId);
-      widget.onCreated?.call(sent.chatId);
+    if (_sending) return;
+    final original = _text.text;
+    final text = original.trim();
+    final forward = _forward(ref.read(forwardDraftProvider));
+    if (text.isEmpty && forward == null) return;
+    final s = Strings.of(context);
+    final reply = _reply;
+    final body = switch ((forward, reply)) {
+      (final draft?, _) => [
+        if (text.isNotEmpty) text,
+        '${s.t('msg_forwarded')}\n${draft.text}',
+      ].join('\n\n'),
+      _ => text,
+    };
+    setState(() => _sending = true);
+    try {
+      final node = ref.read(nodeProvider);
+      final id = _chatId;
+      if (id != null) {
+        await node.sendMessage(
+          id,
+          body,
+          replyTo: forward == null ? reply : null,
+        );
+      } else {
+        final d = widget.draft!;
+        final sent = await node.sendToPeer(d, body);
+        if (!mounted) return;
+        _chatId = sent.chatId;
+        _drafts.set(d.draftKey, '');
+        _track(sent.chatId);
+        widget.onCreated?.call(sent.chatId);
+      }
+      if (!mounted) return;
+      if (_text.text == original) _text.clear();
+      if (forward != null && ref.read(forwardDraftProvider) == forward) {
+        ref.read(forwardDraftProvider.notifier).set(null);
+      }
+      if (_reply == reply) _reply = null;
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(bridgeErrorText(s, e))));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -161,7 +212,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       return KeyEventResult.ignored;
     }
     if (e is KeyUpEvent) return KeyEventResult.handled;
-    if (_text.text.trim().isNotEmpty) {
+    if (_text.text.trim().isNotEmpty ||
+        _forward(ref.read(forwardDraftProvider)) != null) {
       unawaited(_send());
       _focus.requestFocus();
     }
@@ -272,6 +324,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ],
     );
 
+    final forward = _forward(ref.watch(forwardDraftProvider));
     Widget messages(List<MessageRow> list) {
       // newest first (the list is reversed); a day chip above each day
       final items = <Widget>[];
@@ -294,6 +347,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             canRemoveReaction: identity == 'B',
             onReaction: canReact
                 ? (emoji) => ref.read(nodeProvider).toggleReaction(m, emoji)
+                : null,
+            onReply: chat?.isRemote == false && m.text.trim().isNotEmpty
+                ? () {
+                    if (forward != null) {
+                      ref.read(forwardDraftProvider.notifier).set(null);
+                    }
+                    setState(() => _reply = m);
+                    _focus.requestFocus();
+                  }
+                : null,
+            onForward: chat?.isRemote == false && m.text.trim().isNotEmpty
+                ? () => _startForward(m, desktop)
                 : null,
             onDelete: chat?.isRemote == false
                 ? () => ref.read(nodeProvider).deleteMessage(m)
@@ -329,7 +394,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final composer = Composer(
       controller: _text,
       focusNode: _focus,
-      onSend: _send,
+      onSend: _sending ? null : _send,
+      quote: forward?.text ?? _reply?.text,
+      quoteLabel: forward != null
+          ? s.t('msg_forward')
+          : s.t('msg_reply_to', {
+              'name': _reply?.outgoing == true ? s.t('msg_you') : title,
+            }),
+      hint: forward != null ? s.t('msg_forward_comment') : null,
+      onCancelQuote: () {
+        if (forward != null) ref.read(forwardDraftProvider.notifier).set(null);
+        setState(() => _reply = null);
+      },
       onKey: _onKey,
       desktop: desktop,
       onAttach: desktop
@@ -585,12 +661,16 @@ class MessageBubble extends StatelessWidget {
     this.onReaction,
     this.canRemoveReaction = true,
     this.onDelete,
+    this.onReply,
+    this.onForward,
   });
   final MessageRow message;
   final List<MessageReaction> reactions;
   final Future<void> Function(String emoji)? onReaction;
   final bool canRemoveReaction;
   final Future<void> Function()? onDelete;
+  final VoidCallback? onReply;
+  final VoidCallback? onForward;
 
   /// False when the bridge is off: no `B · name` / `A` label in the line.
   final bool showAccount;
@@ -671,6 +751,8 @@ class MessageBubble extends StatelessWidget {
                             onReaction: onReaction,
                             canRemoveReaction: canRemoveReaction,
                             onDelete: onDelete,
+                            onReply: onReply,
+                            onForward: onForward,
                           );
                         }
                       },
@@ -693,6 +775,8 @@ class MessageBubble extends StatelessWidget {
                         onReaction: onReaction,
                         canRemoveReaction: canRemoveReaction,
                         onDelete: onDelete,
+                        onReply: onReply,
+                        onForward: onForward,
                       ),
                       child: bubble,
                     ),
@@ -769,6 +853,8 @@ Future<void> showMessageMenu(
   Future<void> Function(String emoji)? onReaction,
   bool canRemoveReaction = true,
   Future<void> Function()? onDelete,
+  VoidCallback? onReply,
+  VoidCallback? onForward,
 }) async {
   final s = Strings.of(context);
   final desktop = at != null;
@@ -787,14 +873,20 @@ Future<void> showMessageMenu(
       final card = MenuCard(
         key: const ValueKey('message-menu'),
         items: [
-          MenuCardItem(s.t('msg_reply'), soon: true),
+          MenuCardItem(
+            s.t('msg_reply'),
+            onTap: onReply == null ? null : () => pop('reply'),
+          ),
           MenuCardItem(
             s.t('copy_text'),
             key: const ValueKey('msg-menu-copy'),
             keys: desktop ? 'Ctrl+C' : null,
             onTap: () => pop('copy'),
           ),
-          MenuCardItem(s.t('msg_forward'), soon: true),
+          MenuCardItem(
+            s.t('msg_forward'),
+            onTap: onForward == null ? null : () => pop('forward'),
+          ),
           MenuCardItem(
             s.t('msg_details'),
             key: const ValueKey('msg-menu-details'),
@@ -846,7 +938,11 @@ Future<void> showMessageMenu(
     },
   );
   if (!context.mounted) return;
-  if (pick == 'copy') {
+  if (pick == 'reply') {
+    onReply?.call();
+  } else if (pick == 'forward') {
+    onForward?.call();
+  } else if (pick == 'copy') {
     await copyWithSnack(context, m.text);
   } else if (pick == 'details') {
     await showMessageDetails(context, m);
