@@ -338,60 +338,68 @@ class SectionRail extends ConsumerWidget {
     final mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
     return SizedBox(
       width: 84,
-      child: GlassSurface(
-        frosted: true,
-        frostedSide: true,
-        border: false,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(right: BorderSide(color: c.glassLine)),
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 18),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: c.accent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'K',
-                  style: TextStyle(
-                    color: c.onAccent,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Flexible(
+              child: GlassSurface(
+                frosted: true,
+                frostedSide: true,
+                borderRadius: BorderRadius.circular(26),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: c.accent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'K',
+                          style: TextStyle(
+                            color: c.onAccent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      for (final (i, sec) in HomeSection.values.indexed) ...[
+                        Tooltip(
+                          message: '${_labels(s, sec).$2} ($mod${i + 1})',
+                          waitDuration: const Duration(milliseconds: 500),
+                          child: SizedBox(
+                            width: 68,
+                            height: 60,
+                            child: _TabItem(
+                              key: ValueKey('rail-${sec.name}'),
+                              rail: true,
+                              section: sec,
+                              labels: _labels(s, sec),
+                              selected: sec == selected,
+                              badge: sec == HomeSection.chats ? unread : 0,
+                              dot: sec == HomeSection.lora && loraOn,
+                              onTap: () => onSelect(sec),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                      ],
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
-              for (final (i, sec) in HomeSection.values.indexed) ...[
-                Tooltip(
-                  message: '${_labels(s, sec).$2} ($mod${i + 1})',
-                  waitDuration: const Duration(milliseconds: 500),
-                  child: SizedBox(
-                    width: 68,
-                    height: 60,
-                    child: _TabItem(
-                      key: ValueKey('rail-${sec.name}'),
-                      rail: true,
-                      section: sec,
-                      labels: _labels(s, sec),
-                      selected: sec == selected,
-                      badge: sec == HomeSection.chats ? unread : 0,
-                      dot: sec == HomeSection.lora && loraOn,
-                      onTap: () => onSelect(sec),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-              ],
-              const Spacer(),
-              Text('${mod}1…5', style: TextStyle(color: c.muted, fontSize: 11)),
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            Text('${mod}1…5', style: TextStyle(color: c.muted, fontSize: 11)),
+          ],
         ),
       ),
     );

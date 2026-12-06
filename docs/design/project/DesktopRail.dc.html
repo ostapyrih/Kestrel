@@ -14,18 +14,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<nav class="glass glass-frosted glass-frosted-side t-{{theme}}" aria-label="Розділи" style="width: 84px; height: 900px; box-sizing: border-box; border-width: 0 1px 0 0; box-shadow: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+<div class="t-{{theme}}" style="width: 84px; height: 900px; box-sizing: border-box; padding: 14px 8px 12px; display: flex; flex-direction: column; justify-content: space-between; font-family: Inter, system-ui, sans-serif">
+<nav class="glass glass-frosted glass-frosted-side" aria-label="Розділи" style="border-radius: 26px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 4px 6px; color: var(--text)">
   <div style="width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--on-accent); font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 14px">K</div>
   <sc-for list="{{rail}}" as="r" hint-placeholder-count="5">
-    <a href="{{r.href}}" title="{{r.hint}}" style="position: relative; width: 68px; padding: 8px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: {{r.bg}}; color: {{r.fg}}">
+    <a href="{{r.href}}" title="{{r.hint}}" style="position: relative; width: 100%; padding: 8px 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-decoration: none; background: {{r.bg}}; color: {{r.fg}}">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg>
       <span style="font-size: 11px; font-weight: 600">{{r.label}}</span>
       <sc-if value="{{r.hasBadge}}" hint-placeholder-val="{{ false }}"><span class="badge" style="position: absolute; top: 2px; right: 8px; min-width: 18px; height: 18px; font-size: 11px">{{r.badge}}</span></sc-if>
     </a>
   </sc-for>
-  <div style="flex: 1"></div>
-  <span class="muted" style="font-size: 11px">Ctrl+1…5</span>
 </nav>
+<span class="muted" style="align-self: center; font-size: 11px">Ctrl+1…5</span>
+</div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["chats","nodes","browser","lora","settings"],"default":"chats"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":84,"height":900}}'>
 class Component extends DCLogic {
