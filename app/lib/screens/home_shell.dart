@@ -62,8 +62,10 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   final _visited = <HomeSection>{HomeSection.chats};
 
-  static Widget _page(HomeSection s) => switch (s) {
-    HomeSection.chats => const ChatsScreen(),
+  static const _railWidth = 84.0;
+
+  static Widget _page(HomeSection s, bool wide) => switch (s) {
+    HomeSection.chats => ChatsScreen(navigationInset: wide ? _railWidth : 0),
     HomeSection.nodes => const NodesScreen(),
     HomeSection.browser => const NomadScreen(),
     HomeSection.lora => const LoraScreen(),
@@ -111,7 +113,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   enabled: s == section,
                   child: KeyedSubtree(
                     key: ValueKey('section-${s.name}'),
-                    child: _page(s),
+                    child: _page(s, wide),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -130,10 +132,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         child: Focus(
           autofocus: true,
           child: Material(
-            child: Row(
+            child: Stack(
               children: [
-                SectionRail(selected: section, onSelect: go),
-                Expanded(child: pages),
+                Positioned.fill(
+                  left: section == HomeSection.chats ? 0 : _railWidth,
+                  child: pages,
+                ),
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: SectionRail(selected: section, onSelect: go),
+                ),
               ],
             ),
           ),
@@ -147,6 +157,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         if (!didPop) go(HomeSection.chats);
       },
       child: Scaffold(
+        extendBody: section == HomeSection.chats,
         body: pages,
         bottomNavigationBar: SectionTabBar(selected: section, onSelect: go),
       ),
@@ -188,40 +199,36 @@ class SectionTabBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final c = KestrelColors.of(context);
     final unread = ref.watch(unreadTotalProvider).value ?? 0;
     final loraOn = ref.watch(loraOnProvider);
-    return ColoredBox(
-      color: c.bg,
-      child: SafeArea(
-        top: false,
-        minimum: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-          child: GlassSurface(
-            frosted: true,
-            borderRadius: BorderRadius.circular(34),
-            padding: const EdgeInsets.all(6),
-            child: SizedBox(
-              height: 56,
-              child: Row(
-                children: [
-                  for (final (i, sec) in HomeSection.values.indexed) ...[
-                    if (i > 0) const SizedBox(width: 2),
-                    Expanded(
-                      child: _TabItem(
-                        key: ValueKey('tab-${sec.name}'),
-                        section: sec,
-                        labels: _labels(s, sec),
-                        selected: sec == selected,
-                        badge: sec == HomeSection.chats ? unread : 0,
-                        dot: sec == HomeSection.lora && loraOn,
-                        onTap: () => onSelect(sec),
-                      ),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+        child: GlassSurface(
+          frosted: true,
+          borderRadius: BorderRadius.circular(34),
+          padding: const EdgeInsets.all(6),
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                for (final (i, sec) in HomeSection.values.indexed) ...[
+                  if (i > 0) const SizedBox(width: 2),
+                  Expanded(
+                    child: _TabItem(
+                      key: ValueKey('tab-${sec.name}'),
+                      section: sec,
+                      labels: _labels(s, sec),
+                      selected: sec == selected,
+                      badge: sec == HomeSection.chats ? unread : 0,
+                      dot: sec == HomeSection.lora && loraOn,
+                      onTap: () => onSelect(sec),
                     ),
-                  ],
+                  ),
                 ],
-              ),
+              ],
             ),
           ),
         ),
@@ -346,7 +353,6 @@ class SectionRail extends ConsumerWidget {
             Flexible(
               child: GlassSurface(
                 frosted: true,
-                frostedSide: true,
                 borderRadius: BorderRadius.circular(26),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),

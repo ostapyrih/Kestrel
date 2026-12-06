@@ -20,7 +20,6 @@ class GlassSurface extends StatelessWidget {
     this.borderRadius = BorderRadius.zero,
     this.border = true,
     this.frosted = false,
-    this.frostedSide = false,
     this.padding,
   });
 
@@ -28,41 +27,24 @@ class GlassSurface extends StatelessWidget {
   final BorderRadius borderRadius;
   final bool border;
   final bool frosted;
-  final bool frostedSide;
   final EdgeInsetsGeometry? padding;
 
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     final solid = KestrelLook.of(context).lessGlass;
-    final tint = c.glass.withValues(
-      alpha: c.glass.a * (frostedSide ? .78 : .88),
-    );
+    final glassActive = !solid && frosted;
+    final tint = glassActive
+        ? c.glass.withValues(alpha: c.glass.a * .82)
+        : c.glass;
+    final edge = glassActive
+        ? Color.lerp(c.glassLine, c.glassHi, .36)!
+        : c.glassLine;
     final box = DecoratedBox(
       decoration: BoxDecoration(
-        color: solid ? c.surface : c.glass,
-        gradient: !solid && frosted
-            ? LinearGradient(
-                begin: frostedSide
-                    ? Alignment.centerRight
-                    : Alignment.topCenter,
-                end: frostedSide
-                    ? Alignment.centerLeft
-                    : Alignment.bottomCenter,
-                colors: [
-                  Color.alphaBlend(
-                    c.glassHi.withValues(
-                      alpha: c.glassHi.a * (frostedSide ? .28 : .18),
-                    ),
-                    tint,
-                  ),
-                  tint,
-                ],
-                stops: const [0, .42],
-              )
-            : null,
+        color: solid ? c.surface : tint,
         borderRadius: borderRadius,
-        border: border ? Border.all(color: c.glassLine) : null,
+        border: border ? Border.all(color: edge) : null,
       ),
       child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
     );
@@ -71,8 +53,8 @@ class GlassSurface extends StatelessWidget {
       borderRadius: borderRadius,
       child: BackdropFilter(
         filter: ImageFilter.blur(
-          sigmaX: frosted ? 22 : 18,
-          sigmaY: frosted ? 22 : 18,
+          sigmaX: frosted ? 14 : 18,
+          sigmaY: frosted ? 14 : 18,
         ),
         child: box,
       ),

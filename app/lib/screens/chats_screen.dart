@@ -22,7 +22,10 @@ import 'rooms_screen.dart';
 import 'widgets.dart';
 
 class ChatsScreen extends ConsumerStatefulWidget {
-  const ChatsScreen({super.key});
+  const ChatsScreen({super.key, this.navigationInset = 0});
+
+  /// Desktop rail width. The list background extends below the rail.
+  final double navigationInset;
 
   @override
   ConsumerState<ChatsScreen> createState() => _ChatsScreenState();
@@ -124,6 +127,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final c = KestrelColors.of(context);
     final chats = ref.watch(chatsProvider);
     final wide = MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
+    final bottomInset = wide ? 0.0 : MediaQuery.paddingOf(context).bottom;
     final selected = ref.watch(selectedChatProvider);
     final forward = ref.watch(forwardDraftProvider);
     final pickingForward = forward != null && forward.chatId == null;
@@ -142,6 +146,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     Widget tile(ChatRow chat) => ChatTile(
       chat: chat,
       compact: wide,
+      leadingInset: widget.navigationInset,
       selected: wide && selected == chat.id,
       selecting: !pickingForward && sel != null,
       checked: sel?.contains(chat.id) ?? false,
@@ -182,7 +187,12 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final Widget body;
     if (_filter == ChatFilter.rooms && !pickingForward) {
       body = ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.fromLTRB(
+          20 + widget.navigationInset,
+          20,
+          20,
+          20 + bottomInset,
+        ),
         children: [
           Text(
             s.t('rooms_soon'),
@@ -242,7 +252,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
             );
           }
           return ListView.builder(
-            padding: EdgeInsets.only(top: wide ? 0 : 4, bottom: 12),
+            padding: EdgeInsets.only(
+              top: wide ? 0 : 4,
+              bottom: 12 + bottomInset,
+            ),
             itemCount: list.length,
             itemBuilder: (_, i) => tile(list[i]),
           );
@@ -309,10 +322,16 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       backgroundColor: wide ? c.surface : null,
       body: Column(
         children: [
-          header,
+          Padding(
+            padding: EdgeInsets.only(left: widget.navigationInset),
+            child: header,
+          ),
           // bridge off = a plain messenger: no account chips at all
           if (!pickingForward && bridgeMode && _filter != ChatFilter.rooms) ...[
-            const AccountSwitcher(),
+            Padding(
+              padding: EdgeInsets.only(left: widget.navigationInset),
+              child: const AccountSwitcher(),
+            ),
             if (ref.watch(bridgeSyncingProvider).value ?? false)
               RepaintBoundary(
                 child: LinearProgressIndicator(
@@ -347,7 +366,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       child: Row(
         children: [
           Container(
-            width: 340,
+            width: 340 + widget.navigationInset,
             decoration: BoxDecoration(
               border: Border(right: BorderSide(color: c.line)),
             ),
@@ -808,12 +827,14 @@ class ChatTile extends ConsumerWidget {
     this.onLongPress,
     this.onSecondaryTap,
     this.compact = false,
+    this.leadingInset = 0,
   });
   final ChatRow chat;
   final bool selected;
 
   /// Desktop list: 40 px avatars, smaller type (DesktopChatList.dc.html).
   final bool compact;
+  final double leadingInset;
 
   /// Multi-select mode: a check mark replaces the avatar.
   final bool selecting;
@@ -852,7 +873,7 @@ class ChatTile extends ConsumerWidget {
                   border: Border(bottom: BorderSide(color: c.line)),
                 ),
           padding: compact
-              ? const EdgeInsets.symmetric(horizontal: 16, vertical: 9)
+              ? EdgeInsets.fromLTRB(16 + leadingInset, 9, 16, 9)
               : const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
           child: Row(
             children: [
