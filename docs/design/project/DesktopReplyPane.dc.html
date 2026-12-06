@@ -16,14 +16,10 @@
 </helmet>
 <main class="t-{{theme}}" style="width: {{w}}px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); font-family: Inter, system-ui, sans-serif; color: var(--text)">
   <dc-import name="ChatTopBar" desktop="{{ true }}" w="{{w}}" name-text="Оксана" sub="a3f2…9c1e · в мережі · сервер + LoRa" contact="DesktopContact.dc.html" call="DesktopCall.dc.html" theme="{{theme}}" hint-size="100%,69px"></dc-import>
-  <div style="flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden">
-    <div class="bubble in" style="align-self: flex-start">Бачу тебе на карті, я біля мосту</div></div></sc-if>
-        <span class="meta"><sc-if value="{{m.lora}}" hint-placeholder-val="{{ false }}"><span class="tag-lora" style="font-size: 10px">LoRa</span></sc-if>{{m.meta}}</span>
-      </div>
-      </sc-if>
-    </sc-for>
+  <div style="flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: flex-end">
+    <div class="bubble in" style="align-self: flex-start">Бачу тебе на карті, я біля мосту</div>
   </div>
-  <dc-import name="Composer" quote="Бачу тебе на карті, я біля мосту" quote-label="Відповідь Оксані" cancel-quote="Desktop.dc.html" desktop="{{ true }}" w="{{w}}" attach="DesktopAttach.dc.html" voice="DesktopVoice.dc.html" theme="{{theme}}" hint-size="100%,70px"></dc-import>
+  <dc-import name="Composer" quote="Бачу тебе на карті, я біля мосту" quote-label="Відповідь Оксані" cancel-quote="Desktop.dc.html" desktop="{{ true }}" w="{{w}}" attach="DesktopAttach.dc.html" voice="DesktopVoice.dc.html" theme="{{theme}}" hint-size="100%,128px"></dc-import>
 </main>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1016},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1016,"height":900}}'>
