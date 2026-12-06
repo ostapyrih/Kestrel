@@ -759,6 +759,7 @@ class StatusChip extends StatelessWidget {
     super.key,
     this.tone = ChipTone.plain,
     this.dot = false,
+    this.frosted = false,
     this.onTap,
     this.fontSize = 13,
   });
@@ -769,6 +770,7 @@ class StatusChip extends StatelessWidget {
   /// 11 for the small chips inside rows (`голос групи`).
   final double fontSize;
   final bool dot;
+  final bool frosted;
   final VoidCallback? onTap;
 
   @override
@@ -780,35 +782,43 @@ class StatusChip extends StatelessWidget {
       ChipTone.lora => (c.loraSoft, c.lora),
       ChipTone.danger => (c.surface2, c.danger),
     };
-    final chip = Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: tone == ChipTone.plain || tone == ChipTone.danger
-              ? c.line
-              : Colors.transparent,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (dot) ...[
-            Container(
-              width: 7,
-              height: 7,
-              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-          ],
-          Text(
-            label,
-            style: TextStyle(color: fg, fontSize: fontSize),
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dot) ...[
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
           ),
+          const SizedBox(width: 6),
         ],
-      ),
+        Text(
+          label,
+          style: TextStyle(color: fg, fontSize: fontSize),
+        ),
+      ],
     );
+    final chip = frosted
+        ? GlassSurface(
+            frosted: true,
+            borderRadius: BorderRadius.circular(999),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: content,
+          )
+        : Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: tone == ChipTone.plain || tone == ChipTone.danger
+                    ? c.line
+                    : Colors.transparent,
+              ),
+            ),
+            child: content,
+          );
     if (onTap == null) return chip;
     return InkWell(
       borderRadius: BorderRadius.circular(999),
@@ -828,6 +838,7 @@ class RoundIconButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.filled = false,
+    this.frosted = false,
     this.size = 40,
     this.iconSize = 20,
     this.outlined = true,
@@ -840,6 +851,7 @@ class RoundIconButton extends StatelessWidget {
   final String tooltip;
   final VoidCallback? onPressed;
   final bool filled;
+  final bool frosted;
   final double size;
   final double iconSize;
 
@@ -863,7 +875,7 @@ class RoundIconButton extends StatelessWidget {
     Widget button = Material(
       color: filled ? (enabled ? c.accent : c.surface2) : Colors.transparent,
       shape: CircleBorder(
-        side: !filled && outlined && !stub
+        side: !filled && !frosted && outlined && !stub
             ? BorderSide(color: c.glassLine)
             : BorderSide.none,
       ),
@@ -877,6 +889,14 @@ class RoundIconButton extends StatelessWidget {
         ),
       ),
     );
+    if (frosted && !filled) {
+      button = GlassSurface(
+        frosted: true,
+        borderRadius: BorderRadius.circular(size / 2),
+        border: !stub,
+        child: button,
+      );
+    }
     if (stub) {
       button = CustomPaint(
         foregroundPainter: _DashedRRect(
@@ -884,7 +904,7 @@ class RoundIconButton extends StatelessWidget {
           size / 2,
           dash: 4,
           gap: 3,
-          alpha: 1,
+          alpha: frosted ? .65 : 1,
           width: 1.5,
         ),
         child: button,
@@ -1246,6 +1266,7 @@ class Composer extends StatelessWidget {
     );
     final voice = RoundIconButton(
       key: const ValueKey('composer-voice'),
+      frosted: true,
       kicon: KIcons.mic,
       tooltip: s.t('voice_soon'),
       onPressed: null,
@@ -1319,6 +1340,7 @@ class Composer extends StatelessWidget {
             children: [
               RoundIconButton(
                 key: const ValueKey('composer-attach'),
+                frosted: true,
                 kicon: KIcons.plus,
                 tooltip: s.t('attach'),
                 outlined: false,
@@ -1332,6 +1354,7 @@ class Composer extends StatelessWidget {
               const SizedBox(width: 6),
               FilledButton(
                 key: const ValueKey('composer-send'),
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
                 onPressed: onSend,
                 child: Text(s.t('send')),
               ),

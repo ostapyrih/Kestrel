@@ -307,6 +307,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       actions: [
         RoundIconButton(
           key: const ValueKey('chat-call'),
+          frosted: true,
           kicon: KIcons.call,
           tooltip: s.t('call_soon'),
           onPressed: null,
@@ -316,6 +317,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (desktop && chat?.peerHash != null)
           RoundIconButton(
             key: const ValueKey('chat-info'),
+            frosted: true,
             kicon: KIcons.info,
             tooltip: s.t('contact_info'),
             onPressed: openContact,

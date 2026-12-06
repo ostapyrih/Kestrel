@@ -476,6 +476,7 @@ class _ChatsHeader extends ConsumerWidget {
                     ],
                     RoundIconButton(
                       key: const ValueKey('chat-search'),
+                      frosted: true,
                       kicon: searching ? KIcons.close : KIcons.search,
                       tooltip: s.t('search_chats'),
                       onPressed: onSearch,
@@ -636,6 +637,7 @@ class StatusChips extends ConsumerWidget {
       children: [
         StatusChip(
           key: const ValueKey('chip-server'),
+          frosted: true,
           switch (conn) {
             NodeConnection.online => s.t('chip_server'),
             NodeConnection.connecting => s.t('chip_connecting'),
@@ -652,6 +654,7 @@ class StatusChips extends ConsumerWidget {
         // connected, "off" otherwise; opens the LoRa section
         StatusChip(
           key: const ValueKey('chip-lora'),
+          frosted: true,
           lora != null
               ? s.t('chip_lora', {'p': '$lora'})
               : s.t('chip_lora_off'),
@@ -663,6 +666,7 @@ class StatusChips extends ConsumerWidget {
         if (devices > 1)
           StatusChip(
             key: const ValueKey('chip-devices'),
+            frosted: true,
             devicesLabel(s, devices),
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const MyDevicesScreen()),

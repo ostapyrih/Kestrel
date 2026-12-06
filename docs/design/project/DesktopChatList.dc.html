@@ -22,7 +22,7 @@
     </div>
     <input class="input" placeholder="Пошук (Ctrl+K)" aria-label="Пошук" style="font-size: 14px; padding: 8px 12px">
     <div class="seg" style="grid-template-columns: repeat(3, minmax(0, 1fr))" role="tablist" aria-label="Показати"><button role="tab" aria-selected="true">Усі</button><button role="tab" aria-selected="false">Люди</button><button role="tab" aria-selected="false">Кімнати RRC</button></div>
-    <dc-import name="StatusChips" devices-href="DesktopDevices.dc.html" theme="{{theme}}" hint-size="100%,28px"></dc-import>
+    <dc-import name="StatusChips" lora="LoRa · вимк." lora-on="{{ false }}" devices-href="DesktopDevices.dc.html" theme="{{theme}}" hint-size="100%,28px"></dc-import>
   </div>
   <div style="flex: 1; margin-left: -84px; padding-left: 84px; overflow: hidden; display: flex; flex-direction: column">
     <sc-for list="{{chats}}" as="c" hint-placeholder-count="8">

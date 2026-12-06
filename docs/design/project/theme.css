@@ -280,6 +280,7 @@
 /* Planned features: a "Скоро" chip and a dashed outline mark stubs on the mockups. */
 .chip-soon { background: transparent; border: 1px dashed var(--muted); color: var(--muted); font-size: 11px; padding: 2px 8px; }
 .stub { outline: 1.5px dashed var(--muted); outline-offset: -1.5px; }
+.icon-btn.glass-frosted.stub { border-color: transparent; outline-color: color-mix(in srgb, var(--muted) 65%, transparent); }
 
 /* Stylised map: no tiles in mockups, just a ground with a few roads drawn over it. */
 .map { position: relative; overflow: hidden; background: var(--surface-2); }
