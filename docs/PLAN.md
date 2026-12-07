@@ -94,6 +94,23 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 The R2 refactor (split the big screen `build()` methods) was absorbed by the redesign: the screens were rebuilt
 from the shared widgets.
 
+### Attachments and voice (M and V)
+
+Files, images, shared contacts and voice recordings share message-owned storage and
+deletion. Each format has its own preparation, LXMF encoding and chat presentation.
+
+| Format | Preparation and compatibility |
+|---|---|
+| File | Keep the original bytes. Use LXMF `FIELD_FILE_ATTACHMENTS` and show the name, size and save action. |
+| Photo | Read the orientation and resize and compress a copy within the delivery budget. Preserve the original when sent through File. Use LXMF `FIELD_IMAGE` for the inline preview, following Rettui and MeshChatX. |
+| Contact | Share a Kestrel contact's display name and LXMF delivery address. Use a contact card with an explicit open-chat action and a readable name/address fallback. Check peer-client support before defining a structured wire format. |
+| Voice | Record from the composer microphone. Encode short LoRa recordings as Codec2 frames with the matching mode in LXMF `FIELD_AUDIO`, following Rettui and Columba. Verify the supported modes and duration against the actual radio budget. Verify audio interoperability on fast links before choosing their encoding. |
+| Live call | Use a separate LXST session for ringing, media and hang-up. |
+
+Build the handlers on the shared attachment store and verify the wire format against
+peer clients before enabling the corresponding UI. Cross-device byte sync and the
+MeshChatX attachment path are separate follow-ups.
+
 ## 4. Next
 
 Proposed order (the owner decides; batch releases and leave time to test):
