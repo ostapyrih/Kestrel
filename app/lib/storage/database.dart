@@ -420,6 +420,16 @@ CREATE TABLE bridge_reactions (
 )''',
     'CREATE INDEX bridge_reactions_target ON bridge_reactions(peer, target)',
   ]),
+  Migration(16, [
+    '''
+CREATE TABLE message_attachments (
+  message_id INTEGER NOT NULL REFERENCES messages(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  bytes BLOB NOT NULL,
+  PRIMARY KEY (message_id, position)
+)''',
+  ]),
 ];
 
 /// Version of the SYNC SEMANTICS this app implements (what the bridge change
