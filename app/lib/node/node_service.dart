@@ -9,11 +9,13 @@ import '../bridge/bridge_connection.dart';
 import '../bridge/bridge_service.dart';
 import '../storage/chat_target.dart';
 import '../storage/database.dart';
+import '../storage/message_attachment.dart';
 import '../storage/repo.dart';
 import '../group/group_runtime.dart';
 import '../group/group_service.dart';
 import '../nomadnet/browser_sync.dart';
 import '../platform.dart';
+import 'attachment_fields.dart';
 import 'identity_store.dart';
 import 'reaction_fields.dart';
 import 'reply_fields.dart';
@@ -1357,6 +1359,40 @@ class NodeService {
     )).messageId;
   }
 
+  /// Queues files in an existing direct LXMF chat. The file names act as a
+  /// readable fallback on clients that only display the message body.
+  Future<int> sendAttachments(
+    int chatId,
+    List<MessageAttachment> files, {
+    String caption = '',
+  }) async {
+    final attachments = List<MessageAttachment>.of(files);
+    final fields = encodeFileAttachments(attachments);
+    await ready;
+    final chat = await repo.chat(chatId);
+    final peer = chat?.peerHash;
+    if (chat == null ||
+        chat.accountIdentity != 'B' ||
+        chat.kind != 'lxmf' ||
+        chat.isRemote ||
+        peer == null) {
+      throw StateError('attachments require a direct LXMF chat');
+    }
+    if (_current != NodeConnection.online &&
+        attachments.any((file) => file.kind == AttachmentKind.photo)) {
+      throw const AttachmentFastLinkRequired();
+    }
+    return (await _sendB(
+      chatId: chatId,
+      peer: peer,
+      text: caption.trim().isEmpty
+          ? attachments.map((file) => '📎 ${file.name}').join('\n')
+          : caption,
+      fields: fields,
+      attachments: attachments,
+    )).messageId;
+  }
+
   Future<({int messageId, int chatId})> _sendB({
     int? chatId,
     required String peer,
@@ -1365,6 +1401,7 @@ class NodeService {
     String? wireText,
     Map<Object?, Object?>? fields,
     bool viaNode = false,
+    List<MessageAttachment> attachments = const [],
   }) async {
     final method = viaNode ? LxmfMethod.propagated : LxmfMethod.opportunistic;
     final ids = await repo.insertOutgoing(
@@ -1374,6 +1411,7 @@ class NodeService {
       destinationHash: peer,
       text: text,
       route: _routeName(method),
+      attachments: attachments,
       transport: _current == NodeConnection.online
           ? 'tcp'
           : (_anyExtraOnline ? 'lora' : 'none'),
@@ -1459,7 +1497,16 @@ class NodeService {
           await repo.messageTextByHash(chatId, reply.target) ?? '…';
       quote = replyExcerpt(splitQuotedReply(original)?.body ?? original);
     }
-    final text = quotedReplyText(quote, m.contentAsString);
+    final attachments = m.signatureValidated
+        ? readFileAttachments(m.fields)
+        : const <MessageAttachment>[];
+    final body = m.contentAsString;
+    final text = quotedReplyText(
+      quote,
+      body.isEmpty && attachments.isNotEmpty
+          ? attachments.map((file) => '📎 ${file.name}').join('\n')
+          : body,
+    );
     final id = await repo.insertIncoming(
       identity: 'B',
       chatId: chatId,
@@ -1470,6 +1517,7 @@ class NodeService {
       route: _routeName(r.method),
       transport: transportOf(r.interface),
       signatureValid: m.signatureValidated,
+      attachments: attachments,
     );
     if (id < 0) return;
     // forward to the siblings (the receiver dedupes by message hash)

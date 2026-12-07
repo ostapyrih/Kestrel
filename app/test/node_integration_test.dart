@@ -2,10 +2,12 @@
 library;
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/node/identity_store.dart';
 import 'package:kestrel/node/node_service.dart';
+import 'package:kestrel/storage/message_attachment.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
 import 'package:reticulum/reticulum.dart';
@@ -238,5 +240,35 @@ void main() {
           (await repo.messages(chat))
               .any((row) => row.text == '> a reply\n\nPython reply'),
     );
+
+    final fileId = await node.sendAttachments(chat, [
+      MessageAttachment(name: 'note.txt', bytes: Uint8List.fromList([0, 255])),
+    ]);
+    final fileDelivery = await peer.waitFor('received');
+    expect(fileDelivery['files'], [
+      {'name': 'note.txt', 'bytes': '00ff'},
+    ]);
+    expect((await repo.messageAttachments(fileId)).single.bytes, [0, 255]);
+    peer.send({
+      'cmd': 'send',
+      'dest_hash': node.addressHex,
+      'content': '',
+      'files': [
+        {'name': 'photo.jpg', 'bytes': 'ff0001'},
+        {'name': '../escape.jpg', 'bytes': '01'},
+      ],
+    });
+    await waitFor(
+      'incoming file has readable fallback and stored attachment bytes',
+      () async =>
+          (await repo.messages(chat)).any((row) => row.text == '📎 photo.jpg'),
+    );
+    final file = (await repo.messages(chat))
+        .singleWhere((row) => row.text == '📎 photo.jpg');
+    final attachments = await repo.messageAttachments(file.id);
+    expect(attachments.single.name, 'photo.jpg');
+    expect(attachments.single.bytes, [255, 0, 1]);
+    await node.deleteMessage(file);
+    expect(await repo.messageAttachments(file.id), isEmpty);
   });
 }

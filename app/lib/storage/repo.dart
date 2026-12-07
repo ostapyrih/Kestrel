@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../nomadnet/browser_sync.dart';
 import '../notifications/notification_models.dart';
 import 'database.dart';
+import 'message_attachment.dart';
 
 /// Delivery status shown on a message (docs/PLAN.md section 2.3).
 abstract final class MsgStatus {
@@ -1476,6 +1477,39 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
   Future<bool> applySyncedDelete(String peerHash, int beforeTsMs) =>
       deleteOwnChatBefore(groupTombstoneId, peerHash, beforeTsMs);
 
+  Future<List<MessageAttachment>> messageAttachments(int messageId) async {
+    final rows = await _db.query(
+      'message_attachments',
+      where: 'message_id = ?',
+      whereArgs: [messageId],
+      orderBy: 'position',
+    );
+    return [
+      for (final row in rows)
+        MessageAttachment(
+          name: row['name']! as String,
+          bytes: row['bytes']! as Uint8List,
+          kind: AttachmentKind.values.byName(row['kind']! as String),
+        ),
+    ];
+  }
+
+  Future<void> _insertAttachments(
+    Transaction txn,
+    int messageId,
+    List<MessageAttachment> files,
+  ) async {
+    for (final (position, file) in files.indexed) {
+      await txn.insert('message_attachments', {
+        'message_id': messageId,
+        'position': position,
+        'name': file.name,
+        'kind': file.kind.name,
+        'bytes': file.bytes,
+      });
+    }
+  }
+
   Future<int> insertIncoming({
     required String identity,
     required int chatId,
@@ -1486,6 +1520,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     required String route,
     required String transport,
     required bool signatureValid,
+    List<MessageAttachment> attachments = const [],
   }) async {
     final id = await _db.transaction((txn) async {
       if (await isMessageDeleted(identity, lxmfHash, db: txn)) return -1;
@@ -1504,6 +1539,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
         'status': MsgStatus.received,
         'signature_valid': signatureValid ? 1 : 0,
       });
+      await _insertAttachments(txn, id, attachments);
       await txn.rawUpdate(
         'UPDATE chats SET last_ts = ?, unread = unread + 1 WHERE id = ?',
         [ts.millisecondsSinceEpoch, chatId],
@@ -1539,6 +1575,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     required String transport,
     String? cmdId,
     String? originDevice,
+    List<MessageAttachment> attachments = const [],
   }) async {
     final acc = await accountId(identity);
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -1578,6 +1615,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
         'cmd_id': cmdId,
         'origin_device': originDevice,
       });
+      await _insertAttachments(t, mid, attachments);
       oid = await t.insert('outbox', {
         'message_id': mid,
         'account_id': acc,

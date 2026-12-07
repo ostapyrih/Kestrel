@@ -11,16 +11,20 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../bridge/codec.dart';
 import '../l10n/strings.dart';
 import '../node/reply_fields.dart';
+import '../node/attachment_fields.dart' show AttachmentFastLinkRequired;
+import '../node/contact_attachment.dart';
 import '../notifications/notification_providers.dart';
 import '../notifications/notification_settings.dart' show pickMuteDuration;
 import '../platform.dart';
 import '../providers.dart';
 import '../storage/chat_target.dart';
+import '../storage/message_attachment.dart';
 import '../storage/repo.dart';
 import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import 'bridge_widgets.dart';
+import 'chat_attachments.dart';
 import 'chats_screen.dart' show formatChatTime, shortAddress;
 import 'delete_chat.dart';
 import 'home_shell.dart' show HomeSection, homeSectionProvider;
@@ -45,6 +49,53 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _text = TextEditingController();
   final _focus = FocusNode();
   MessageRow? _reply;
+  MessageAttachment? _attachment;
+  SharedContact? _sharedContact;
+  bool _choosingAttachment = false;
+
+  Future<void> _chooseAttachment(AttachmentKind kind) async {
+    if (_choosingAttachment) return;
+    _choosingAttachment = true;
+    try {
+      final contact = kind == AttachmentKind.contact
+          ? await pickChatContact(context, ref)
+          : null;
+      if (!mounted) return;
+      final file = switch (kind) {
+        AttachmentKind.contact =>
+          contact == null ? null : encodeContactAttachment(contact),
+        AttachmentKind.voice => await recordChatVoice(context),
+        _ => await pickChatFile(photo: kind == AttachmentKind.photo),
+      };
+      if (mounted && file != null) {
+        setState(() {
+          _attachment = file;
+          _sharedContact = contact;
+        });
+      }
+    } on Object {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Strings.of(context).t('attachment_failed'))),
+        );
+      }
+    } finally {
+      _choosingAttachment = false;
+    }
+  }
+
+  Future<void> _openSharedContact(SharedContact contact) async {
+    final target = await ref
+        .read(nodeProvider)
+        .openChat(contact.address, name: contact.name);
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatScreen(chatId: target.chatId, draft: target),
+      ),
+    );
+  }
+
   bool _sending = false;
 
   ForwardDraft? _forward(ForwardDraft? draft) =>
@@ -53,7 +104,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       : null;
 
   void _startForward(MessageRow message, bool desktop) {
-    setState(() => _reply = null);
+    setState(() {
+      _reply = null;
+      _attachment = null;
+      _sharedContact = null;
+    });
     ref.read(homeSectionProvider.notifier).select(HomeSection.chats);
     ref.read(forwardDraftProvider.notifier).set((
       text: message.text,
@@ -150,7 +205,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final original = _text.text;
     final text = original.trim();
     final forward = _forward(ref.read(forwardDraftProvider));
-    if (text.isEmpty && forward == null) return;
+    final attachment = _attachment;
+    if (text.isEmpty && forward == null && attachment == null) return;
     final s = Strings.of(context);
     final reply = _reply;
     final body = switch ((forward, reply)) {
@@ -164,7 +220,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       final node = ref.read(nodeProvider);
       final id = _chatId;
-      if (id != null) {
+      if (id != null && attachment != null) {
+        final contact = _sharedContact;
+        await node.sendAttachments(
+          id,
+          [attachment],
+          caption: contact == null
+              ? text
+              : [
+                  if (text.isNotEmpty) text,
+                  contact.name,
+                  contact.address,
+                ].join('\n'),
+        );
+      } else if (id != null) {
         await node.sendMessage(
           id,
           body,
@@ -185,10 +254,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ref.read(forwardDraftProvider.notifier).set(null);
       }
       if (_reply == reply) _reply = null;
+      if (_attachment == attachment) {
+        _attachment = null;
+        _sharedContact = null;
+      }
     } on Object catch (e) {
       if (mounted) {
+        final error = e is AttachmentFastLinkRequired
+            ? s.t('attachment_fast_link')
+            : bridgeErrorText(s, e);
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(bridgeErrorText(s, e))));
+            .showSnackBar(SnackBar(content: Text(error)));
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -213,7 +289,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       return KeyEventResult.ignored;
     }
     if (e is KeyUpEvent) return KeyEventResult.handled;
-    if (_text.text.trim().isNotEmpty ||
+    if (_attachment != null ||
+        _text.text.trim().isNotEmpty ||
         _forward(ref.read(forwardDraftProvider)) != null) {
       unawaited(_send());
       _focus.requestFocus();
@@ -342,6 +419,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           MessageBubble(
             key: ValueKey('bubble-${m.id}'),
             message: m,
+            openContact: (contact) =>
+                _runMessageAction(context, () => _openSharedContact(contact)),
             deviceName: ownDevice,
             showAccount: bridgeMode,
             desktop: desktop,
@@ -356,7 +435,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     if (forward != null) {
                       ref.read(forwardDraftProvider.notifier).set(null);
                     }
-                    setState(() => _reply = m);
+                    setState(() {
+                      _reply = m;
+                      _attachment = null;
+                      _sharedContact = null;
+                    });
                     _focus.requestFocus();
                   }
                 : null,
@@ -394,12 +477,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       );
     }
 
+    final canAttach =
+        !remote &&
+        identity == 'B' &&
+        chat?.kind == 'lxmf' &&
+        chat?.peerHash != null &&
+        id != null &&
+        _reply == null &&
+        forward == null;
+    final attachment = _attachment;
     final composer = Composer(
       controller: _text,
       focusNode: _focus,
       onSend: _sending ? null : _send,
-      quote: forward?.text ?? _reply?.text,
-      quoteLabel: forward != null
+      quote:
+          forward?.text ??
+          _reply?.text ??
+          _sharedContact?.name ??
+          attachment?.name,
+      onVoice: canAttach ? () => _chooseAttachment(AttachmentKind.voice) : null,
+      quoteLabel: attachment != null
+          ? s.t('attach_title')
+          : forward != null
           ? s.t('msg_forward')
           : s.t('msg_reply_to', {
               'name': _reply?.outgoing == true ? s.t('msg_you') : title,
@@ -407,13 +506,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       hint: forward != null ? s.t('msg_forward_comment') : null,
       onCancelQuote: () {
         if (forward != null) ref.read(forwardDraftProvider.notifier).set(null);
-        setState(() => _reply = null);
+        setState(() {
+          _reply = null;
+          _attachment = null;
+          _sharedContact = null;
+        });
       },
       onKey: _onKey,
       desktop: desktop,
-      onAttach: desktop
-          ? () => showAttachMenu(context)
-          : () => showAttachSheet(context),
+      onAttach: () async {
+        final picked = desktop
+            ? await showAttachMenu(context, enabled: canAttach)
+            : await showAttachSheet(context, enabled: canAttach);
+        if (mounted && picked != null) await _chooseAttachment(picked);
+      },
     );
 
     final conversation = Column(
@@ -501,17 +607,17 @@ String _hm(int ms) {
   return '${two(d.hour)}:${two(d.minute)}';
 }
 
-/// "+" in the composer (AttachSheet.dc.html). Nothing here works yet:
+/// "+" in the composer (AttachSheet.dc.html).
 /// every tile is a planned feature (phase M, paper messages).
-Future<void> showAttachSheet(
-  BuildContext context,
-) => showModalBottomSheet<void>(
+Future<AttachmentKind?> showAttachSheet(
+  BuildContext context, {
+  bool enabled = false,
+}) => showModalBottomSheet<AttachmentKind>(
   context: context,
   showDragHandle: true,
   builder: (ctx) {
     final s = Strings.of(ctx);
     final c = KestrelColors.of(ctx);
-    // nothing works yet: every tile is planned
     final items = [
       AttachTile(
         icon: KIcons.place,
@@ -519,13 +625,24 @@ Future<void> showAttachSheet(
         main: true,
         soon: true,
       ),
-      AttachTile(icon: KIcons.photo, label: s.t('attach_photo'), soon: true),
-      AttachTile(icon: KIcons.file, label: s.t('attach_file'), soon: true),
+      AttachTile(
+        icon: KIcons.photo,
+        label: s.t('attach_photo'),
+        soon: !enabled,
+        onTap: () => Navigator.pop(ctx, AttachmentKind.photo),
+      ),
+      AttachTile(
+        icon: KIcons.file,
+        label: s.t('attach_file'),
+        soon: !enabled,
+        onTap: () => Navigator.pop(ctx, AttachmentKind.file),
+      ),
       AttachTile(icon: KIcons.paper, label: s.t('attach_paper'), soon: true),
       AttachTile(
         icon: KIcons.contact,
         label: s.t('attach_contact'),
-        soon: true,
+        soon: !enabled,
+        onTap: () => Navigator.pop(ctx, AttachmentKind.contact),
       ),
     ];
     return SafeArea(
@@ -563,14 +680,16 @@ Future<void> showAttachSheet(
 );
 
 /// "+" in the desktop composer (DesktopAttach.dc.html): a [MenuCard]
-/// above the composer, at the left of the conversation pane. Every item
-/// is planned.
-Future<void> showAttachMenu(BuildContext context) {
+/// above the composer, at the left of the conversation pane.
+Future<AttachmentKind?> showAttachMenu(
+  BuildContext context, {
+  bool enabled = false,
+}) {
   final s = Strings.of(context);
   final box = context.findRenderObject() as RenderBox?;
   final origin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
   final paneBottom = origin.dy + (box?.size.height ?? 0);
-  return showGeneralDialog<void>(
+  return showGeneralDialog<AttachmentKind>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
@@ -597,12 +716,14 @@ Future<void> showAttachMenu(BuildContext context) {
                   MenuCardItem(
                     s.t('attach_photo'),
                     icon: KIcons.photo,
-                    soon: true,
+                    soon: !enabled,
+                    onTap: () => Navigator.pop(ctx, AttachmentKind.photo),
                   ),
                   MenuCardItem(
                     s.t('attach_file'),
                     icon: KIcons.file,
-                    soon: true,
+                    soon: !enabled,
+                    onTap: () => Navigator.pop(ctx, AttachmentKind.file),
                   ),
                   MenuCardItem(
                     s.t('attach_paper'),
@@ -612,7 +733,8 @@ Future<void> showAttachMenu(BuildContext context) {
                   MenuCardItem(
                     s.t('attach_contact'),
                     icon: KIcons.contact,
-                    soon: true,
+                    soon: !enabled,
+                    onTap: () => Navigator.pop(ctx, AttachmentKind.contact),
                   ),
                 ],
               ),
@@ -655,6 +777,7 @@ String? bubbleRoute(BuildContext context, MessageRow m) {
 class MessageBubble extends StatelessWidget {
   const MessageBubble({
     super.key,
+    this.openContact,
     required this.message,
     this.originLabel,
     this.deviceName,
@@ -668,6 +791,7 @@ class MessageBubble extends StatelessWidget {
     this.onForward,
   });
   final MessageRow message;
+  final ValueChanged<SharedContact>? openContact;
   final List<MessageReaction> reactions;
   final Future<void> Function(String emoji)? onReaction;
   final bool canRemoveReaction;
@@ -723,30 +847,44 @@ class MessageBubble extends StatelessWidget {
         ),
       ),
       // copying: long press (phones), the right-click menu (desktop)
-      child: reply == null
-          ? Text(m.text, style: textStyle)
-          : Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border(left: BorderSide(color: c.accent, width: 2)),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!isRemoteId(m.id))
+            ChatAttachmentPreview(messageId: m.id, openContact: openContact),
+          if (m.text.isNotEmpty)
+            reply == null
+                ? Text(m.text, style: textStyle)
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: c.accent, width: 2),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: Text(
+                            reply.quote,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: textStyle.copyWith(
+                              color: c.muted,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(reply.body, style: textStyle),
+                    ],
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 8),
-                    child: Text(
-                      reply.quote,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyle.copyWith(color: c.muted, fontSize: 13),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(reply.body, style: textStyle),
-              ],
-            ),
+        ],
+      ),
     );
     final metaStyle = TextStyle(color: c.muted, fontSize: 11);
     final state = out ? s.t('status_${m.status}') : null;

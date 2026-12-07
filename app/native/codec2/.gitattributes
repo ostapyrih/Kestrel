@@ -1,0 +1,2 @@
+# Preserve the whitespace in upstream source, license, and codebook data.
+* whitespace=-blank-at-eol,-blank-at-eof

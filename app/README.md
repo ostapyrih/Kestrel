@@ -18,3 +18,5 @@ Tests: `flutter test` (DB, NodeService with in-memory interfaces, widgets). Test
 `integration` start `tools/it/lxmf_peer.py` (needs `tools/.venv`, skipped otherwise).
 Screenshots for the AltStore source: `KESTREL_SCREENSHOTS=1 flutter test test/screenshots_test.dart`
 writes `docs/screenshots/*.png`.
+
+Linux voice recording uses `parecord` from PulseAudio utilities. Playback needs GStreamer with the base and good plugins. Kestrel bundles Codec2 as a shared library. See [the Codec2 source and license](native/codec2/README.md).

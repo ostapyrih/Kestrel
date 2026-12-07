@@ -169,6 +169,11 @@ class Peer:
                 "target": reaction[LXMF.REACTION_TO].hex(),
                 "emoji": reaction[LXMF.REACTION_CONTENT].decode("utf-8"),
             }
+        files = message.fields.get(LXMF.FIELD_FILE_ATTACHMENTS)
+        if files is not None:
+            info["files"] = [
+                {"name": name, "bytes": data.hex()} for name, data in files
+            ]
         reply_to = message.fields.get(0x30)
         if reply_to is not None:
             info["reply_to"] = reply_to.hex()
@@ -238,6 +243,11 @@ class Peer:
                     fields[0x30] = bytes.fromhex(c["reply_to"])
                 if "reply_quote" in c:
                     fields[0x31] = c["reply_quote"].encode("utf-8")
+            if "files" in c:
+                fields[LXMF.FIELD_FILE_ATTACHMENTS] = [
+                    [item["name"], bytes.fromhex(item["bytes"])]
+                    for item in c["files"]
+                ]
             lxm = LXMF.LXMessage(d, self.dest, content, c.get("title", ""), fields=fields, desired_method=method)
             if "timestamp" in c:
                 # Same timestamp + content => identical message hash, so one
