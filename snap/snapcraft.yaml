@@ -14,6 +14,7 @@ description: |
   radio (an RNode) when there is no internet at all.
 
   A USB RNode needs serial access: sudo snap connect kestrel:raw-usb
+  Voice recording needs microphone access: sudo snap connect kestrel:audio-record
 license: MIT
 website: https://github.com/ostapyrih/Kestrel
 source-code: https://github.com/ostapyrih/Kestrel
@@ -31,6 +32,8 @@ apps:
     common-id: com.ostapyrih.kestrel
     desktop: usr/share/applications/com.ostapyrih.kestrel.desktop
     plugs:
+      - audio-playback
+      - audio-record
       - network
       - network-bind
       - password-manager-service
@@ -56,5 +59,7 @@ parts:
       install -Dm644 "$share/$desktop" "$usr/$desktop"
       sed -i "s|^Icon=.*|Icon=\${SNAP}/usr/share/$icon|" "$usr/$desktop"
     stage-packages:
+      - gstreamer1.0-plugins-good
       - libsecret-1-0
       - libayatana-appindicator3-1
+      - pulseaudio-utils

@@ -171,7 +171,7 @@ msix_config:
   identity_name: 26883apaukraine.KestrelMessenger
   publisher: CN=9F0B7D5D-37E2-44C3-A42D-83A2DAF6CD5A
   logo_path: ../assets/icon/kestrel-512.png
-  capabilities: internetClient,internetClientServer,privateNetworkClientServer
+  capabilities: internetClient,internetClientServer,privateNetworkClientServer,microphone
   languages: en-us,uk-ua
   store: true
   # notifications: the same activator the unpackaged app registers
