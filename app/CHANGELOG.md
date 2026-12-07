@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.3.2...app-v1.4.0) (2026-12-07)
+
+
+### Features
+
+* **app:** lay the foundation for LXMF file attachments ([#169](https://github.com/ostapyrih/Kestrel/issues/169)) ([9b833b6](https://github.com/ostapyrih/Kestrel/commit/9b833b6106383e1910af126de37b726fdc2eb6ef))
+
 ## [1.3.2](https://github.com/ostapyrih/Kestrel/compare/app-v1.3.1...app-v1.3.2) (2026-12-06)
 
 
