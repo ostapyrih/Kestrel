@@ -1233,6 +1233,7 @@ class Composer extends StatelessWidget {
     required this.onSend,
     required this.onAttach,
     this.onKey,
+    this.onVoice,
     this.quote,
     this.quoteLabel,
     this.hint,
@@ -1248,6 +1249,7 @@ class Composer extends StatelessWidget {
   final String? hint;
   final VoidCallback? onCancelQuote;
   final VoidCallback onAttach;
+  final VoidCallback? onVoice;
 
   /// Hardware keys of the field (Enter sends).
   final FocusOnKeyEventCallback? onKey;
@@ -1287,9 +1289,9 @@ class Composer extends StatelessWidget {
       key: const ValueKey('composer-voice'),
       frosted: true,
       kicon: KIcons.mic,
-      tooltip: s.t('voice_soon'),
-      onPressed: null,
-      stub: true,
+      tooltip: s.t(onVoice == null ? 'voice_soon' : 'attach_voice_title'),
+      onPressed: onVoice,
+      stub: onVoice == null,
       color: c.muted,
       size: 36,
       iconSize: 18,

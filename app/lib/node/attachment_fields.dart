@@ -4,9 +4,14 @@ import 'dart:typed_data';
 import 'package:reticulum/reticulum.dart';
 
 import '../storage/message_attachment.dart';
+import 'voice_attachment.dart';
 
 const maxAttachmentBytes = 1024 * 1024;
 const maxAttachmentsPerMessage = 8;
+
+class AttachmentFastLinkRequired implements Exception {
+  const AttachmentFastLinkRequired();
+}
 
 bool _validName(String name) =>
     name.trim().isNotEmpty &&
@@ -30,27 +35,80 @@ Map<Object?, Object?> encodeFileAttachments(List<MessageAttachment> files) {
       throw ArgumentError('invalid attachment name or size');
     }
   }
+  final photos = files
+      .where((file) => file.kind == AttachmentKind.photo)
+      .toList();
+  final voice = files
+      .where(
+        (file) =>
+            file.kind == AttachmentKind.voice &&
+            codec2ModeForVoiceFile(file.name) != null,
+      )
+      .toList();
+  if (photos.length > 1 || voice.length > 1) {
+    throw ArgumentError('only one inline image or voice recording per message');
+  }
+  final regular = files.where(
+    (file) => !photos.contains(file) && !voice.contains(file),
+  );
   return {
-    LxmfField.fileAttachments: [
-      for (final file in files) [file.name, file.bytes],
-    ],
+    if (photos.isNotEmpty) LxmfField.image: ['jpg', photos.single.bytes],
+    if (voice.isNotEmpty)
+      LxmfField.audio: [
+        codec2ModeForVoiceFile(voice.single.name),
+        voice.single.bytes,
+      ],
+    if (regular.isNotEmpty)
+      LxmfField.fileAttachments: [
+        for (final file in regular) [file.name, file.bytes],
+      ],
   };
 }
 
-List<MessageAttachment> readFileAttachments(Map<Object?, Object?> fields) {
-  var value = fields[LxmfField.fileAttachments];
+List<Object?>? _readList(Object? value) {
   if (value is Uint8List && value.length <= maxAttachmentBytes + 4096) {
     try {
       value = unpackb(value);
     } on FormatException {
-      return const [];
+      return null;
     } on MsgPackException {
-      return const [];
+      return null;
     }
   }
-  if (value is! List<Object?>) return const [];
+  return value is List<Object?> ? value : null;
+}
+
+List<MessageAttachment> readFileAttachments(Map<Object?, Object?> fields) {
   final files = <MessageAttachment>[];
   var remaining = maxAttachmentBytes;
+  void add(String name, Uint8List bytes, AttachmentKind kind) {
+    if (bytes.length > remaining || files.length == maxAttachmentsPerMessage) {
+      return;
+    }
+    remaining -= bytes.length;
+    files.add(MessageAttachment(name: name, bytes: bytes, kind: kind));
+  }
+
+  final photo = _readList(fields[LxmfField.image]);
+  if (photo case [final format, Uint8List bytes]) {
+    final ext = format is Uint8List
+        ? utf8.decode(format, allowMalformed: true)
+        : format;
+    if (const {'jpg', 'jpeg', 'png', 'webp'}.contains(ext)) {
+      add('photo.$ext', bytes, AttachmentKind.photo);
+    }
+  }
+  final voice = _readList(fields[LxmfField.audio]);
+  if (voice case [int mode, Uint8List bytes]) {
+    final format = codec2VoiceModes[mode];
+    if (format != null &&
+        bytes.isNotEmpty &&
+        bytes.length % format.bytes == 0) {
+      final name = mode == codec2VoiceSendMode ? 'voice.c2' : 'voice-$mode.c2';
+      add(name, bytes, AttachmentKind.voice);
+    }
+  }
+  final value = _readList(fields[LxmfField.fileAttachments]) ?? const [];
   for (final entry in value.take(maxAttachmentsPerMessage)) {
     if (entry is! List<Object?> || entry.length != 2) continue;
     final rawName = entry[0];
@@ -64,8 +122,13 @@ List<MessageAttachment> readFileAttachments(Map<Object?, Object?> fields) {
         bytes.length > remaining) {
       continue;
     }
-    remaining -= bytes.length;
-    files.add(MessageAttachment(name: name, bytes: bytes));
+    final lower = name.toLowerCase();
+    final kind = lower.endsWith('.vcf')
+        ? AttachmentKind.contact
+        : lower == 'voice.wav'
+        ? AttachmentKind.voice
+        : AttachmentKind.file;
+    add(name, bytes, kind);
   }
   return files;
 }

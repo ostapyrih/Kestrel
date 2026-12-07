@@ -1489,6 +1489,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
         MessageAttachment(
           name: row['name']! as String,
           bytes: row['bytes']! as Uint8List,
+          kind: AttachmentKind.values.byName(row['kind']! as String),
         ),
     ];
   }
@@ -1503,6 +1504,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
         'message_id': messageId,
         'position': position,
         'name': file.name,
+        'kind': file.kind.name,
         'bytes': file.bytes,
       });
     }

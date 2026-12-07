@@ -27,7 +27,7 @@
         <dc-import name="AttachTile" label="{{i.label}}" icon="{{i.icon}}" main="{{i.main}}" soon="{{i.soon}}" href="{{i.href}}" theme="{{theme}}" hint-size="100%,120px"></dc-import>
       </sc-for>
     </div>
-    <p class="hint" style="font-size: 12px">Через LoRa підуть лише місце й короткий текст. Фото й файли чекатимуть швидкого зʼєднання, і про це буде видно в чаті.</p>
+    <p class="hint" style="font-size: 12px">Фото потребують швидкого зʼєднання.</p>
   </section>
 </div>
 </x-dc>
@@ -36,10 +36,10 @@ class Component extends DCLogic {
   renderVals() {
     const items = [
       { label: 'Місце', href: 'LocationShare.dc.html', icon: 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12zM12 11.5a2.5 2.5 0 1 0 0-5a2.5 2.5 0 1 0 0 5', main: true },
-      { label: 'Фото', href: '#', icon: 'M4 6h3l2-2h6l2 2h3v13H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7', soon: true },
-      { label: 'Файл', href: '#', icon: 'M6 3h8l4 4v14H6zM14 3v4h4', soon: true },
+      { label: 'Фото', href: '#', icon: 'M4 6h3l2-2h6l2 2h3v13H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7' },
+      { label: 'Файл', href: '#', icon: 'M6 3h8l4 4v14H6zM14 3v4h4' },
       { label: 'Паперове', href: 'PaperMessage.dc.html', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z' },
-      { label: 'Контакт', href: '#', icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 21a8 8 0 0 1 16 0', soon: true }
+      { label: 'Контакт', href: '#', icon: 'M12 12a4 4 0 1 0 0-8a4 4 0 1 0 0 8M4 21a8 8 0 0 1 16 0' }
     ];
     return {
       theme: this.props.theme ?? 'kestrel',

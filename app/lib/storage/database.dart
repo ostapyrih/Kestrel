@@ -430,6 +430,9 @@ CREATE TABLE message_attachments (
   PRIMARY KEY (message_id, position)
 )''',
   ]),
+  Migration(17, [
+    "ALTER TABLE message_attachments ADD COLUMN kind TEXT NOT NULL DEFAULT 'file'",
+  ]),
 ];
 
 /// Version of the SYNC SEMANTICS this app implements (what the bridge change

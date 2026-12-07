@@ -64,6 +64,9 @@ dependencies:
   flutter_libserialport:
     path: ../packages/flutter_libserialport
   sodium: ^4.1.5+1
+  image: ^4.13.1
+  record: ^7.2.0
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
