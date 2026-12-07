@@ -39,11 +39,7 @@ Map<Object?, Object?> encodeFileAttachments(List<MessageAttachment> files) {
       .where((file) => file.kind == AttachmentKind.photo)
       .toList();
   final voice = files
-      .where(
-        (file) =>
-            file.kind == AttachmentKind.voice &&
-            codec2ModeForVoiceFile(file.name) != null,
-      )
+      .where((file) => file.kind == AttachmentKind.voice)
       .toList();
   if (photos.length > 1 || voice.length > 1) {
     throw ArgumentError('only one inline image or voice recording per message');
@@ -51,13 +47,17 @@ Map<Object?, Object?> encodeFileAttachments(List<MessageAttachment> files) {
   final regular = files.where(
     (file) => !photos.contains(file) && !voice.contains(file),
   );
+  final mode = voice.isEmpty ? null : codec2ModeForVoiceFile(voice.single.name);
+  if (voice.isNotEmpty) {
+    final format = codec2VoiceModes[mode];
+    final length = voice.single.bytes.length;
+    if (format == null || length == 0 || length % format.bytes != 0) {
+      throw ArgumentError('invalid Codec2 attachment');
+    }
+  }
   return {
     if (photos.isNotEmpty) LxmfField.image: ['jpg', photos.single.bytes],
-    if (voice.isNotEmpty)
-      LxmfField.audio: [
-        codec2ModeForVoiceFile(voice.single.name),
-        voice.single.bytes,
-      ],
+    if (voice.isNotEmpty) LxmfField.audio: [mode, voice.single.bytes],
     if (regular.isNotEmpty)
       LxmfField.fileAttachments: [
         for (final file in regular) [file.name, file.bytes],
@@ -125,8 +125,6 @@ List<MessageAttachment> readFileAttachments(Map<Object?, Object?> fields) {
     final lower = name.toLowerCase();
     final kind = lower.endsWith('.vcf')
         ? AttachmentKind.contact
-        : lower == 'voice.wav'
-        ? AttachmentKind.voice
         : AttachmentKind.file;
     add(name, bytes, kind);
   }

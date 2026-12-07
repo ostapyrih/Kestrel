@@ -46,15 +46,13 @@ void main() {
     },
   );
 
-  test('voice round-trips via Codec2 when available and WAV otherwise', () {
+  test('bundled Codec2 sends voice as LXMF audio in mode 1200', () {
     final file = encodeVoiceAttachment(Uint8List(640));
     final fields = encodeFileAttachments([file]);
-    if (canUseCodec2) {
-      expect(fields.keys, [LxmfField.audio]);
-      expect(file.bytes.length, 6);
-    } else {
-      expect(fields.keys, [LxmfField.fileAttachments]);
-    }
+    expect(fields, {
+      LxmfField.audio: [codec2VoiceSendMode, file.bytes],
+    });
+    expect(file.bytes.length, 6);
     final received = readFileAttachments(fields).single;
     expect(received.kind, AttachmentKind.voice);
     final wav = playableVoice(received)!;
@@ -70,8 +68,15 @@ void main() {
     final received = readFileAttachments(fields).single;
     expect(received.kind, AttachmentKind.voice);
     expect(encodeFileAttachments([received]), fields);
-    if (canUseCodec2) {
-      expect(playableVoice(received)?.length, 44 + 8000 * 20 * 2);
-    }
+    expect(playableVoice(received)?.length, 44 + 8000 * 20 * 2);
+  });
+
+  test('rejects a voice attachment with no Codec2 mode', () {
+    final file = MessageAttachment(
+      name: 'voice.wav',
+      kind: AttachmentKind.voice,
+      bytes: Uint8List(44),
+    );
+    expect(() => encodeFileAttachments([file]), throwsArgumentError);
   });
 }

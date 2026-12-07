@@ -1,5 +1,4 @@
 import 'dart:ffi';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
@@ -28,33 +27,39 @@ int? codec2ModeForVoiceFile(String name) {
   return match == null ? null : int.parse(match[1]!);
 }
 
-DynamicLibrary? _loadCodec() {
-  final candidates = switch (Platform.operatingSystem) {
-    'linux' => ['libcodec2.so.1.2', 'libcodec2.so.1.0', 'libcodec2.so'],
-    'android' => ['libcodec2.so'],
-    'macos' => ['libcodec2.dylib'],
-    'windows' => ['codec2.dll'],
-    _ => <String>[],
-  };
-  for (final name in candidates) {
-    try {
-      final library = DynamicLibrary.open(name);
-      if (library.providesSymbol('codec2_decode') &&
-          library.providesSymbol('codec2_encode') &&
-          library.providesSymbol('codec2_create') &&
-          library.providesSymbol('codec2_destroy')) {
-        return library;
-      }
-    } on ArgumentError {
-      // WAV remains available when Codec2 is not installed.
-    }
-  }
-  return null;
-}
+const _asset = 'package:kestrel/codec2';
 
-final _codec = _loadCodec();
+@Native<Pointer<Void> Function(Int32)>(
+  assetId: _asset,
+  symbol: 'kestrel_codec2_create',
+)
+external Pointer<Void> _create(int mode);
 
-bool get canUseCodec2 => _codec != null;
+@Native<Void Function(Pointer<Void>)>(
+  assetId: _asset,
+  symbol: 'kestrel_codec2_destroy',
+)
+external void _destroy(Pointer<Void> codec);
+
+@Native<Void Function(Pointer<Void>, Pointer<Uint8>, Pointer<Int16>)>(
+  assetId: _asset,
+  symbol: 'kestrel_codec2_encode',
+)
+external void _encode(
+  Pointer<Void> codec,
+  Pointer<Uint8> bits,
+  Pointer<Int16> pcm,
+);
+
+@Native<Void Function(Pointer<Void>, Pointer<Int16>, Pointer<Uint8>)>(
+  assetId: _asset,
+  symbol: 'kestrel_codec2_decode',
+)
+external void _decode(
+  Pointer<Void> codec,
+  Pointer<Int16> pcm,
+  Pointer<Uint8> bits,
+);
 
 MessageAttachment encodeVoiceAttachment(Uint8List pcm) {
   if (pcm.isEmpty ||
@@ -63,32 +68,24 @@ MessageAttachment encodeVoiceAttachment(Uint8List pcm) {
     throw ArgumentError('invalid PCM recording');
   }
   final frames = _codecFrames(pcm, codec2VoiceSendMode, encode: true);
+  if (frames == null) throw StateError('Codec2 could not encode the recording');
   return MessageAttachment(
-    name: frames == null ? 'voice.wav' : 'voice.c2',
-    bytes: frames ?? _wav(pcm),
+    name: 'voice.c2',
+    bytes: frames,
     kind: AttachmentKind.voice,
   );
 }
 
 Uint8List? playableVoice(MessageAttachment file) {
   final mode = codec2ModeForVoiceFile(file.name);
-  if (mode == null) {
-    final bytes = file.bytes;
-    if (bytes.length < 44 ||
-        String.fromCharCodes(bytes.take(4)) != 'RIFF' ||
-        String.fromCharCodes(bytes.skip(8).take(4)) != 'WAVE') {
-      return null;
-    }
-    return bytes;
-  }
+  if (mode == null) return null;
   final pcm = _codecFrames(file.bytes, mode, encode: false);
   return pcm == null ? null : _wav(pcm);
 }
 
 Uint8List? _codecFrames(Uint8List input, int mode, {required bool encode}) {
-  final lib = _codec;
   final format = codec2VoiceModes[mode];
-  if (lib == null || format == null || input.isEmpty) return null;
+  if (format == null || input.isEmpty) return null;
   final pcmFrame = format.samples * 2;
   final frameSize = encode ? pcmFrame : format.bytes;
   final seconds = encode ? maxVoiceSeconds : _maxReceivedVoiceSeconds;
@@ -97,27 +94,11 @@ Uint8List? _codecFrames(Uint8List input, int mode, {required bool encode}) {
   if (frameCount > maxFrames || (!encode && input.length % frameSize != 0)) {
     return null;
   }
-  final create = lib
-      .lookupFunction<
-        Pointer<Void> Function(Int32),
-        Pointer<Void> Function(int)
-      >('codec2_create');
-  final destroy = lib
-      .lookupFunction<
-        Void Function(Pointer<Void>),
-        void Function(Pointer<Void>)
-      >('codec2_destroy');
-  final codec = create(format.codec);
+  final codec = _create(format.codec);
   if (codec == nullptr) return null;
   final pcm = calloc<Int16>(format.samples);
   final bits = calloc<Uint8>(format.bytes);
   try {
-    final convert = encode ? 'codec2_encode' : 'codec2_decode';
-    final run = lib
-        .lookupFunction<
-          Void Function(Pointer<Void>, Pointer<Void>, Pointer<Void>),
-          void Function(Pointer<Void>, Pointer<Void>, Pointer<Void>)
-        >(convert);
     final inputBuffer = encode
         ? pcm.cast<Uint8>().asTypedList(pcmFrame)
         : bits.asTypedList(format.bytes);
@@ -130,11 +111,11 @@ Uint8List? _codecFrames(Uint8List input, int mode, {required bool encode}) {
       final end = (offset + frameSize).clamp(0, input.length);
       inputBuffer.fillRange(0, frameSize, 0);
       inputBuffer.setRange(0, end - offset, input, offset);
-      run(
-        codec,
-        encode ? bits.cast() : pcm.cast(),
-        encode ? pcm.cast() : bits.cast(),
-      );
+      if (encode) {
+        _encode(codec, bits, pcm);
+      } else {
+        _decode(codec, pcm, bits);
+      }
       output.setRange(
         i * outputBuffer.length,
         (i + 1) * outputBuffer.length,
@@ -145,10 +126,11 @@ Uint8List? _codecFrames(Uint8List input, int mode, {required bool encode}) {
   } finally {
     calloc.free(pcm);
     calloc.free(bits);
-    destroy(codec);
+    _destroy(codec);
   }
 }
 
+// The platform player needs a local PCM container. LXMF carries Codec2 frames.
 Uint8List _wav(Uint8List pcm) {
   final buffer = Uint8List(44 + pcm.length);
   final view = ByteData.sublistView(buffer);

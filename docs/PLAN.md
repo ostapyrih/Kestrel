@@ -89,7 +89,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
 | M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | Direct LXMF chats support adding and removing reactions with compatible peers, with integration coverage for UTF-8 emoji and delivery proofs that arrive before the local database write. MeshChatX chats support adding and displaying reactions. The message menu, reaction strip, and expanded picker share the frosted surface on phone and desktop. Direct LXMF file attachments use the standard filename and bytes field. SQLite stores files with their message and cascades deletion. The direct-chat picker supports files, compressed JPEG previews, and LXMF contact cards with a vCard and text fallback. Bridge transport, device sync of file bytes, location, and paper message UI remain open. |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
-| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜. The composer microphone is the entry point for voice messages. The attachment store can hold recordings. Direct LXMF chats record and play voice messages. Where the native library is available, Kestrel sends Codec2 1200 and plays Codec2 700C through 3200 from the standard audio field. Other platforms send WAV over a fast connection. Bundling Codec2 on mobile and tuning the radio budget remain open. Live calls require their own LXST session. |
+| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜. Direct LXMF chats record from the composer microphone and play voice messages. App builds bundle Codec2. Kestrel sends Codec2 1200 and plays Codec2 700C through 3200 from the standard audio field. Radio budget testing and live LXST calls remain open. |
 
 The R2 refactor (split the big screen `build()` methods) was absorbed by the redesign: the screens were rebuilt
 from the shared widgets.
@@ -104,7 +104,7 @@ deletion. Each format has its own preparation, LXMF encoding and chat presentati
 | File | Keep the original bytes. Use LXMF `FIELD_FILE_ATTACHMENTS` and show the name, size and save action. |
 | Photo | Read the orientation and resize and compress a copy within the delivery budget. Preserve the original when sent through File. Use LXMF `FIELD_IMAGE` for the inline preview, following Rettui and MeshChatX. |
 | Contact | Share a Kestrel contact's display name and LXMF delivery address. Use a contact card with an explicit open-chat action and a readable name/address fallback. Check peer-client support before defining a structured wire format. |
-| Voice | Record from the composer microphone. Encode short LoRa recordings as Codec2 frames with the matching mode in LXMF `FIELD_AUDIO`, following Rettui and Columba. Verify the supported modes and duration against the actual radio budget. Verify audio interoperability on fast links before choosing their encoding. |
+| Voice | Record from the composer microphone. Encode short recordings as Codec2 frames in LXMF `FIELD_AUDIO` on all transports, following Rettui and Columba. Verify the supported modes and duration against the actual radio budget. |
 | Live call | Use a separate LXST session for ringing, media and hang-up. |
 
 Build the handlers on the shared attachment store and verify the wire format against

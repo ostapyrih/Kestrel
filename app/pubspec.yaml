@@ -67,6 +67,9 @@ dependencies:
   image: ^4.13.1
   record: ^7.2.0
   audioplayers: ^6.8.1
+  code_assets: ^2.2.0
+  hooks: ^2.2.0
+  native_toolchain_c: ^0.19.6
 
 dev_dependencies:
   flutter_test:
@@ -112,6 +115,7 @@ flutter:
   # Exact 0.6 em advance for Latin, Cyrillic, box-drawing and block elements,
   # which fixed-width page layouts (ASCII art, colour maps) depend on.
   assets:
+    - native/codec2/COPYING
     - assets/fonts/OFL.txt
     - assets/fonts/inter/LICENSE.txt
     - assets/tray/

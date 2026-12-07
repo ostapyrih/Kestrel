@@ -1379,11 +1379,7 @@ class NodeService {
       throw StateError('attachments require a direct LXMF chat');
     }
     if (_current != NodeConnection.online &&
-        attachments.any(
-          (file) =>
-              file.kind == AttachmentKind.photo ||
-              (file.kind == AttachmentKind.voice && !file.name.endsWith('.c2')),
-        )) {
+        attachments.any((file) => file.kind == AttachmentKind.photo)) {
       throw const AttachmentFastLinkRequired();
     }
     return (await _sendB(

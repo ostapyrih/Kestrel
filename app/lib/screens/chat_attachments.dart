@@ -239,7 +239,8 @@ class ChatAttachmentPreview extends ConsumerWidget {
         ),
       );
     }
-    if (file.kind == AttachmentKind.voice) {
+    if (file.kind == AttachmentKind.voice &&
+        codec2ModeForVoiceFile(file.name) != null) {
       return TextButton.icon(
         onPressed: () => _playVoice(context, file),
         icon: const Icon(Icons.play_arrow),
@@ -269,7 +270,7 @@ Future<void> _playVoice(BuildContext context, MessageAttachment file) async {
   try {
     final bytes = await compute(playableVoice, file);
     if (bytes == null) {
-      throw StateError('Codec2 unavailable or unsupported recording');
+      throw StateError('unsupported Codec2 recording');
     }
     if (!context.mounted) return;
     temporary = await (await getTemporaryDirectory()).createTemp(

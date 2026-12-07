@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show AppExitResponse, AppExitType;
 
+import 'package:flutter/foundation.dart'
+    show LicenseEntryWithLineBreaks, LicenseRegistry;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reticulum/reticulum.dart';
@@ -58,6 +60,10 @@ Future<void> main() async {
   await enableBleBackground();
   initDatabaseFactory();
   registerMicronFontLicense();
+  LicenseRegistry.addLicense(() async* {
+    final license = await rootBundle.loadString('native/codec2/COPYING');
+    yield LicenseEntryWithLineBreaks(['Codec 2'], license);
+  });
   // native X25519/Ed25519; pure Dart stays if libsodium does not load
   final nativeCrypto = await SodiumCurves.install();
   debugPrint('curve backend: ${nativeCrypto ? 'libsodium' : 'pure Dart'}');
