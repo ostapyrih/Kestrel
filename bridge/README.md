@@ -74,10 +74,10 @@ tcp_port = 4242                # standalone (default 4242)
 # ifac_name = "example-network"                          # standalone, optional
 # ifac_passphrase_file = "/run/secrets/ifac_passphrase"  # standalone, optional; the passphrase is never inline
 announce_interval = 1800       # seconds, default 30 min
-stamps = false                 # RNS proof-of-work stamping, default false (see "RNS stamping" below)
-# stamp_destinations = false   # sub-options, each defaults to the value of `stamps`
-# stamp_path_requests = false
-# stamp_link_requests = false
+stamps = true                  # RNS proof-of-work stamping, default true (see "RNS stamping" below)
+# stamp_destinations = true    # sub-options, each defaults to the value of `stamps`
+# stamp_path_requests = true
+# stamp_link_requests = true
 ```
 
 * `meshchatx.base_url` is the MeshChatX HTTP/WS API, e.g. `http://meshchatx:8000` (Docker DNS on the
@@ -98,20 +98,23 @@ path table. Every start/reconnect is followed by two short follow-up announces (
 with RNS 1.6), and a phone would otherwise wait for the next periodic announce. In shared mode only
 the startup/periodic announces apply.
 
-### RNS stamping (off by default)
+### RNS stamping (on by default)
 
 Reticulum 1.6 can attach a proof-of-work "stamp" to announces, path requests and link requests it
-emits, and enabled it by default. `Destination.announce()` then only *queues* the announce until the
-stamp has been computed on a single worker thread. On a small, CPU-starved server that computation
-may never finish: no announce is ever emitted (no `stamps/` directory appears in the RNS storage),
-phones find no path to `kestrel.bridge`, and the bridge burns CPU. Receivers accept unstamped
-announces (RNS only enforces stamps when explicitly configured), and RNS's own `[stamps]` config
-section can only switch stamping on, never off.
+emits. Since RNS 1.6.2 receivers also **enforce** stamps by default: a transport node on 1.6.2
+(MeshChatX 4.13 requires it) silently drops an unstamped announce or path request, so phones never
+find a path to `kestrel.bridge`. The bridge therefore stamps all three by default (`rns.stamps = true`).
 
-The bridge therefore turns all three off right after starting Reticulum, before any destination is
-created, and logs `RNS stamping disabled ...` at INFO. Set `rns.stamps = true` to enable all three,
-or use `stamp_destinations` / `stamp_path_requests` / `stamp_link_requests` individually (each
-defaults to `stamps`). Only enable it if your network enforces stamps and the host has CPU to spare.
+The announce stamp is computed once per destination (about 20 s on four cores at the default cost,
+longer on a small server) and persisted in the RNS storage (`stamps/`), so later starts announce at
+once. Path and link request stamps are cheap. `Destination.announce()` only *queues* the announce
+until its stamp exists.
+
+`rns.stamps = false` turns all three off right after Reticulum starts, before any destination is
+created (RNS's own `[stamps]` config section can only switch stamping on, never off), and logs
+`RNS stamping disabled ...` at INFO. Only do that on a network whose transport nodes run RNS 1.6.1
+or older, or explicitly accept unstamped announces. `stamp_destinations` / `stamp_path_requests` /
+`stamp_link_requests` set each one individually (each defaults to `stamps`).
 
 With stamping on, the log distinguishes `announce queued ... awaiting stamp` from
 `announce emitted ...`, and no new announce is queued while one is still waiting for its stamp (a

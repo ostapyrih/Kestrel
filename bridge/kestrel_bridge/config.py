@@ -66,12 +66,13 @@ class RnsConfig:
     announce_interval: int = 1800
     announce_lxmf: bool = False
     log_level: int = 2
-    # RNS >= 1.6 proof-of-work "stamps". Off by default: on a small CPU the announce stamp never
-    # finishes and the announce is never emitted (see README). The three sub-options default to ``stamps``.
-    stamps: bool = False
-    stamp_destinations: bool = False   # stamp our own announces
-    stamp_path_requests: bool = False  # stamp the path requests we emit
-    stamp_link_requests: bool = False  # stamp the link requests we emit
+    # RNS >= 1.6 proof-of-work "stamps". On by default: RNS 1.6.2 transport nodes drop unstamped
+    # announces and path requests, and the announce stamp is computed once and persisted (see README).
+    # The three sub-options default to ``stamps``.
+    stamps: bool = True
+    stamp_destinations: bool = True    # stamp our own announces
+    stamp_path_requests: bool = True   # stamp the path requests we emit
+    stamp_link_requests: bool = True   # stamp the link requests we emit
     # standalone only
     tcp_host: str | None = "meshchatx"
     tcp_port: int = 4242
