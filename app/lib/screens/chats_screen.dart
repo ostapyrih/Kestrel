@@ -424,7 +424,6 @@ class _ChatsHeader extends ConsumerWidget {
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
     return GlassSurface(
-      blur: GlassSurface.contentBehindBar(context),
       border: false,
       child: Container(
         decoration: BoxDecoration(
@@ -692,7 +691,6 @@ class _SelectionBar extends StatelessWidget {
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
     return GlassSurface(
-      blur: GlassSurface.contentBehindBar(context),
       border: false,
       child: SafeArea(
         bottom: false,

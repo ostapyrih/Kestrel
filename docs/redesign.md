@@ -30,11 +30,6 @@ Rules for every step:
       for addresses and Micron
 - [x] Shared widgets: glass surface (blur, solid with less transparency), section title,
       "Скоро" chip, stub outline, LoRa tag, row, count badge, avatar
-- [x] Glass blurs only where content can show behind it (the phone tab bar, the map
-      overlays, menus and reaction pickers over a chat). Bars above a list, the composer, the
-      desktop rail and status chips sit on the plain background and draw the same tint without
-      a blur; a surface inside another one never blurs (`GlassSurface.blur`,
-      `GlassSurface.floating`). Each blur costs a backdrop copy on every frame.
 
 ## R1. Navigation shell
 

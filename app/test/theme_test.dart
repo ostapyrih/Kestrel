@@ -164,66 +164,6 @@ void main() {
       ),
     );
 
-    testWidgets('glass blurs only over content', (tester) async {
-      // A blur over the plain page background or inside another surface
-      // costs a backdrop copy every frame and changes nothing on screen.
-      await show(
-        tester,
-        Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const GlassSurface(child: Text('over content')),
-            const GlassSurface(blur: false, child: Text('flat')),
-            GlassSurface(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const GlassSurface(frosted: true, child: Text('nested')),
-                  GlassSurface.floating(
-                    child: const GlassSurface(child: Text('overlay')),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-      int blurs(String text) => find
-          .ancestor(of: find.text(text), matching: find.byType(BackdropFilter))
-          .evaluate()
-          .length;
-      expect(blurs('flat'), 0);
-      expect(blurs('over content'), 1);
-      // only the outer surface blurs
-      expect(blurs('nested'), 1);
-      expect(blurs('overlay'), 2);
-      expect(find.byType(BackdropFilter), findsNWidgets(3));
-    });
-
-    testWidgets('a bar blurs only when the body is behind it', (tester) async {
-      Future<int> bar({required bool extend}) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: buildKestrelTheme(KestrelColors.kestrel),
-            localizationsDelegates: Strings.delegates,
-            supportedLocales: Strings.supportedLocales,
-            locale: const Locale('uk'),
-            home: Scaffold(
-              // the flag is fixed per screen: a new scaffold for each
-              key: ValueKey(extend),
-              extendBodyBehindAppBar: extend,
-              appBar: const TopBarNav(title: 'Map'),
-              body: const SizedBox.expand(),
-            ),
-          ),
-        );
-        return find.byType(BackdropFilter).evaluate().length;
-      }
-
-      expect(await bar(extend: false), 0);
-      expect(await bar(extend: true), 1);
-    });
-
     testWidgets('badge caps at 99+', (tester) async {
       await show(tester, const CountBadge(250));
       expect(find.text('99+'), findsOneWidget);

@@ -351,9 +351,6 @@ class SectionRail extends ConsumerWidget {
             Flexible(
               child: GlassSurface(
                 frosted: true,
-                // the pages start right of the rail: only the window
-                // background is behind it
-                blur: false,
                 borderRadius: BorderRadius.circular(26),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
