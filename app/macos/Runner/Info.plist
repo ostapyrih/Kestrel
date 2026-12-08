@@ -4,6 +4,8 @@
 <dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Bluetooth connects to an RNode LoRa radio.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Kestrel uses the microphone to record voice messages.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera scans the QR code that pairs another device or sets up the bridge.</string>
 	<key>CFBundleDevelopmentRegion</key>
