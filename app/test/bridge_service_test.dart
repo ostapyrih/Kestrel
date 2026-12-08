@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +8,7 @@ import 'package:kestrel/bridge/bridge_service.dart';
 import 'package:kestrel/bridge/codec.dart';
 import 'package:kestrel/platform.dart';
 import 'package:kestrel/storage/database.dart';
+import 'package:kestrel/storage/message_attachment.dart';
 import 'package:kestrel/storage/repo.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -532,6 +534,186 @@ void main() {
         expect(sentAsB, isEmpty); // never converted to B silently
       },
     );
+  });
+
+  group('attachments (protocol v4)', () {
+    final jpeg = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+    final voice = Uint8List.fromList(List.generate(12, (i) => i));
+    final card = Uint8List.fromList(utf8.encode('BEGIN:VCARD\nEND:VCARD'));
+    final attachCaps = ['lxmf', 'lxmf_reactions', 'lxmf_attachments'];
+
+    test('files of a bridge message are fetched and stored', () async {
+      final hash = 'c1' * 32;
+      api.handlers['/get_messages'] = (a) => {
+        'peer': peer,
+        'has_more': false,
+        'gap': false,
+        'messages': [
+          {
+            ...msgMap(1, hash, text: 'look'),
+            'attachments': true,
+            'files': [
+              {
+                'kind': 'image',
+                'index': 0,
+                'name': 'image.jpg',
+                'size': 8,
+                'type': 'jpg',
+              },
+              {
+                'kind': 'audio',
+                'index': 0,
+                'name': 'audio',
+                'size': 12,
+                'mode': 4,
+              },
+              {
+                'kind': 'audio',
+                'index': 0,
+                'name': 'audio',
+                'size': 9,
+                'mode': 99,
+              },
+              {
+                'kind': 'file',
+                'index': 0,
+                'name': 'card.vcf',
+                'size': card.length,
+              },
+              {'kind': 'file', 'index': 1, 'name': 'gone.txt', 'size': 3},
+            ],
+          },
+        ],
+      };
+      api.handlers['/get_attachment'] = (a) {
+        expect(a['hash'], hash);
+        return switch ((a['kind'], a['index'])) {
+          ('image', 0) => {'data': jpeg},
+          ('audio', 0) => {'data': voice},
+          ('file', 0) => {'data': card},
+          _ => throw BridgeError('not_found'),
+        };
+      };
+      api.connect(helloFor(me, capabilities: attachCaps));
+      await svc.flushEvents();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final chat = (await svc.store.chatIdForPeer(peer))!;
+      final m = (await repo.messages(chat)).single;
+      final files = await repo.messageAttachments(m.id);
+      expect(files.map((f) => (f.kind, f.name)), [
+        (AttachmentKind.photo, 'photo.jpg'),
+        (AttachmentKind.voice, 'voice.c2'),
+        (AttachmentKind.contact, 'card.vcf'),
+      ]);
+      expect(files.first.bytes, jpeg);
+      // the unsupported audio mode is never requested
+      expect(api.callsTo('/get_attachment').length, 4);
+      expect(
+        await repo.getSetting(SettingKeys.bridgeAttachmentState),
+        'state1',
+      );
+      // a later page of the same message does not fetch again
+      await svc.resync();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(api.callsTo('/get_attachment').length, 4);
+    });
+
+    test('an older bridge is never asked for attachment bytes', () async {
+      api.handlers['/get_messages'] = (a) => {
+        'peer': peer,
+        'has_more': false,
+        'gap': false,
+        'messages': [
+          {
+            ...msgMap(1, 'c2' * 32),
+            'files': [
+              {
+                'kind': 'image',
+                'index': 0,
+                'name': 'image.jpg',
+                'size': 8,
+                'type': 'jpg',
+              },
+            ],
+          },
+        ],
+      };
+      await up();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(api.callsTo('/get_attachment'), isEmpty);
+    });
+
+    test('sending: files go to /send_lxmf over the Link', () async {
+      api.connect(helloFor(me, capabilities: attachCaps));
+      await svc.flushEvents();
+      final chat = (await svc.store.chatIdForPeer(peer))!;
+      api.handlers['/send_lxmf'] = (a) => {
+        'lxmf_hash': 'f9' * 32,
+        'state': 'outbound',
+        'method': 'direct',
+        'to': a['to'],
+        'ts': 1.0,
+      };
+      final mid = await svc.sendAttachments(chat, [
+        MessageAttachment(
+          name: 'photo.jpg',
+          bytes: jpeg,
+          kind: AttachmentKind.photo,
+        ),
+        MessageAttachment(
+          name: 'voice.c2',
+          bytes: voice,
+          kind: AttachmentKind.voice,
+        ),
+        MessageAttachment(name: 'notes.txt', bytes: card),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      final sent = api.callsTo('/send_lxmf').single;
+      expect(sent['text'], '📎 photo.jpg\n📎 voice.c2\n📎 notes.txt');
+      final arg = (sent['attachments']! as List).cast<Map<String, Object?>>();
+      expect(arg.map((a) => a['kind']), ['image', 'audio', 'file']);
+      expect(arg[1]['mode'], 4);
+      expect(arg[2]['name'], 'notes.txt');
+      expect(arg[0]['data'], jpeg);
+      expect(api.timeouts['/send_lxmf'], const Duration(minutes: 3));
+      expect((await repo.message(mid))!.lxmfHash, 'f9' * 32);
+      expect((await repo.messageAttachments(mid)).length, 3);
+    });
+
+    test('files wait for the Link instead of the LXMF fallback', () async {
+      api.connect(helloFor(me, capabilities: attachCaps));
+      await svc.flushEvents();
+      final chat = (await svc.store.chatIdForPeer(peer))!;
+      api.handlers['/send_lxmf'] = (a) => {
+        'lxmf_hash': 'fa' * 32,
+        'state': 'outbound',
+        'method': 'direct',
+        'to': a['to'],
+        'ts': 1.0,
+      };
+      api.fallback = true;
+      api.disconnect();
+      await svc.sendAttachments(chat, [
+        MessageAttachment(name: 'a.txt', bytes: card),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(api.callsTo('/send_lxmf'), isEmpty);
+      api.connect(helloFor(me, capabilities: attachCaps));
+      await svc.flushEvents();
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect(api.callsTo('/send_lxmf').single['attachments'], isNotNull);
+    });
+
+    test('a bridge without lxmf_attachments refuses files', () async {
+      await up();
+      final chat = (await svc.store.chatIdForPeer(peer))!;
+      await expectLater(
+        svc.sendAttachments(chat, [
+          MessageAttachment(name: 'a.txt', bytes: card),
+        ]),
+        throwsStateError,
+      );
+    });
   });
 
   group('bridge off = account A is dropped, B and the pairing stay', () {

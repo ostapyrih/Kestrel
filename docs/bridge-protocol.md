@@ -1,6 +1,6 @@
 # Kestrel bridge protocol
 
-`protocol_version`: **3** (supported range: min 2, max 3)
+`protocol_version`: **4** (supported range: min 2, max 4)
 
 Any wire-visible change must bump `protocol_version` and update this file. A client can be
 written from this document alone; where it says MUST / MUST NOT it is normative.
@@ -9,6 +9,15 @@ Parties: **D** = a device of the user (phone, desktop; each has its own RNS iden
 identity (`kestrel-bridge`), **A** = MeshChatX identity (controlled by S through the MeshChatX
 HTTP/WebSocket API). See [PLAN.md](PLAN.md) section 3. Traffic between a device and S never reaches
 A's inbox.
+
+## Changes in v4
+
+- The `lxmf_attachments` capability carries LXMF attachments (image, audio such as Codec2 voice, files including
+  vCard contacts) through MeshChatX. Messages in `/get_messages` and `lxmf.message` pushes list them in `files`
+  (metadata only, 6.3). `/get_attachment` (Link only, 6.8) returns the bytes of one. `/send_lxmf` accepts
+  `attachments` over a Link (7.1). `/hello` adds `limits.max_attachment_bytes`.
+- `files` is sent to every client; v2 and v3 clients ignore it. Clients send `max_protocol_version: 4` in `/hello`.
+- The bridge needs RNS 1.6.2 and stamps its announces by default (transport nodes on 1.6.2 drop unstamped ones).
 
 ## Changes in v3
 
@@ -285,21 +294,21 @@ Request `{"token": bin(16), "name": str, "platform": str}` (`name`, `platform` a
 All of this works on both transports unless stated. `limit` is clamped to `limits.page_max` (default 100).
 
 ### 6.1 `/hello`
-Request: `{"protocol_version": 2, "max_protocol_version": 3?, "client": "<name/version>"?, "name": str?, "platform": str?}`. The result reports the negotiated protocol version. `name` and `platform` are the caller's own
+Request: `{"protocol_version": 2, "max_protocol_version": 4?, "client": "<name/version>"?, "name": str?, "platform": str?}`. The result reports the negotiated protocol version. `name` and `platform` are the caller's own
 device name and platform as the **app** knows them (the app owns the device name; the config `[[devices]].name` is only the initial
 one): when present and different from the stored record, the bridge validates them (4.1; `bad_request` otherwise), updates the
 caller's own record and pushes `device_updated`. A `/hello` without them (keepalives) changes nothing. A `protocol_version` outside [min, max] fails with
 `protocol_mismatch`, `details: {server_version, min_version, max_version, client_version}`. Result:
 ```
-{"protocol_version": 3, "min_protocol_version": 2, "max_protocol_version": 3, "server": "kestrel-bridge/<ver>",
+{"protocol_version": 4, "min_protocol_version": 2, "max_protocol_version": 4, "server": "kestrel-bridge/<ver>",
  "time": <float>, "state_id": "<hex16>", "cursor": <int>, "device": <device record>,
- "capabilities": ["lxmf","rrc","push","lxmf_transport","devices","pairing","read_state","origin_device","vault","pairing_invite","vault_invite","delete_chat","lxmf_reactions"],
+ "capabilities": ["lxmf","rrc","push","lxmf_transport","devices","pairing","read_state","origin_device","vault","pairing_invite","vault_invite","delete_chat","lxmf_reactions","lxmf_attachments"],
  "compat": {"ok": bool, "meshchatx_version": str|null, "api_version": int|null, "checked": bool, "error": str|null},
  "profile": "full"|"constrained"|null,
  "vault": {"key_epoch": int, "in_use": bool, "used_bytes": int},
  "limits": {"max_text_bytes","page_max","constrained_max_text_bytes","lxmf_max_response_bytes","lxmf_ts_window",
             "pairing_window","invite_ttl","max_devices","vault_max_blob_bytes","vault_device_quota_bytes","vault_total_quota_bytes",
-            "vault_get_max_ids"}}
+            "vault_get_max_ids","max_attachment_bytes"}}
 ```
 `time` lets the client estimate its clock offset (it matters for pairing and LXMF `ts`). `compat.ok = false` means the MeshChatX
 version/API is not usable; every request except `/hello`, `/subscribe`, `/devices/*`, `/vault/*` then fails. `compat.checked`
@@ -342,11 +351,20 @@ device has stored for that peer**, kept by the device. Modes: neither = newest `
 `after_id` = messages with `id > after_id`, **oldest first**, at most `limit` (`has_more` true: call again with the highest `id` received). Result:
 ```
 {"peer": hash32, "has_more": bool, "gap": bool, "messages": [ { "id": int, "hash": hash32, "incoming": bool, "state": str,
-  "method": str|null, "title": str, "text": str, "ts": float, "attachments": bool,
+  "method": str|null, "title": str, "text": str, "ts": float, "attachments": bool, "files": [<file>],
   "origin_device": hash32|null, "cmd_id": str|null } ]}      # ascending by id
 ```
 `gap: true` (only with `after_id`) means the bridge's page cap (10 x 1000) was hit and the oldest part of the range is missing: page back with
-`before_id`. `state` is MeshChatX's: `generating, outbound, sending, sent, delivered, rejected, cancelled, failed`. Attachments are only flagged.
+`before_id`. `state` is MeshChatX's: `generating, outbound, sending, sent, delivered, rejected, cancelled, failed`.
+
+`files` (v4, also in `lxmf.message` pushes) lists the LXMF attachments of the message without their bytes, in this order:
+```
+{"kind": "image", "index": 0, "name": "image.<type>", "size": int, "type": "jpg"|"png"|"webp"|...|null}   # FIELD_IMAGE
+{"kind": "audio", "index": 0, "name": "audio", "size": int, "mode": int|null}                            # FIELD_AUDIO, LXMF audio mode (Codec2 1..9, Opus 16..)
+{"kind": "file",  "index": i, "name": str, "size": int}                                                  # FIELD_FILE_ATTACHMENTS entry i
+```
+`size` is in bytes (0 when MeshChatX does not know it). `attachments` is true when any is present. A client fetches the
+bytes with `/get_attachment` (6.8); `name` is the sender's file name, not a safe path.
 Device catch-up recipe: for every conversation returned by `/sync_chats`, `after_id = stored last id` until `has_more` is false (two
 devices with different `after_id` get consistent results from the same history); a never-seen peer starts with no cursor and pages back as needed.
 
@@ -394,6 +412,14 @@ bookmarks after it is updated; the bump replays the vault once (browser ops are 
 (also for a chat not present yet) and every later insert of a message with `ts <= before_ts` for that peer (account A: `/get_messages`, snapshots, pushes; vault: records of the
 owning device) MUST be dropped. They survive turning the bridge mode off. A manual "Full resync" runs the same catch-up.
 
+### 6.8 Attachment bytes: `/get_attachment`  (Link only)
+Request: `{"hash": hash64, "kind": "image"|"audio"|"file", "index": int?}`. `hash` is the message's full LXMF hash (`hash` of
+the message, 64 hex characters); `index` selects a file (default 0) and must be 0 or absent for `image` and `audio`. Result:
+`{"hash": hash64, "kind": str, "index": int, "size": int, "data": bin}`. Errors: `not_found` (unknown message or no such
+attachment), `response_too_large` (over `limits.max_attachment_bytes`, default 1 MiB, `details.max`), `rate_limited`
+(`limits.attachment_rate_per_minute`, default 120). The response travels as an RNS Resource; the bridge allows it up to
+`max_attachment_bytes` plus 4 KiB whatever `max_response_bytes` says.
+
 ### 6.6 RRC
 `/list_rooms` and `/get_room_messages` are unchanged from v1:
 `/list_rooms {}` -> `{"hubs": [{"hub","name","connected","status","rooms":[{"room","unread","mention"}]}]}`;
@@ -412,7 +438,13 @@ and for the `reactions` array of `/get_messages` when `include_reactions: true` 
 Those pages also include `page_cursor` (the newest row for `after_id`, or the oldest when paging back)
 and `newest_id`. These cursors include reaction rows. The `messages` array contains chat messages.
 
-`/send_lxmf`: `{"cmd_id", "to": hash32, "text", "delivery_method": "direct"|"opportunistic"|"propagated"|null}` (`text` <= `limits.max_text_bytes`, default 4096).
+`/send_lxmf`: `{"cmd_id", "to": hash32, "text", "delivery_method": "direct"|"opportunistic"|"propagated"|null, "attachments": [<attachment>]?}` (`text` <= `limits.max_text_bytes`, default 4096).
+`attachments` (v4, Link only, else `unsupported_transport`): 1 to 8 entries, at most one `image` and one `audio`,
+`limits.max_attachment_bytes` (default 1 MiB) over all `data` (`request_too_large`):
+`{"kind": "image", "type": "jpg"|"png"|"webp"|"gif"|"bmp"?, "data": bin}` (MeshChatX checks the image magic bytes),
+`{"kind": "audio", "mode": int, "data": bin}` (LXMF audio mode, e.g. 4 = Codec2 1200),
+`{"kind": "file", "name": str, "data": bin}` (a plain name of 1..255 UTF-8 bytes without `/`, `\` or control characters; a contact
+card is a `.vcf` file). With attachments `text` may be empty.
 Sent **as A**, visible in MeshChatX. Ack result: `{"lxmf_hash", "state", "method", "to", "ts"}` (`lxmf_hash` = `hash` in messages and push). Further state changes
 come as `lxmf.state` push events with the same `cmd_id`. The message is attributed to the calling device (6.4).
 `/send_rrc`: `{"cmd_id", "hub", "room", "text"}`; text starting with `/` after optional whitespace is rejected (`rrc_command_rejected`: MeshChatX would run it
@@ -582,6 +614,7 @@ stays local; records merged from other devices stay too (they are the user's own
 | bucket | config key | default | paths |
 |---|---|---|---|
 | send | `send_rate_per_minute` | 30 | `/send_lxmf`, `/send_rrc` |
+| attachment | `attachment_rate_per_minute` | 120 | `/get_attachment` |
 | device admin | `device_admin_rate_per_minute` | 20 | `/devices/approve|rename|set_role|revoke`, `/delete_chat` |
 | mark read | `mark_read_rate_per_minute` | 60 | `/mark_read` |
 | vault put | `vault_put_rate_per_minute` | 120 | `/vault/put` |
@@ -596,10 +629,10 @@ Exceeding one gives `rate_limited` with `details.retry_after` (seconds). Other l
 | `unauthorized` | link not identified with a trusted device key / unknown device (also the code of the `kestrel.reject` packet) | - |
 | `device_revoked` | the device (or the pairing identity) was revoked (also a `kestrel.reject` code) | - |
 | `unknown_path` | path not defined | - |
-| `unsupported_transport` | path needs a Link (`/subscribe`, `/delete_chat`, `/devices/*`, `/vault/*`) | - |
+| `unsupported_transport` | path needs a Link (`/subscribe`, `/delete_chat`, `/get_attachment`, `/devices/*`, `/vault/*`, `/send_lxmf` with attachments) | - |
 | `protocol_mismatch` | version outside range; `details: server_version, min_version, max_version, client_version` | - |
 | `request_too_large` / `response_too_large` | over the limit | yes / - |
-| `not_found` | `/delete_chat`: MeshChatX has no such conversation | - |
+| `not_found` | `/delete_chat`: MeshChatX has no such conversation; `/get_attachment`: no such message or attachment | - |
 | `rate_limited` | `details.retry_after` | yes |
 | `replay` | `cmd_id` already used; `details.cached` | no |
 | `ts_out_of_window` | LXMF `ts` outside the window (never sent) | - |

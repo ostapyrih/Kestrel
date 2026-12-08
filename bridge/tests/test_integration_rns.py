@@ -299,13 +299,15 @@ tcp_port = {tcp_port}
         # a v1 client is told clearly what the bridge supports
         v1 = res["hello_v1"]["error"]
         self.assertEqual(v1["code"], "protocol_mismatch")
-        self.assertEqual((v1["details"]["min_version"], v1["details"]["max_version"]), (2, 3))
+        self.assertEqual((v1["details"]["min_version"], v1["details"]["max_version"]), (2, 4))
         self.assertTrue(res["hello"]["result"]["compat"]["ok"])
         self.assertEqual([c["peer"] for c in res["sync"]["result"]["lxmf"]], [PEER])
         self.assertEqual(res["messages"]["result"]["messages"][0]["text"], "earlier message")
         self.assertTrue(res["send"]["ok"])
         self.assertEqual(len(res["send"]["result"]["lxmf_hash"]), 32)
         self.assertEqual(res["send_replay"]["error"]["code"], "replay")
+        self.assertTrue(res["send_attachment"]["ok"], res["send_attachment"])
+        self.assertEqual(res["get_attachment"], {"ok": True, "same": True})
         self.assertEqual(res["rrc_slash"]["error"]["code"], "rrc_command_rejected")
         self.assertTrue(res["subscribe"]["ok"])
         self.assertEqual(res["subscribe"]["result"]["profile"], "full")   # fast TCP link: RTT/MTU thresholds met
@@ -393,7 +395,7 @@ tcp_port = {tcp_port}
         self.assertEqual(res["invite_added_push"]["data"]["approved_by"], b_hash)
 
         calls = http("GET", base + "/_test/calls")
-        self.assertEqual([s["text"] for s in calls["sent"]], ["from phone"])   # exactly once despite the replay
+        self.assertEqual([s["text"] for s in calls["sent"]], ["from phone", "file"])   # once despite the replay
         self.assertEqual(calls["logins"], 1)
 
 

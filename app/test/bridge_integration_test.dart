@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/bridge/bridge_connection.dart';
@@ -10,6 +11,7 @@ import 'package:kestrel/bridge/codec.dart';
 import 'package:kestrel/node/identity_store.dart';
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/storage/database.dart';
+import 'package:kestrel/storage/message_attachment.dart';
 import 'package:kestrel/storage/repo.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -64,11 +66,10 @@ class Dev {
     final node = NodeService(
       repo: repo,
       secrets: secrets,
-      transportConfig: const TransportConfig(
-        stampAnnounces: false,
-        stampPathRequests: false,
-        stampLinkRequests: false,
-      ),
+      // The bridge and its transport node run RNS 1.6.2, which drops
+      // unstamped path and link requests. Announce stamps are skipped to
+      // keep the test fast; nothing here needs a path to a device.
+      transportConfig: const TransportConfig(stampAnnounces: false),
       routerConfig: const LxmRouterConfig(
         processInterval: Duration(milliseconds: 200),
       ),
@@ -150,7 +151,8 @@ void main() {
         what: 'device 1 connected ($log)',
       );
       final hello = d1.bridge.status.hello!;
-      expect(hello.protocolVersion, 3);
+      expect(hello.protocolVersion, 4);
+      expect(hello.canAttach, isTrue);
       expect(hello.canReact, isTrue);
       expect(hello.device.deviceId, d1.id);
       expect(hello.device.bootstrap, isTrue);
@@ -193,6 +195,34 @@ void main() {
         containsAllInOrder(['queued', 'sent_to_bridge', 'bridge_accepted']),
       );
       expect(((await env.calls())['sent']! as List).length, 1);
+
+      // protocol v4: a voice message and a 300 KB file as A, over the Link
+      final blob = Uint8List.fromList(List.generate(300000, (i) => i % 251));
+      final att = await d1.node.sendAttachments(chat1, [
+        MessageAttachment(
+          name: 'voice.c2',
+          bytes: Uint8List(60),
+          kind: AttachmentKind.voice,
+        ),
+        MessageAttachment(name: 'blob.bin', bytes: blob),
+      ]);
+      await waitFor(
+        () async => (await d1.repo.message(att))!.lxmfHash != null,
+        what: 'attachment ack',
+      );
+      final attSent = ((await env.calls())['sent']! as List).last as Map;
+      final fields = attSent['fields'] as Map;
+      expect((fields['audio'] as Map)['audio_mode'], 4);
+      expect(
+        ((fields['file_attachments'] as List).single as Map)['file_name'],
+        'blob.bin',
+      );
+      final fetched = await d1.bridge.api!.call('/get_attachment', {
+        'hash': (await d1.repo.message(att))!.lxmfHash,
+        'kind': 'file',
+        'index': 0,
+      }, timeout: const Duration(minutes: 2));
+      expect(fetched['data'], blob);
 
       // push from the "network"
       await env.emitMessage('pushed hello');

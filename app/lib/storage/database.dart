@@ -519,6 +519,7 @@ abstract final class SettingKeys {
   /// [kSyncSemanticsVersion] this database was last caught up to.
   static const syncSemanticsVersion = 'sync_semantics_version';
   static const bridgeReactionState = 'bridge_reaction_state';
+  static const bridgeAttachmentState = 'bridge_attachment_state';
 
   // Vault sync. Cursor and downloaded histories are reset when the bridge is
   // turned off; the upload sequence, `vault_gen` and the key chain (secure

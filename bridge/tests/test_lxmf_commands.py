@@ -84,7 +84,7 @@ class ValidateCommandTest(unittest.TestCase):
             (make_msg({"v": 2, "ts": NOW, "path": "/hello"}), errors.BAD_REQUEST),     # no cmd_id
             (make_msg({k: v for k, v in base.items() if k != "ts"}), errors.BAD_REQUEST),
             (make_msg({**base, "v": 1}), errors.PROTOCOL_MISMATCH),
-            (make_msg({**base, "v": 4}), errors.PROTOCOL_MISMATCH),
+            (make_msg({**base, "v": 5}), errors.PROTOCOL_MISMATCH),
             (make_msg({**base, "path": "/devices/revoke"}), errors.UNSUPPORTED_TRANSPORT),   # Link only
             (make_msg({**base, "path": "/vault/put"}), errors.UNSUPPORTED_TRANSPORT),
             (make_msg({**base, "path": "/send_reaction"}), errors.UNSUPPORTED_TRANSPORT),

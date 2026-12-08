@@ -173,10 +173,15 @@ if __name__ == "__main__":
 
 
 class StampConfigTest(unittest.TestCase):
-    def test_stamping_is_off_by_default(self):
+    def test_stamping_is_on_by_default(self):
+        # RNS 1.6.2 transport nodes drop unstamped announces and path requests
         rns = raw_config().rns
         self.assertEqual((rns.stamps, rns.stamp_destinations, rns.stamp_path_requests, rns.stamp_link_requests),
-                         (False, False, False, False))
+                         (True, True, True, True))
+
+    def test_stamps_false_disables_all_three(self):
+        rns = raw_config(rns={"stamps": False}).rns
+        self.assertFalse(rns.stamp_destinations or rns.stamp_path_requests or rns.stamp_link_requests)
 
     def test_stamps_true_enables_all_three(self):
         rns = raw_config(rns={"stamps": True}).rns
@@ -186,7 +191,7 @@ class StampConfigTest(unittest.TestCase):
         rns = raw_config(rns={"stamps": True, "stamp_link_requests": False}).rns
         self.assertTrue(rns.stamp_destinations)
         self.assertFalse(rns.stamp_link_requests)
-        rns = raw_config(rns={"stamp_path_requests": True}).rns
+        rns = raw_config(rns={"stamps": False, "stamp_path_requests": True}).rns
         self.assertEqual((rns.stamp_destinations, rns.stamp_path_requests), (False, True))
 
     def test_must_be_boolean(self):

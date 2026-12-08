@@ -274,9 +274,16 @@ class ApplyStampingTest(unittest.TestCase):
         self.addCleanup(setattr, m, "_stamping_applied", m._stamping_applied)
         m._stamping_applied = False
 
-    def test_default_config_turns_all_stamping_off(self):
+    def test_default_config_stamps_everything(self):
         rns = FakeRNS()
+        rns.Transport.STAMP_PRS = False
         eff = self.m.apply_stamping(raw_config().rns, rns)
+        self.assertEqual(eff, {"STAMP_DESTINATIONS": True, "STAMP_PRS": True, "STAMP_LRS": True})
+        self.assertTrue(rns.Transport.STAMP_PRS)
+
+    def test_stamps_false_turns_all_stamping_off(self):
+        rns = FakeRNS()
+        eff = self.m.apply_stamping(raw_config(rns={"stamps": False}).rns, rns)
         self.assertEqual(eff, {"STAMP_DESTINATIONS": False, "STAMP_PRS": False, "STAMP_LRS": False})
         self.assertEqual((rns.Transport.STAMP_DESTINATIONS, rns.Transport.STAMP_PRS, rns.Transport.STAMP_LRS),
                          (False, False, False))
@@ -292,7 +299,7 @@ class ApplyStampingTest(unittest.TestCase):
         class Old:
             STAMP_DESTINATIONS = True
         rns = types.SimpleNamespace(Transport=Old())
-        eff = self.m.apply_stamping(raw_config().rns, rns)
+        eff = self.m.apply_stamping(raw_config(rns={"stamps": False}).rns, rns)
         self.assertEqual(eff, {"STAMP_DESTINATIONS": False})
         self.assertFalse(hasattr(rns.Transport, "STAMP_PRS"))
 
@@ -316,7 +323,7 @@ class ApplyStampingTest(unittest.TestCase):
                 self.is_connected_to_shared_instance = True
 
         fake = types.SimpleNamespace(Transport=FakeTransport(), Reticulum=Reticulum, Destination=Destination)
-        cfg = raw_config(rns={"config_dir": tempfile.mkdtemp()}).rns
+        cfg = raw_config(rns={"config_dir": tempfile.mkdtemp(), "stamps": False}).rns
         with mock.patch.dict(sys.modules, {"RNS": fake}):
             self.m.start_reticulum(cfg)
             self.m.require_stamping_applied()

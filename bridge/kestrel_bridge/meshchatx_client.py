@@ -10,6 +10,7 @@ Rules (see docs/PLAN.md, "Facts from Phase 1a"):
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import time
 from urllib.parse import quote
@@ -40,6 +41,23 @@ def _upstream_text(body) -> str:
             if isinstance(v, str):
                 return v[:200]
     return ""
+
+
+def _b64(data: bytes) -> str:
+    return base64.b64encode(data).decode("ascii")
+
+
+def attachment_fields(attachments: list[dict]) -> dict:
+    """MeshChatX ``lxmf_message.fields`` for validated attachments (base64 bytes, as its web UI sends them)."""
+    fields: dict = {}
+    for a in attachments:
+        if a["kind"] == "image":
+            fields["image"] = {"image_type": a.get("type") or "jpg", "image_bytes": _b64(a["data"])}
+        elif a["kind"] == "audio":
+            fields["audio"] = {"audio_mode": a["mode"], "audio_bytes": _b64(a["data"])}
+        else:
+            fields.setdefault("file_attachments", []).append({"file_name": a["name"], "file_bytes": _b64(a["data"])})
+    return fields
 
 
 class MeshChatXClient:
@@ -126,8 +144,10 @@ class MeshChatXClient:
             log.info("logged in to MeshChatX")
 
     # ---- requests ------------------------------------------------------------------------
-    async def request(self, method: str, path: str, *, params=None, json=None, timeout: float | None = None):
-        """Authenticated request returning parsed JSON.
+    async def request(self, method: str, path: str, *, params=None, json=None, timeout: float | None = None,
+                      raw_limit: int | None = None):
+        """Authenticated request returning parsed JSON (with ``raw_limit``: the body bytes of a 200 response,
+        at most ``raw_limit`` of them, else ``too_large``).
 
         Survives a MeshChatX restart/recreate: while the server is down the call fails with
         UPSTREAM_UNAVAILABLE (no state is lost); afterwards the old cookie is dead, which shows up as
@@ -146,6 +166,16 @@ class MeshChatXClient:
                     timeout=aiohttp.ClientTimeout(total=timeout or self.cfg.request_timeout),
                 ) as r:
                     status = r.status
+                    if raw_limit is not None and status == 200:
+                        body = bytearray()
+                        async for chunk in r.content.iter_chunked(65536):
+                            body += chunk
+                            if len(body) > raw_limit:
+                                break
+                        if len(body) > raw_limit:
+                            raise BridgeError(errors.RESPONSE_TOO_LARGE, f"attachment exceeds {raw_limit} bytes",
+                                              max=raw_limit)
+                        return bytes(body)
                     try:
                         body = await r.json(content_type=None)
                     except Exception:
@@ -257,11 +287,16 @@ class MeshChatXClient:
             _need(m, ("id", "hash", "is_incoming", "state", "content", "timestamp"), "lxmf message")
         return body["lxmf_messages"]
 
-    async def send_lxmf(self, dest: str, text: str, method: str | None) -> dict:
+    async def send_lxmf(self, dest: str, text: str, method: str | None, attachments: list[dict] | None = None) -> dict:
+        """``attachments``: validated entries ``{"kind": "image"|"audio"|"file", "data": bytes, ...}``
+        (see service.parse_attachments), sent as MeshChatX ``lxmf_message.fields``."""
+        lm = {"destination_hash": dest, "content": text}
+        if attachments:
+            lm["fields"] = attachment_fields(attachments)
         try:
             body = await self.request(
                 "POST", "/lxmf-messages/send",
-                json={"delivery_method": method, "lxmf_message": {"destination_hash": dest, "content": text}},
+                json={"delivery_method": method, "lxmf_message": lm},
                 timeout=self.cfg.send_timeout,
             )
         except BridgeError as e:
@@ -282,6 +317,18 @@ class MeshChatXClient:
         _need(body, ("lxmf_message",), path)
         _need(body["lxmf_message"], ("hash",), path + ".lxmf_message")
         return body["lxmf_message"]
+
+    async def get_attachment(self, msg_hash: str, kind: str, index: int, max_bytes: int) -> bytes:
+        """Bytes of one attachment: ``GET /lxmf-messages/attachment/{hash}/{image|audio|file}``.
+        MeshChatX answers 404 for an unknown message or attachment (``not_found``)."""
+        params = {"file_index": index} if kind == "file" else None
+        try:
+            return await self.request("GET", f"/lxmf-messages/attachment/{quote(msg_hash, safe='')}/{kind}",
+                                      params=params, raw_limit=max_bytes, timeout=self.cfg.send_timeout)
+        except BridgeError as e:
+            if e.code == errors.UPSTREAM_ERROR and e.details.get("status") in (400, 404):
+                raise BridgeError(errors.NOT_FOUND, "no such attachment") from None
+            raise
 
     async def delete_conversation(self, peer: str) -> None:
         """``DELETE /lxmf-messages/conversation/{peer}``: removes the whole conversation from MeshChatX.

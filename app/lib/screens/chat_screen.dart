@@ -363,6 +363,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               const {}
         : const <String, List<MessageReaction>>{};
     final isA = identity == 'A';
+    final bridgeAttachments =
+        isA &&
+        (ref.watch(bridgeStatusProvider).value?.hello?.canAttach ?? false);
     final deviceNames = isA
         ? {
             for (final d
@@ -516,7 +519,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final canAttach =
         !remote &&
-        identity == 'B' &&
+        (identity == 'B' || (isA && bridgeAttachments)) &&
         chat?.kind == 'lxmf' &&
         chat?.peerHash != null &&
         id != null &&

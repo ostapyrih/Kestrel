@@ -138,7 +138,7 @@ class CursorTest(MultiDeviceBase):
         self.assertEqual(r["state_id"], self.state.state_id())
         self.assertEqual(r["cursor"], self.state.cursor())
         self.assertEqual(r["device"]["device_id"], PHONE_ID)
-        self.assertEqual((r["min_protocol_version"], r["max_protocol_version"]), (2, 3))
+        self.assertEqual((r["min_protocol_version"], r["max_protocol_version"]), (2, 4))
         for cap in ("devices", "pairing", "vault", "read_state", "origin_device"):
             self.assertIn(cap, r["capabilities"])
 

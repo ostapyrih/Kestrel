@@ -390,4 +390,10 @@ class RpcServer:
                 self._busy[link_id] = left
             else:
                 self._busy.pop(link_id, None)
-        return codec.clamp_response(resp, self.cfg.limits.max_response_bytes)
+        return codec.clamp_response(resp, self._max_response(path))
+
+    def _max_response(self, path: str) -> int:
+        lim = self.cfg.limits
+        if path == "/get_attachment":     # one attachment plus the envelope
+            return max(lim.max_response_bytes, lim.max_attachment_bytes + 4096)
+        return lim.max_response_bytes

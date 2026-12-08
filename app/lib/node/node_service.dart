@@ -1371,6 +1371,11 @@ class NodeService {
     await ready;
     final chat = await repo.chat(chatId);
     final peer = chat?.peerHash;
+    if (chat != null && chat.accountIdentity == 'A' && chat.kind == 'lxmf') {
+      final b = bridge;
+      if (b == null) throw StateError('bridge is not available');
+      return b.sendAttachments(chatId, attachments, caption: caption);
+    }
     if (chat == null ||
         chat.accountIdentity != 'B' ||
         chat.kind != 'lxmf' ||
