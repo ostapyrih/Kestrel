@@ -11,7 +11,7 @@ import 'package:reticulum/reticulum.dart';
 
 // Start with v2 so older bridges can answer /hello and LXMF fallback.
 const int bridgeProtocolVersion = 2;
-const int bridgeMaxProtocolVersion = 3;
+const int bridgeMaxProtocolVersion = 4;
 
 /// Prefix of the pairing QR text (spec 5.1).
 const String pairingPrefix = 'kestrel-pair:v1:';
@@ -274,6 +274,10 @@ class HelloResult {
   /// The bridge can delete a conversation for all devices (`/delete_chat`).
   bool get canDeleteChat => capabilities.contains('delete_chat');
   bool get canReact => capabilities.contains('lxmf_reactions');
+
+  /// The bridge carries LXMF attachments (`files`, `/get_attachment`,
+  /// `attachments` in `/send_lxmf`; protocol v4).
+  bool get canAttach => capabilities.contains('lxmf_attachments');
   final bool compatOk;
 
   /// False while the bridge has not completed its first MeshChatX check (it
@@ -421,6 +425,7 @@ class BridgeMessage {
     required this.originDevice,
     required this.cmdId,
     this.name,
+    this.files = const [],
   });
 
   /// From `/get_messages` (with `id`) and `lxmf.message` pushes (no `id`).
@@ -436,6 +441,7 @@ class BridgeMessage {
     originDevice: m['origin_device'] as String?,
     cmdId: m['cmd_id'] as String?,
     name: m['name'] as String?,
+    files: [for (final f in asMapList(m['files'])) ?BridgeFile.tryParse(f)],
   );
 
   final int? id;
@@ -454,7 +460,53 @@ class BridgeMessage {
   /// Peer display name (incoming pushes only).
   final String? name;
 
+  /// Attachment metadata (protocol v4); the bytes come from `/get_attachment`.
+  final List<BridgeFile> files;
+
   bool get terminal => terminalMessageStates.contains(state);
+}
+
+/// One LXMF attachment of a bridge message, without its bytes.
+class BridgeFile {
+  const BridgeFile({
+    required this.kind,
+    required this.index,
+    required this.name,
+    required this.size,
+    this.type,
+    this.mode,
+  });
+
+  static BridgeFile? tryParse(Map<String, Object?> m) {
+    final kind = m['kind'];
+    final index = asInt(m['index']);
+    if (kind is! String ||
+        !const {'image', 'audio', 'file'}.contains(kind) ||
+        index == null ||
+        index < 0) {
+      return null;
+    }
+    return BridgeFile(
+      kind: kind,
+      index: index,
+      name: (m['name'] as String?) ?? '',
+      size: asInt(m['size']) ?? 0,
+      type: m['type'] as String?,
+      mode: asInt(m['mode']),
+    );
+  }
+
+  /// `image`, `audio` or `file`.
+  final String kind;
+  final int index;
+  final String name;
+  final int size;
+
+  /// Image format (`jpg`, `png`, ...), images only.
+  final String? type;
+
+  /// LXMF audio mode, audio only.
+  final int? mode;
 }
 
 class BridgeReaction {

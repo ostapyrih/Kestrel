@@ -1494,6 +1494,35 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
     ];
   }
 
+  /// Stores [files] for a message that has none yet (attachments fetched
+  /// after the message, e.g. through the bridge). False when it already has
+  /// attachments or no longer exists.
+  Future<bool> addMessageAttachments(
+    int messageId,
+    List<MessageAttachment> files,
+  ) async {
+    final added = await _db.transaction((txn) async {
+      final exists = await txn.query(
+        'messages',
+        columns: ['id'],
+        where: 'id = ?',
+        whereArgs: [messageId],
+      );
+      final has = await txn.query(
+        'message_attachments',
+        columns: ['message_id'],
+        where: 'message_id = ?',
+        whereArgs: [messageId],
+        limit: 1,
+      );
+      if (exists.isEmpty || has.isNotEmpty) return false;
+      await _insertAttachments(txn, messageId, files);
+      return true;
+    });
+    if (added) adb.notify();
+    return added;
+  }
+
   Future<void> _insertAttachments(
     Transaction txn,
     int messageId,

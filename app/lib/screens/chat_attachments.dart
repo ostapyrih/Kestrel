@@ -82,10 +82,12 @@ Future<SharedContact?> pickChatContact(
   );
 }
 
-final _attachmentsProvider = FutureProvider.autoDispose
-    .family<List<MessageAttachment>, int>(
-      (ref, id) => ref.watch(repoProvider).messageAttachments(id),
-    );
+// A stream: bridge messages get their attachments after the message row.
+final _attachmentsProvider = StreamProvider.autoDispose
+    .family<List<MessageAttachment>, int>((ref, id) {
+      final repo = ref.watch(repoProvider);
+      return repo.watch(() => repo.messageAttachments(id));
+    });
 
 class ChatAttachmentPreview extends ConsumerWidget {
   const ChatAttachmentPreview({
