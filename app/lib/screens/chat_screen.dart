@@ -30,6 +30,8 @@ import 'delete_chat.dart';
 import 'home_shell.dart' show HomeSection, homeSectionProvider;
 import 'propagation_widgets.dart';
 import 'vault_widgets.dart';
+import 'voice_record_widgets.dart';
+import 'voice_recorder.dart';
 import 'widgets.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -60,7 +62,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         AttachChoice.camera => () => pickChatPhoto(camera: true),
         AttachChoice.gallery => () => pickChatPhoto(camera: false),
         AttachChoice.file => pickChatFile,
-        AttachChoice.voice => () => recordChatVoice(context),
         AttachChoice.contact => _pickContact,
       };
       final file = await pick();
@@ -201,7 +202,49 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (_tracked != null) _focusTracker.closed(_tracked!);
     _text.dispose();
     _focus.dispose();
+    unawaited(_voice.cancel());
+    _voice.dispose();
     super.dispose();
+  }
+
+  late final _voice = ref.read(voiceRecorderProvider)();
+
+  /// A voice message from the mic: sent on its own, the typed text stays.
+  Future<void> _sendVoice(Future<MessageAttachment?> recording) async {
+    final MessageAttachment? voice;
+    try {
+      voice = await recording;
+    } on Object catch (e) {
+      if (mounted) {
+        final s = Strings.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is VoicePermissionDenied
+                  ? s.t('voice_mic_denied')
+                  : s.t('attachment_failed'),
+            ),
+          ),
+        );
+      }
+      return;
+    }
+    final id = _chatId;
+    if (voice == null || id == null || !mounted) return;
+    try {
+      await ref.read(nodeProvider).sendAttachments(id, [voice]);
+    } on Object catch (e) {
+      if (mounted) _showSendError(e);
+    }
+  }
+
+  void _showSendError(Object e) {
+    final s = Strings.of(context);
+    final error = switch (e) {
+      AttachmentFastLinkRequired() => s.t('attachment_fast_link'),
+      _ => bridgeErrorText(s, e),
+    };
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
   }
 
   Future<void> _send() async {
@@ -260,13 +303,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (_reply == reply) _reply = null;
       if (_attachment == attachment) _attachment = null;
     } on Object catch (e) {
-      if (mounted) {
-        final error = e is AttachmentFastLinkRequired
-            ? s.t('attachment_fast_link')
-            : bridgeErrorText(s, e);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error)));
-      }
+      if (mounted) _showSendError(e);
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -489,15 +526,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final attached = attachment == null
         ? null
         : composerAttachmentLabel(s, attachment);
-    final composer = Composer(
+    final voiceButton = canAttach
+        ? VoiceRecordButton(
+            key: const ValueKey('composer-voice'),
+            controller: _voice,
+            onRecorded: _sendVoice,
+          )
+        : null;
+    Widget composer(BuildContext context, Widget? _) => Composer(
       controller: _text,
       focusNode: _focus,
-      onSend: _sending ? null : _send,
+      voiceButton: _voice.locked ? const SizedBox.shrink() : voiceButton,
+      recording: _voice.active ? VoiceRecordingBar(controller: _voice) : null,
+      onSend: _voice.active
+          ? (_voice.locked ? () => _sendVoice(_voice.finish()) : null)
+          : _sending
+          ? null
+          : _send,
       quote: forward?.text ?? _reply?.text ?? attached?.text,
       quoteLeading: attachment == null || forward != null || _reply != null
           ? null
           : ComposerAttachmentThumb(file: attachment),
-      onVoice: canAttach ? () => _chooseAttachment(AttachChoice.voice) : null,
       quoteLabel: attached != null
           ? attached.label
           : forward != null
@@ -516,6 +565,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       onKey: _onKey,
       desktop: desktop,
       onAttach: () async {
+        if (_voice.active) return;
         final picked = desktop
             ? await showAttachMenu(context, enabled: canAttach)
             : await showAttachSheet(context, enabled: canAttach);
@@ -556,7 +606,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
             ),
-          composer,
+          ListenableBuilder(listenable: _voice, builder: composer),
         ],
       ],
     );
