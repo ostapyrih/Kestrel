@@ -92,7 +92,11 @@ abstract final class KIcons {
   static const photo = KIconData(
     'M4 6h3l2-2h6l2 2h3v13H4zM12 16a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7',
   );
+  static const gallery = KIconData(
+    'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 10a1.5 1.5 0 1 0 0-3a1.5 1.5 0 1 0 0 3',
+  );
   static const file = KIconData('M6 3h8l4 4v14H6zM14 3v4h4');
+  static const download = KIconData('M12 4v11M7 10l5 5 5-5M5 20h14');
   static const voice = KIconData('M9 3h6v11H9zM5 11a7 7 0 0 0 14 0M12 18v3');
   static const paper = KIconData(
     'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2z',
