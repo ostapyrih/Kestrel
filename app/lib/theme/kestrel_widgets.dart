@@ -13,7 +13,22 @@ export 'kestrel_lists.dart';
 /// Translucent blurred chrome (tab bar, top bar, composer, sheets). Content
 /// stays flat; only floating chrome is glass. With "less transparency" it
 /// is a solid surface without blur.
-class GlassSurface extends StatelessWidget {
+///
+/// Every surface keeps its blur, but surfaces share the backdrop copy
+/// where that changes nothing on screen. On Impeller (macOS, iOS, Android)
+/// each [BackdropFilter] ends the render pass and copies the whole window
+/// to blur it; with nine of them a desktop chat redrew at 10-15 fps. A
+/// shared [BackdropKey] lets the engine copy once for all filters with it:
+/// - [shareBackdrop]: chrome over the plain page background (bars above a
+///   list, the composer, status chips) shares one copy with the rest of
+///   such chrome in its [Scaffold]. Content never draws behind these, so
+///   an earlier copy holds the same pixels there.
+///   Surfaces with live content behind them (the phone tab bar, overlays,
+///   menus) keep their own copy.
+/// - A surface inside another one shares a copy with its siblings in that
+///   surface (the buttons of one bar). [GlassSurface.floating] starts over
+///   for overlays built from inside a surface.
+class GlassSurface extends StatefulWidget {
   const GlassSurface({
     super.key,
     required this.child,
@@ -21,6 +36,7 @@ class GlassSurface extends StatelessWidget {
     this.border = true,
     this.frosted = false,
     this.control = false,
+    this.shareBackdrop = false,
     this.padding,
   });
 
@@ -29,41 +45,90 @@ class GlassSurface extends StatelessWidget {
   final bool border;
   final bool frosted;
   final bool control;
+
+  /// Only the plain page background is ever drawn behind this surface.
+  final bool shareBackdrop;
   final EdgeInsetsGeometry? padding;
+
+  /// For a bar used as a [Scaffold] app bar or above its body: whether
+  /// only the background is behind it (no `extendBodyBehindAppBar`).
+  static bool plainBehindBar(BuildContext context) =>
+      !(Scaffold.maybeOf(context)?.widget.extendBodyBehindAppBar ?? false);
+
+  /// [child] floats over content although it is built inside a surface
+  /// (an [OverlayPortal]'s overlay): its surfaces get their own backdrop.
+  static Widget floating({required Widget child}) =>
+      _GlassScope(inner: null, child: child);
+
+  @override
+  State<GlassSurface> createState() => _GlassSurfaceState();
+}
+
+class _GlassSurfaceState extends State<GlassSurface> {
+  /// Shared by the surfaces inside this one.
+  final _inner = BackdropKey();
 
   @override
   Widget build(BuildContext context) {
+    final w = widget;
     final c = KestrelColors.of(context);
     final solid = KestrelLook.of(context).lessGlass;
-    final glassActive = !solid && frosted;
+    final glassActive = !solid && w.frosted;
     final tint = glassActive
         ? c.glass.withValues(alpha: c.glass.a * .82)
         : c.glass;
     final edge = glassActive
-        ? control
+        ? w.control
               ? c.glassLine.withValues(alpha: (c.glassLine.a * 1.8).clamp(0, 1))
               : Color.lerp(c.glassLine, c.glassHi, .36)!
         : c.glassLine;
     final box = DecoratedBox(
       decoration: BoxDecoration(
         color: solid ? c.surface : tint,
-        borderRadius: borderRadius,
-        border: border ? Border.all(color: edge) : null,
+        borderRadius: w.borderRadius,
+        border: w.border ? Border.all(color: edge) : null,
       ),
-      child: Padding(padding: padding ?? EdgeInsets.zero, child: child),
+      child: Padding(
+        padding: w.padding ?? EdgeInsets.zero,
+        child: _GlassScope(inner: _inner, child: w.child),
+      ),
     );
     if (solid) return box;
+    final outer = context
+        .dependOnInheritedWidgetOfExactType<_GlassScope>()
+        ?.inner;
+    final key = outer ?? (w.shareBackdrop ? _scaffoldKey(context) : null);
+    final sigma = w.frosted ? 14.0 : 18.0;
     return ClipRRect(
-      borderRadius: borderRadius,
+      borderRadius: w.borderRadius,
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: frosted ? 14 : 18,
-          sigmaY: frosted ? 14 : 18,
-        ),
+        filter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+        backdropGroupKey: key,
         child: box,
       ),
     );
   }
+}
+
+/// One shared backdrop per [Scaffold]: it paints its background before any
+/// of its chrome, so the first copy already holds what is behind the rest.
+/// (Per scaffold, not per window: panes and pages each have their own, and
+/// a pane painted later may have another colour.)
+final _scaffoldKeys = Expando<BackdropKey>('glass backdrop');
+
+BackdropKey? _scaffoldKey(BuildContext context) {
+  final scaffold = Scaffold.maybeOf(context);
+  return scaffold == null ? null : _scaffoldKeys[scaffold] ??= BackdropKey();
+}
+
+/// The backdrop key the surfaces inside a [GlassSurface] share.
+class _GlassScope extends InheritedWidget {
+  const _GlassScope({required this.inner, required super.child});
+
+  final BackdropKey? inner;
+
+  @override
+  bool updateShouldNotify(_GlassScope old) => old.inner != inner;
 }
 
 /// "Скоро" chip next to a planned feature.
@@ -818,6 +883,7 @@ class StatusChip extends StatelessWidget {
     );
     final chip = frosted
         ? GlassSurface(
+            shareBackdrop: true,
             frosted: true,
             control: true,
             borderRadius: BorderRadius.circular(999),
@@ -1067,6 +1133,7 @@ class TopBarNav extends StatelessWidget implements PreferredSizeWidget {
     final c = KestrelColors.of(context);
     final canPop = Navigator.of(context).canPop();
     return GlassSurface(
+      shareBackdrop: GlassSurface.plainBehindBar(context),
       border: false,
       child: Container(
         decoration: BoxDecoration(
@@ -1140,6 +1207,7 @@ class ChatTopBar extends StatelessWidget {
     final c = KestrelColors.of(context);
     final back = Navigator.of(context).canPop() && !desktop;
     return GlassSurface(
+      shareBackdrop: GlassSurface.plainBehindBar(context),
       border: false,
       child: Container(
         decoration: BoxDecoration(
@@ -1315,6 +1383,7 @@ class Composer extends StatelessWidget {
               4,
             ),
             child: GlassSurface(
+              shareBackdrop: true,
               frosted: true,
               borderRadius: BorderRadius.circular(14),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -1363,6 +1432,7 @@ class Composer extends StatelessWidget {
       controls = Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
         child: GlassSurface(
+          shareBackdrop: true,
           frosted: true,
           borderRadius: BorderRadius.circular(16),
           padding: const EdgeInsets.fromLTRB(8, 6, 6, 6),
@@ -1402,6 +1472,7 @@ class Composer extends StatelessWidget {
               // A recording takes the whole width for its waveform.
               if (recording == null) ...[
                 GlassSurface(
+                  shareBackdrop: true,
                   frosted: true,
                   borderRadius: BorderRadius.circular(23),
                   child: RoundIconButton(
@@ -1417,6 +1488,7 @@ class Composer extends StatelessWidget {
               ],
               Expanded(
                 child: GlassSurface(
+                  shareBackdrop: true,
                   frosted: true,
                   borderRadius: BorderRadius.circular(23),
                   padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
@@ -1994,6 +2066,7 @@ class TabTopBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
     return GlassSurface(
+      shareBackdrop: GlassSurface.plainBehindBar(context),
       border: false,
       child: Container(
         decoration: BoxDecoration(

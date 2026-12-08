@@ -30,6 +30,10 @@ Rules for every step:
       for addresses and Micron
 - [x] Shared widgets: glass surface (blur, solid with less transparency), section title,
       "Скоро" chip, stub outline, LoRa tag, row, count badge, avatar
+- [x] Every glass surface blurs. Chrome on the plain page background (bars above a list, the
+      composer, status chips) passes `shareBackdrop` and shares one backdrop copy per
+      scaffold; surfaces inside one surface share a copy; the phone tab bar, overlays and menus
+      keep their own (`GlassSurface.floating` for overlays built inside a surface).
 
 ## R1. Navigation shell
 
