@@ -1174,6 +1174,7 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
     final u = _url;
     final identified = _rowOf(ref, u?.hashHex)?.identify ?? false;
     return GlassSurface(
+      shareBackdrop: GlassSurface.plainBehindBar(context),
       border: false,
       child: Container(
         decoration: BoxDecoration(
@@ -1246,6 +1247,7 @@ class _BrowserPaneState extends ConsumerState<BrowserPane> {
       if (_address.text != shown) _address.text = shown;
     }
     return GlassSurface(
+      shareBackdrop: GlassSurface.plainBehindBar(context),
       border: false,
       child: Container(
         decoration: BoxDecoration(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/gestures.dart'
@@ -1085,10 +1086,12 @@ Future<void> showMessageMenu(
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
     // phone: the lifted message draws its own blur and dim
     barrierColor: Colors.transparent,
-    transitionDuration: Duration(milliseconds: desktop ? 120 : 260),
-    transitionBuilder: desktop
-        ? (_, anim, _, child) => FadeTransition(opacity: anim, child: child)
-        : (_, _, _, child) => child,
+    // desktop: there at once, like a native context menu (a fade of the
+    // glass card and bar redrew both blurs every frame and stuttered)
+    transitionDuration: desktop
+        ? Duration.zero
+        : const Duration(milliseconds: 260),
+    transitionBuilder: (_, _, _, child) => child,
     pageBuilder: (ctx, anim, _) {
       void pop(String v) => Navigator.of(ctx).pop(v);
       final card = MenuCard(
@@ -1133,17 +1136,15 @@ Future<void> showMessageMenu(
         onMore: onReaction == null ? null : () => pop('more-reactions'),
       );
       if (desktop) {
-        // at the pointer, measured: opens up or left when there is no room
-        return CustomSingleChildLayout(
-          delegate: _AtPointer(at),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [bar, card],
-            ),
+        // the menu's first item at the pointer, the reactions above it
+        return Material(
+          type: MaterialType.transparency,
+          child: CustomMultiChildLayout(
+            delegate: _MenuAtPointer(at),
+            children: [
+              LayoutId(id: _MenuPart.bar, child: bar),
+              LayoutId(id: _MenuPart.card, child: card),
+            ],
           ),
         );
       }
@@ -2037,28 +2038,49 @@ class _ContactPaneState extends ConsumerState<ContactPane>
 
 /// Places a popup with its corner at the pointer, flipped up / left when it
 /// does not fit, and kept inside the window.
-class _AtPointer extends SingleChildLayoutDelegate {
-  _AtPointer(this.at);
+enum _MenuPart { bar, card }
+
+/// Desktop message menu at the click [at]: the card's top-left corner at
+/// the pointer, like a native context menu (it opens left or up when there
+/// is no room), and the reaction bar just above the card, or below it when
+/// there is no room above.
+class _MenuAtPointer extends MultiChildLayoutDelegate {
+  _MenuAtPointer(this.at);
   final Offset at;
 
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints c) => c.loosen();
+  static const margin = 8.0;
+  static const gap = 8.0;
 
   @override
-  Offset getPositionForChild(Size size, Size child) {
-    const m = 8.0;
-    var x = at.dx;
-    if (x + child.width > size.width - m) x = at.dx - child.width;
-    var y = at.dy;
-    if (y + child.height > size.height - m) y = at.dy - child.height;
-    return Offset(
-      x.clamp(m, size.width - child.width - m),
-      y.clamp(m, size.height - child.height - m),
+  void performLayout(Size size) {
+    final loose = BoxConstraints.loose(size);
+    final card = layoutChild(_MenuPart.card, loose);
+    final bar = layoutChild(_MenuPart.bar, loose);
+    double clampX(double x, double w) =>
+        x.clamp(margin, math.max(margin, size.width - w - margin));
+    double clampY(double y, double h) =>
+        y.clamp(margin, math.max(margin, size.height - h - margin));
+
+    var cx = at.dx;
+    if (cx + card.width > size.width - margin) cx = at.dx - card.width;
+    var cy = at.dy;
+    if (cy + card.height > size.height - margin) cy = at.dy - card.height;
+    cx = clampX(cx, card.width);
+    cy = clampY(cy, card.height);
+
+    var by = cy - gap - bar.height;
+    if (by < margin) by = cy + card.height + gap;
+    // keep the bar over the card's side the pointer is on
+    final bx = cx < at.dx - 1 ? cx + card.width - bar.width : cx;
+    positionChild(_MenuPart.card, Offset(cx, cy));
+    positionChild(
+      _MenuPart.bar,
+      Offset(clampX(bx, bar.width), clampY(by, bar.height)),
     );
   }
 
   @override
-  bool shouldRelayout(_AtPointer old) => old.at != at;
+  bool shouldRelayout(_MenuAtPointer old) => old.at != at;
 }
 
 /// Press and hold on a phone: the child sinks a little while the finger is

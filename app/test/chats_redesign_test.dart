@@ -371,13 +371,22 @@ void main() {
     await tester.tap(find.text('Вітаю, як справи?'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('message-menu')), findsNothing);
-    await tester.tap(
-      find.text('Вітаю, як справи?'),
+    final click = tester.getCenter(find.text('Вітаю, як справи?'));
+    await tester.tapAt(
+      click,
       buttons: kSecondaryMouseButton,
       kind: PointerDeviceKind.mouse,
     );
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('message-menu')), findsOneWidget);
+    // no opening animation: the menu is there on the next frame
+    await tester.pump();
+    final menu = tester.getRect(find.byKey(const ValueKey('message-menu')));
+    final bar = tester.getRect(find.byKey(const ValueKey('reaction-bar')));
+    // the first item at the pointer, like a native context menu (opening
+    // left near the window's edge); the reactions above, not under the mouse
+    expect(menu.top, click.dy);
+    expect(menu.left == click.dx || menu.right == click.dx, isTrue);
+    expect(bar.bottom, lessThanOrEqualTo(menu.top));
+    expect(bar.contains(click), isFalse);
   });
 
   testWidgets('desktop: forward uses the selected destination pane', (
