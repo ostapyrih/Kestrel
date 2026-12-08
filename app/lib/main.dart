@@ -29,6 +29,7 @@ import 'desktop/desktop_settings.dart';
 import 'desktop/desktop_shell.dart';
 import 'desktop/desktop_strings.dart';
 import 'desktop/native_desktop.dart';
+import 'desktop/smooth_wheel.dart';
 import 'desktop/window_frame.dart';
 import 'notifications/background_entry.dart';
 import 'notifications/background_service.dart';
@@ -54,7 +55,12 @@ import 'update/update_service.dart';
 import 'update/update_ui.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  // desktop: mouse-wheel notches glide instead of jumping
+  if (isDesktop) {
+    SmoothWheelBinding();
+  } else {
+    WidgetsFlutterBinding.ensureInitialized();
+  }
   // iOS: before any Bluetooth call, so a connected RNode keeps the app
   // running in the background
   await enableBleBackground();
