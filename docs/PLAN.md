@@ -69,7 +69,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 |---|---|---|
 | R | Repo, CI/CD, release-please (app + bridge) | ✅ |
 | 0, 1a | Reconnaissance of the MeshChatX plugin and HTTP/WS API (reports in `docs/private/`) | ✅ |
-| 1 | `kestrel-bridge` sidecar | ✅ deployed on amd1 2026-11-26 |
+| 1 | `kestrel-bridge` sidecar | ✅ deployed on amd1 2026-11-26; no longer deployed since 2026-12 |
 | 2, 3a, 3b | Dart RNS core, network layer, LXMF router, standalone messenger | ✅ |
 | 4, 4b | Bridge mode, device pairing over the bridge, E2E history vault | ✅ app 0.5–0.7 |
 | U | Updates: desktop updater (Ed25519 + SHA-256), Obtainium, AltStore | ✅ app 0.6.0 |
@@ -124,7 +124,7 @@ Proposed order (the owner decides; batch releases and leave time to test):
 4. **Sync diagnostics** from [edge-cases.md](edge-cases.md): E17 (send failures are silent), E30 (apply failures are
    not logged), E31 (path budget for "Sync now").
 5. **Stubs and finish (R8, R9)**. Single-message deletion removes the local record and syncs its tombstone to paired Kestrel devices. Text replies use standard LXMF reply fields in direct chats and quoted text through the bridge. Forwarding stages a text copy with an optional comment in the destination composer. Chat controls and connection status chips share the frosted glass surface. Standard and legacy incoming reply references are recognized. Desktop list panes share the Nodes width, including LoRa Heard. All phone tabs scroll content behind the frosted navigation with clearance for the final row. The desktop rail uses the same window background across tabs. Continue **M**, **6b**, **V**.
-6. Deploy bridge protocol v4 (RNS 1.6.2, stamping on, attachments) to amd1 after the owner's yes; check that the
-   server config does not pin `rns.stamps = false` or `allowed_versions = ["4.12."]`.
+6. The bridge and MeshChatX are no longer deployed (owner, 2026-12-08: the app alone is used). Before any new
+   deployment, check that its config does not pin `rns.stamps = false` or `allowed_versions = ["4.12."]`.
 
 `1.0.0` only with the owner's explicit approval. After 1.0.0: [post-release-checklist.md](post-release-checklist.md).
