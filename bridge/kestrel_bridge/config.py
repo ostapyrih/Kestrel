@@ -26,7 +26,7 @@ class MeshChatXConfig:
     base_url: str
     password_file: str | None = None
     password_env: str | None = None
-    allowed_versions: tuple[str, ...] = ("4.12.",)
+    allowed_versions: tuple[str, ...] = ("4.12.", "4.13.")
     allowed_api_versions: tuple[int, ...] = (2,)
     request_timeout: float = 20.0
     send_timeout: float = 60.0
@@ -108,6 +108,9 @@ class Limits:
     reject_grace: float = 5.0              # seconds a rejected/revoked Link stays open after its reason packet
     reject_rate_per_minute: int = 20       # reason packets per remote identity (and 20x that over all identities)
     rpc_timeout: float = 90.0
+    # protocol v4: LXMF attachments (image, audio, files) through MeshChatX
+    max_attachment_bytes: int = 1024 * 1024   # all attachments of one message, and one /get_attachment
+    attachment_rate_per_minute: int = 120     # /get_attachment per device
     # protocol v2: devices, pairing, read state
     max_devices: int = 16                  # trusted (non-revoked) devices
     pairing_window: int = 600              # seconds: accepted |now - ts| of a pairing QR payload
@@ -313,7 +316,7 @@ def parse_config(raw: dict) -> Config:
         base_url=base_url.rstrip("/"),
         password_file=pf,
         password_env=pe,
-        allowed_versions=_strlist("meshchatx", m, "allowed_versions", ("4.12.",)),
+        allowed_versions=_strlist("meshchatx", m, "allowed_versions", ("4.12.", "4.13.")),
         allowed_api_versions=tuple(api_versions),
         request_timeout=_num("meshchatx", m, "request_timeout", 20.0),
         send_timeout=_num("meshchatx", m, "send_timeout", 60.0),
@@ -380,6 +383,9 @@ def parse_config(raw: dict) -> Config:
     limits = Limits(
         max_text_bytes=_int("limits", li, "max_text_bytes", dl.max_text_bytes),
         max_request_bytes=_int("limits", li, "max_request_bytes", dl.max_request_bytes, 256),
+        max_attachment_bytes=_int("limits", li, "max_attachment_bytes", dl.max_attachment_bytes, 1024),
+        attachment_rate_per_minute=_int("limits", li, "attachment_rate_per_minute",
+                                        dl.attachment_rate_per_minute, 1),
         max_response_bytes=_int("limits", li, "max_response_bytes", dl.max_response_bytes, 1024),
         lxmf_max_response_bytes=_int("limits", li, "lxmf_max_response_bytes", dl.lxmf_max_response_bytes, 256),
         constrained_max_text_bytes=_int("limits", li, "constrained_max_text_bytes", dl.constrained_max_text_bytes, 16),

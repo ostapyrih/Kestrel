@@ -172,7 +172,9 @@ and resyncs (`resync` push event) when MeshChatX is back.
 ## Notes (all modes)
 
 - **MeshChatX version:** checked against an allowlist (`meshchatx.allowed_versions`, default
-  `4.12.*`, and `/app/info` `api_version`). On a mismatch the bridge keeps running, reports
+  `4.12.*` and `4.13.*`, and `/app/info` `api_version`). MeshChatX 4.13 requires RNS 1.6.2 and only
+  serves its API to loopback and private-range clients with authentication on, which the Docker
+  network and the web password satisfy. On a mismatch the bridge keeps running, reports
   `compat.ok = false` in `/hello` and refuses commands with `upstream_incompatible` until a
   tested version is found (re-checked every 5 minutes).
 - **MeshChatX restart:** the HTTP client survives a server that refuses connections for a while and
