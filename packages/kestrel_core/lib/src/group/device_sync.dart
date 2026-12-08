@@ -49,6 +49,14 @@ abstract final class SyncKind {
   static const relay = 'relay';
   static const backfillRequest = 'backfill_req';
   static const backfill = 'backfill';
+
+  /// Targeted: "send me the bytes of attachment `pos` of message `hash`"
+  /// (`{hash, pos}`), answered by [attachment].
+  static const attachmentRequest = 'att_req';
+
+  /// Targeted answer to [attachmentRequest]: `{hash, pos, b}` with the
+  /// bytes, or `{hash, pos, gone: true}` when this device does not have them.
+  static const attachment = 'att';
 }
 
 /// One applied sync record (decrypted, in per-device `seq` order).
@@ -353,18 +361,21 @@ class DeviceSync {
 
   /// Sends a record that is not part of the sequence (`seq` 0) to specific
   /// devices, encrypted with [epoch] (used to hand out a rotated key).
+  /// With [fallback] false it only goes directly, never via the propagation
+  /// node (a request or answer that is worthless once the asker is gone).
   Future<void> publishTargeted(
     String kind,
     Object? data,
     Iterable<String> to, {
     int? epoch,
+    bool fallback = true,
   }) async {
     final packed = packb({
       'kind': kind,
       'ts': DateTime.now().millisecondsSinceEpoch / 1000,
       'data': data,
     });
-    await _fanOut(0, packed, epoch ?? state.epoch, to: to);
+    await _fanOut(0, packed, epoch ?? state.epoch, to: to, fallback: fallback);
   }
 
   /// Returns the LXMF messages handed to the router (one per sibling).
@@ -373,6 +384,7 @@ class DeviceSync {
     Uint8List packed,
     int epoch, {
     Iterable<String>? to,
+    bool fallback = true,
   }) async {
     final env = await _envelope(seq, packed, epoch);
     final targets = to?.toSet();
@@ -385,7 +397,7 @@ class DeviceSync {
       if (d.id == ownId) continue;
       if (targets != null && !targets.contains(d.id)) continue;
       futures.add(
-        _send(d, env).then((o) {
+        _send(d, env, fallback: fallback).then((o) {
           if (o != null) out.add(o);
         }),
       );
@@ -425,7 +437,11 @@ class DeviceSync {
     };
   }
 
-  Future<LxmOutbound?> _send(GroupDevice d, Map<String, Object?> env) async {
+  Future<LxmOutbound?> _send(
+    GroupDevice d,
+    Map<String, Object?> env, {
+    bool fallback = true,
+  }) async {
     rns.rememberDestination(d.publicKey, 'lxmf', const ['delivery']);
     if (!rns.transport.hasPath(d.lxmfAddress)) {
       unawaited(rns.requestPath(d.lxmfAddress).catchError((_) {}));
@@ -439,6 +455,7 @@ class DeviceSync {
           syncFieldData: packb(env),
         },
         method: LxmfMethod.opportunistic,
+        fallback: fallback,
       );
     } on Object {
       // queued messages survive in the router; a failed hand-over is healed
