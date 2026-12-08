@@ -1233,7 +1233,8 @@ class Composer extends StatelessWidget {
     required this.onSend,
     required this.onAttach,
     this.onKey,
-    this.onVoice,
+    this.voiceButton,
+    this.recording,
     this.quote,
     this.quoteLabel,
     this.hint,
@@ -1249,7 +1250,12 @@ class Composer extends StatelessWidget {
   final String? hint;
   final VoidCallback? onCancelQuote;
   final VoidCallback onAttach;
-  final VoidCallback? onVoice;
+
+  /// The mic (null: voice is not available here and the mic is a stub).
+  final Widget? voiceButton;
+
+  /// Shown in place of the text field while a voice message records.
+  final Widget? recording;
 
   /// Hardware keys of the field (Enter sends).
   final FocusOnKeyEventCallback? onKey;
@@ -1285,17 +1291,20 @@ class Composer extends StatelessWidget {
         onSubmitted: (_) => onSend?.call(),
       ),
     );
-    final voice = RoundIconButton(
-      key: const ValueKey('composer-voice'),
-      frosted: true,
-      kicon: KIcons.mic,
-      tooltip: s.t(onVoice == null ? 'voice_soon' : 'attach_voice_title'),
-      onPressed: onVoice,
-      stub: onVoice == null,
-      color: c.muted,
-      size: 36,
-      iconSize: 18,
-    );
+    final voice =
+        voiceButton ??
+        RoundIconButton(
+          key: const ValueKey('composer-voice'),
+          frosted: true,
+          kicon: KIcons.mic,
+          tooltip: s.t('voice_soon'),
+          onPressed: null,
+          stub: true,
+          color: c.muted,
+          size: 36,
+          iconSize: 18,
+        );
+    final field = recording ?? input;
     final preview = quote == null
         ? null
         : Padding(
@@ -1370,7 +1379,7 @@ class Composer extends StatelessWidget {
                 onPressed: onAttach,
               ),
               const SizedBox(width: 6),
-              Expanded(child: input),
+              Expanded(child: field),
               voice,
               const SizedBox(width: 6),
               FilledButton(
@@ -1390,19 +1399,22 @@ class Composer extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
           child: Row(
             children: [
-              GlassSurface(
-                frosted: true,
-                borderRadius: BorderRadius.circular(23),
-                child: RoundIconButton(
-                  key: const ValueKey('composer-attach'),
-                  kicon: KIcons.plus,
-                  tooltip: s.t('attach'),
-                  size: 46,
-                  outlined: false,
-                  onPressed: onAttach,
+              // A recording takes the whole width for its waveform.
+              if (recording == null) ...[
+                GlassSurface(
+                  frosted: true,
+                  borderRadius: BorderRadius.circular(23),
+                  child: RoundIconButton(
+                    key: const ValueKey('composer-attach'),
+                    kicon: KIcons.plus,
+                    tooltip: s.t('attach'),
+                    size: 46,
+                    outlined: false,
+                    onPressed: onAttach,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: GlassSurface(
                   frosted: true,
@@ -1410,7 +1422,7 @@ class Composer extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(16, 4, 5, 4),
                   child: Row(
                     children: [
-                      Expanded(child: input),
+                      Expanded(child: field),
                       voice,
                       const SizedBox(width: 4),
                       RoundIconButton(

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:reticulum/reticulum.dart';
 
 import 'package:flutter_riverpod/misc.dart';
+import 'package:kestrel/storage/message_attachment.dart';
 import 'package:kestrel/bridge/bridge_connection.dart';
 import 'package:kestrel/bridge/bridge_service.dart';
 import 'package:kestrel/bridge/bridge_store.dart';
@@ -42,6 +43,18 @@ class FakeNode extends Fake implements NodeService {
   @override
   Future<void> deleteChats(Iterable<int> chatIds) async =>
       deleted.add(chatIds.toList());
+
+  final sentAttachments = <(int, List<MessageAttachment>, String)>[];
+
+  @override
+  Future<int> sendAttachments(
+    int chatId,
+    List<MessageAttachment> files, {
+    String caption = '',
+  }) async {
+    sentAttachments.add((chatId, files, caption));
+    return 1;
+  }
 
   /// Messages sent with "send via node".
   final viaNodeSent = <(int, String)>[];

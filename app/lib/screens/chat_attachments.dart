@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:record/record.dart';
 
 import '../l10n/strings.dart';
 import '../node/attachment_fields.dart';
@@ -81,98 +80,6 @@ Future<SharedContact?> pickChatContact(
       ],
     ),
   );
-}
-
-Future<MessageAttachment?> recordChatVoice(BuildContext context) async {
-  final recorder = AudioRecorder();
-  final bytes = BytesBuilder(copy: false);
-  StreamSubscription<Uint8List>? subscription;
-  Timer? timer;
-  const limit = voiceSampleRate * maxVoiceSeconds * 2;
-  try {
-    if (!await recorder.hasPermission()) {
-      throw StateError('microphone permission denied');
-    }
-    if (!context.mounted) return null;
-    final stream = await recorder.startStream(
-      const RecordConfig(
-        encoder: AudioEncoder.pcm16bits,
-        sampleRate: voiceSampleRate,
-        numChannels: 1,
-      ),
-    );
-    final full = ValueNotifier(false);
-    Object? recordingError;
-    try {
-      subscription = stream.listen(
-        (chunk) {
-          final remaining = limit - bytes.length;
-          if (remaining <= 0) return;
-          bytes.add(
-            chunk.length <= remaining
-                ? chunk
-                : Uint8List.sublistView(chunk, 0, remaining),
-          );
-        },
-        onError: (Object error) {
-          recordingError = error;
-          full.value = true;
-        },
-      );
-      if (!context.mounted) return null;
-      Future<void>? stopped;
-      timer = Timer(const Duration(seconds: maxVoiceSeconds), () {
-        stopped = recorder.stop().then<void>(
-          (_) {},
-          onError: (Object error) {
-            recordingError = error;
-          },
-        );
-        full.value = true;
-      });
-      final keep = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) {
-          final s = Strings.of(ctx);
-          return ValueListenableBuilder(
-            valueListenable: full,
-            builder: (_, ready, _) => AlertDialog(
-              title: Text(s.t('attach_voice_title')),
-              content: Text(
-                s.t(ready ? 'voice_ready' : 'voice_recording', {
-                  'seconds': '$maxVoiceSeconds',
-                }),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: Text(s.t('cancel')),
-                ),
-                FilledButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: Text(s.t('voice_use')),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-      timer.cancel();
-      await (stopped ?? recorder.stop());
-      if (keep != true) return null;
-      if (recordingError != null) throw recordingError!;
-      final data = bytes.takeBytes();
-      if (data.isEmpty) throw StateError('empty recording');
-      return encodeVoiceAttachment(data);
-    } finally {
-      timer?.cancel();
-      await subscription?.cancel();
-      full.dispose();
-    }
-  } finally {
-    await recorder.dispose();
-  }
 }
 
 final _attachmentsProvider = FutureProvider.autoDispose
