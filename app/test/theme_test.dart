@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/l10n/strings.dart';
@@ -163,6 +164,28 @@ void main() {
         home: Scaffold(body: Center(child: child)),
       ),
     );
+
+    test('desktop: instant click highlight and quick page fades', () {
+      for (final p in [TargetPlatform.macOS, TargetPlatform.windows]) {
+        debugDefaultTargetPlatformOverride = p;
+        expect(
+          buildKestrelTheme(KestrelColors.kestrel).splashFactory,
+          NoSplash.splashFactory,
+        );
+        expect(
+          buildKestrelTheme(KestrelColors.kestrel)
+              .pageTransitionsTheme
+              .builders[p],
+          isA<QuickPageTransitionsBuilder>(),
+        );
+      }
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(
+        buildKestrelTheme(KestrelColors.kestrel).splashFactory,
+        isNot(NoSplash.splashFactory),
+      );
+      debugDefaultTargetPlatformOverride = null;
+    });
 
     testWidgets('badge caps at 99+', (tester) async {
       await show(tester, const CountBadge(250));

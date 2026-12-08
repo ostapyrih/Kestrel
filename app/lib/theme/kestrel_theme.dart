@@ -189,8 +189,30 @@ ThemeData buildKestrelTheme(
   final rounded12 = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(12),
   );
+  final desktop = switch (defaultTargetPlatform) {
+    TargetPlatform.windows ||
+    TargetPlatform.macOS ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
   return ThemeData(
     useMaterial3: true,
+    // Desktop: a click shows the pressed highlight at once, like native
+    // apps, instead of a ripple that spreads and fades for 0.6 s. The
+    // ripple read as slow motion with a mouse, and each of its frames
+    // repainted the whole page under the glass.
+    splashFactory: desktop ? NoSplash.splashFactory : null,
+    // Desktop: pages fade in quickly instead of the phone slide (0.5 s on
+    // macOS) or zoom; phones keep their platform transitions.
+    pageTransitionsTheme: desktop
+        ? const PageTransitionsTheme(
+            builders: {
+              TargetPlatform.macOS: QuickPageTransitionsBuilder(),
+              TargetPlatform.windows: QuickPageTransitionsBuilder(),
+              TargetPlatform.linux: QuickPageTransitionsBuilder(),
+            },
+          )
+        : null,
     fontFamily: kestrelFontFamily,
     brightness: c.brightness,
     colorScheme: scheme,
@@ -373,4 +395,34 @@ double contrastRatio(Color a, Color b) {
   final la = a.computeLuminance(), lb = b.computeLuminance();
   final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
   return (hi + 0.05) / (lo + 0.05);
+}
+
+/// Desktop page transition: the new page fades in over 150 ms with a
+/// short rise; the page below stays put.
+class QuickPageTransitionsBuilder extends PageTransitionsBuilder {
+  const QuickPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 150);
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, .02),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
 }
