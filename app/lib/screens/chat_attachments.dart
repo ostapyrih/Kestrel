@@ -16,6 +16,7 @@ import '../node/photo_attachment.dart';
 import '../node/voice_attachment.dart';
 import '../providers.dart';
 import '../storage/message_attachment.dart';
+import 'remote_attachment.dart';
 
 Future<MessageAttachment?> pickChatFile({required bool photo}) async {
   final result = await FilePicker.pickFiles(
@@ -83,9 +84,15 @@ Future<SharedContact?> pickChatContact(
 }
 
 final _attachmentsProvider = FutureProvider.autoDispose
-    .family<List<MessageAttachment>, int>(
-      (ref, id) => ref.watch(repoProvider).messageAttachments(id),
-    );
+    .family<List<MessageAttachment>, int>((ref, id) {
+      final repo = ref.watch(repoProvider);
+      // bytes fetched from another device of the group replace the placeholder
+      final sub = repo.attachmentsFetched
+          .where((m) => m == id)
+          .listen((_) => ref.invalidateSelf());
+      ref.onDispose(sub.cancel);
+      return repo.messageAttachments(id);
+    });
 
 class ChatAttachmentPreview extends ConsumerWidget {
   const ChatAttachmentPreview({
@@ -104,10 +111,16 @@ class ChatAttachmentPreview extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final file in files)
+        for (final (i, file) in files.indexed)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: _view(context, file),
+            child: file.isRemote
+                ? RemoteAttachmentTile(
+                    messageId: messageId,
+                    position: i,
+                    file: file,
+                  )
+                : _view(context, file),
           ),
       ],
     );

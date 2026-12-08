@@ -433,6 +433,15 @@ CREATE TABLE message_attachments (
   Migration(17, [
     "ALTER TABLE message_attachments ADD COLUMN kind TEXT NOT NULL DEFAULT 'file'",
   ]),
+  // Attachments synced between the devices of a group: the bytes of a large
+  // one stay on the device that has them until fetched (docs/device-sync.md).
+  Migration(18, [
+    'ALTER TABLE message_attachments ADD COLUMN size INTEGER',
+    'ALTER TABLE message_attachments ADD COLUMN sha256 TEXT',
+    'ALTER TABLE message_attachments ADD COLUMN source TEXT',
+    'CREATE INDEX message_attachments_remote ON message_attachments(source) '
+        'WHERE source IS NOT NULL',
+  ]),
 ];
 
 /// Version of the SYNC SEMANTICS this app implements (what the bridge change

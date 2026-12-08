@@ -5,6 +5,7 @@ import 'package:kestrel_core/kestrel_core.dart';
 import 'package:reticulum/reticulum.dart';
 
 import '../nomadnet/browser_sync.dart';
+import 'attachment_sync.dart';
 import 'history_backfill.dart';
 import '../storage/repo.dart';
 import 'group_service.dart';
@@ -109,6 +110,10 @@ class GroupRuntime {
 
   /// History backfill: serves siblings, requests it on a freshly paired device.
   late DeviceBackfill backfill;
+
+  /// Attachment bytes between the devices (fetch on demand, auto over the
+  /// internet, serve to siblings).
+  late AttachmentFetcher attachments;
   Timer? _pump;
   Timer? _announceTimer;
   DateTime? _lastDeviceAnnounce;
@@ -181,11 +186,28 @@ class GroupRuntime {
         unawaited(announceDevice(force: false));
       },
     );
+    attachments = AttachmentFetcher(
+      store: _RepoAttachments(repo),
+      send: (kind, data, to) =>
+          sync.publishTargeted(kind, data, [to], fallback: false),
+      alive: () {
+        if (!_ready) return const [];
+        final live = announcer.alive.entries.toList()
+          ..sort(
+            (a, b) => a.value.internet == b.value.internet
+                ? 0
+                : (a.value.internet ? -1 : 1),
+          );
+        return [for (final e in live) e.key];
+      },
+      autoFetch: (source) =>
+          _ready && internet() && (announcer.alive[source]?.internet ?? false),
+    );
     await sync.start();
     backfill = DeviceBackfill(
       sync: sync,
       storage: storage,
-      source: AppBackfillSource(repo),
+      source: AppBackfillSource(repo, ownId: group.ownId),
       sink: AppBackfillSink(
         repo,
         browser: browser,
@@ -214,7 +236,11 @@ class GroupRuntime {
     );
     await announcer.start();
     _ready = true;
-    _pump = Timer.periodic(const Duration(seconds: 20), (_) => pumpBrowser());
+    _pump = Timer.periodic(const Duration(seconds: 20), (_) {
+      unawaited(pumpBrowser());
+      // attachments a backfill brought along, or a fetch that failed earlier
+      unawaited(attachments.pump());
+    });
     // Keep the sync address findable: a sibling that pairs (or comes back)
     // after our startup announce still needs a path to this device. Rare,
     // because announces flood the network (E35); siblings also request the
@@ -303,6 +329,7 @@ class GroupRuntime {
     unawaited(pumpBrowser());
     unawaited(deviceRouter.syncInbox());
     unawaited(sync.announceHead(ask: true, to: [id]));
+    unawaited(attachments.pump());
     // resume a backfill that stopped by itself (no sibling / no answer),
     // never one the user cancelled (E19, E32)
     if (backfill.resumable) {
@@ -321,6 +348,7 @@ class GroupRuntime {
     final wasReady = _ready;
     _ready = false;
     if (wasReady) {
+      attachments.dispose();
       await backfill.stop();
       await announcer.stop();
       await sync.stop();
@@ -337,13 +365,17 @@ class GroupRuntime {
       switch (r.kind) {
         case SyncKind.messages:
           if (d is Map) {
-            await repo.applySyncedMessage(d);
+            await repo.applySyncedMessage(d, origin: r.origin);
+            if (d['att'] is List) unawaited(attachments.pump());
             if (d['incoming'] != true &&
                 d['state'] == 'delivered' &&
                 d['hash'] is String) {
               onDelivered?.call(d['hash']! as String);
             }
           }
+        case SyncKind.attachmentRequest:
+        case SyncKind.attachment:
+          await attachments.onRecord(r.kind, d, r.origin);
         case SyncKind.relay:
           final p = d is Map ? d['packed'] : null;
           if (p is Uint8List) await onRelay?.call(p, r.origin);
@@ -398,18 +430,38 @@ class GroupRuntime {
     String? route,
     String? state,
     String? transport,
-  }) => sync.publish(SyncKind.messages, {
-    'hash': hash,
-    'peer': peer,
-    'peer_name': ?peerName,
-    'incoming': incoming,
-    'text': text,
-    'title': ?title,
-    'ts': tsMs,
-    'route': ?route,
-    'state': ?state,
-    'transport': ?transport,
-  });
+    bool withAttachments = false,
+  }) async {
+    List<Map<String, Object?>>? att;
+    if (withAttachments) {
+      final a = await repo.syncAttachments(hash);
+      if (a.files.isNotEmpty) {
+        att = attachmentDescriptors(
+          a.files,
+          ownId: group.ownId,
+          digests: a.digests,
+        );
+      }
+    }
+    await sync.publish(SyncKind.messages, {
+      'hash': hash,
+      'peer': peer,
+      'peer_name': ?peerName,
+      'incoming': incoming,
+      'text': text,
+      'title': ?title,
+      'ts': tsMs,
+      'route': ?route,
+      'state': ?state,
+      'transport': ?transport,
+      'att': ?att,
+    });
+  }
+
+  /// Fetches attachment [position] of message [hash] from a sibling (a tap
+  /// on its placeholder). False when no live sibling had it.
+  Future<bool> fetchAttachment(String hash, int position) =>
+      _ready ? attachments.fetch(hash, position) : Future.value(false);
 
   Future<void> publishDelete(String peer, int beforeTsMs) => sync.publish(
     SyncKind.deleteChat,
@@ -468,4 +520,29 @@ class GroupRuntime {
       // retried by the next round
     }
   }
+}
+
+class _RepoAttachments implements AttachmentStore {
+  _RepoAttachments(this.repo);
+  final Repo repo;
+
+  @override
+  Future<ServedAttachment?> attachmentBytes(String hash, int position) =>
+      repo.attachmentBytes(hash, position);
+
+  @override
+  Future<String?> attachmentSource(String hash, int position) =>
+      repo.attachmentSource(hash, position);
+
+  @override
+  Future<List<({String hash, int position, String source})>> remoteAttachments({
+    int limit = 50,
+  }) => repo.remoteAttachments(limit: limit);
+
+  @override
+  Future<bool> storeAttachmentBytes(
+    String hash,
+    int position,
+    Uint8List bytes,
+  ) => repo.storeAttachmentBytes(hash, position, bytes);
 }

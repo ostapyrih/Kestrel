@@ -108,6 +108,21 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   (restart resumes), ignores answers for positions it has passed, re-asks after 20 s and shows "Syncing history..." on the chat
   list. Request, application, and serving failures are logged and exposed in the sync status; failed client requests retry and keep
   rotating siblings. Batches travel directly when the sibling is online (large ones upgrade to a link/resource), otherwise via the propagation node.
+* **Attachments** (`app/lib/group/attachment_sync.dart`): a `messages` record of a message with files carries
+  `att: [{n (name), k (file | photo | contact | voice), s (size), h (SHA-256 hex), src (device id holding the bytes), b?}]`
+  in attachment order. `b` (the bytes) is set only when all attachments of the message together are at most 16 KiB
+  (voice notes, contact cards, small pictures); larger ones are a placeholder on the siblings (row with `source` set,
+  empty bytes) until fetched. Limits as on the wire (8 files, 1 MiB); a malformed entry, a bad digest or inline bytes
+  that do not match it drop the whole list (the text still names the files). A message stored before its attachments
+  were known gets them from a later record. Fetch: targeted `att_req {hash, pos}` to the source (then the other live
+  siblings, internet ones first), answered by `att {hash, pos, b}` or `att {hash, pos, gone: true}`; both are sent with
+  `fallback: false` (directly, upgraded to a link/resource for large ones, never via the propagation node). The bytes
+  are stored only when size and SHA-256 match. A sibling that does not answer within 90 s or answers `gone` hands over
+  to the next one. **LoRa budget**: a device fetches by itself only while it and the source both reach the internet
+  (on every record with attachments, when a sibling comes online and every 20 s for what a backfill brought); over
+  LoRa only a tap on the placeholder fetches. A failed automatic fetch waits 30 min. Backfill `msg` items carry the
+  same `att` list under the same inline rule (counted in the batch size). Older apps ignore `att`, `att_req` and `att`.
+  The bridge vault does not carry attachment bytes.
 * **Presence and election** (`GroupAnnouncer`): every 10 s (2 min when the only transport is LoRa) each device sends every
   sibling a signed presence packet `[body, sig]` (`body = {v, dev, t (wall clock), net (TCP path), ann (is announcing), ep, iv
   (own presence interval, s), lr? (a LoRa radio is online)}`) to `kestrel.group.presence`. The same body is the `app_data` of the presence destination's announce,
@@ -144,6 +159,8 @@ Tests: `test/group_test.dart`, `test/group_election_test.dart`, `test/group_anno
 announces only: presence and election still converge, the lower id wins and the survivor takes over when the announcer vanishes),
 `test/integration/group_pairing_test.dart`,
 `test/group_identity_test.dart` (identity record, generations, sibling switch), `app/test/history_backfill_test.dart`,
+`app/test/attachment_sync_test.dart` (inline vs placeholder, fetch with digest check, hand-over, no automatic fetch
+over LoRa, backfill), `test/device_sync_e2e_test.dart` (a 200 KiB targeted record goes directly),
 `test/integration/group_sync_test.dart` (Python transport node + Python LXMF peer + three Dart devices: pairing, one announcer,
 forwarding to siblings, a message sent on a sibling, `delete_chat` and `browser` records, handover with an in-flight message, key rotation
 cutting off a removed device, no duplicates, change address on one device moving all, backfill to a newly paired device).
@@ -153,6 +170,8 @@ cutting off a removed device, no duplicates, change address on one device moving
 Known edge cases and risks of the whole device-sync path (presence, election,
 `DeviceSync`, backfill, group runtime, network layer) are listed with priority
 and test coverage in [edge-cases.md](edge-cases.md).
+* Attachment bytes are fetched from a live sibling only; when the only device with a file is offline the others show
+  the placeholder until it comes back. A device that never fetched a file cannot serve it to a newly paired one.
 * The bridge vault is not yet wired as a `SyncTransport` (the interface and `ingest` dedupe exist); the vault keeps uploading the
   old per-device history semantics (`kSyncSemanticsVersion` 3 and 4 only add the browser ops `lora.seen` and `heard.lora`).
 * A sibling that is offline during "Change address" receives the `identity` record when it is next reachable (propagation node or

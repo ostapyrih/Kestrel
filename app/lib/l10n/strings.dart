@@ -112,6 +112,10 @@ class Strings {
     'voice_delete': 'Видалити запис',
     'voice_mic_denied': 'Немає доступу до мікрофона',
     'attachment_failed': 'Не вдалося обробити вкладення',
+    'attachment_remote': 'На іншому пристрої · {size}',
+    'attachment_download': 'Завантажити',
+    'attachment_remote_offline':
+        'Пристрій із цим файлом зараз не в мережі. Спробуйте пізніше.',
     'attachment_fast_link': 'Це вкладення потребує швидкого зʼєднання.',
     'attach_location': 'Місце',
     'attach_file': 'Файл',
@@ -624,6 +628,10 @@ class Strings {
     'voice_delete': 'Delete recording',
     'voice_mic_denied': 'No access to the microphone',
     'attachment_failed': 'Could not process the attachment',
+    'attachment_remote': 'On another device · {size}',
+    'attachment_download': 'Download',
+    'attachment_remote_offline':
+        'The device with this file is offline right now. Try again later.',
     'attachment_fast_link': 'This attachment needs a fast connection.',
     'attach_location': 'Location',
     'attach_file': 'File',
