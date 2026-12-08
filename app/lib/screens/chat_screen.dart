@@ -52,28 +52,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _focus = FocusNode();
   MessageRow? _reply;
   MessageAttachment? _attachment;
-  SharedContact? _sharedContact;
   bool _choosingAttachment = false;
 
-  Future<void> _chooseAttachment(AttachmentKind kind) async {
+  Future<void> _chooseAttachment(AttachChoice choice) async {
     if (_choosingAttachment) return;
     _choosingAttachment = true;
     try {
-      final contact = kind == AttachmentKind.contact
-          ? await pickChatContact(context, ref)
-          : null;
-      if (!mounted) return;
-      final file = switch (kind) {
-        AttachmentKind.contact =>
-          contact == null ? null : encodeContactAttachment(contact),
-        _ => await pickChatFile(photo: kind == AttachmentKind.photo),
+      final Future<MessageAttachment?> Function() pick = switch (choice) {
+        AttachChoice.camera => () => pickChatPhoto(camera: true),
+        AttachChoice.gallery => () => pickChatPhoto(camera: false),
+        AttachChoice.file => pickChatFile,
+        AttachChoice.contact => _pickContact,
       };
-      if (mounted && file != null) {
-        setState(() {
-          _attachment = file;
-          _sharedContact = contact;
-        });
-      }
+      final file = await pick();
+      if (mounted && file != null) setState(() => _attachment = file);
     } on Object {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -83,6 +75,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } finally {
       _choosingAttachment = false;
     }
+  }
+
+  Future<MessageAttachment?> _pickContact() async {
+    final chat = _chatId == null
+        ? null
+        : ref.read(chatProvider(_chatId!)).value;
+    final contact = await pickChatContact(
+      context,
+      ref,
+      exclude: chat?.peerHash,
+      desktop: MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint,
+    );
+    return contact == null ? null : encodeContactAttachment(contact);
   }
 
   Future<void> _openSharedContact(SharedContact contact) async {
@@ -108,7 +113,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     setState(() {
       _reply = null;
       _attachment = null;
-      _sharedContact = null;
     });
     ref.read(homeSectionProvider.notifier).select(HomeSection.chats);
     ref.read(forwardDraftProvider.notifier).set((
@@ -264,7 +268,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final node = ref.read(nodeProvider);
       final id = _chatId;
       if (id != null && attachment != null) {
-        final contact = _sharedContact;
+        final contact = readContactAttachment(attachment);
         await node.sendAttachments(
           id,
           [attachment],
@@ -297,10 +301,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ref.read(forwardDraftProvider.notifier).set(null);
       }
       if (_reply == reply) _reply = null;
-      if (_attachment == attachment) {
-        _attachment = null;
-        _sharedContact = null;
-      }
+      if (_attachment == attachment) _attachment = null;
     } on Object catch (e) {
       if (mounted) _showSendError(e);
     } finally {
@@ -478,7 +479,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     setState(() {
                       _reply = m;
                       _attachment = null;
-                      _sharedContact = null;
                     });
                     _focus.requestFocus();
                   }
@@ -526,6 +526,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _reply == null &&
         forward == null;
     final attachment = _attachment;
+    final attached = attachment == null
+        ? null
+        : composerAttachmentLabel(s, attachment);
     final voiceButton = canAttach
         ? VoiceRecordButton(
             key: const ValueKey('composer-voice'),
@@ -543,13 +546,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           : _sending
           ? null
           : _send,
-      quote:
-          forward?.text ??
-          _reply?.text ??
-          _sharedContact?.name ??
-          attachment?.name,
-      quoteLabel: attachment != null
-          ? s.t('attach_title')
+      quote: forward?.text ?? _reply?.text ?? attached?.text,
+      quoteLeading: attachment == null || forward != null || _reply != null
+          ? null
+          : ComposerAttachmentThumb(file: attachment),
+      quoteLabel: attached != null
+          ? attached.label
           : forward != null
           ? s.t('msg_forward')
           : s.t('msg_reply_to', {
@@ -561,7 +563,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         setState(() {
           _reply = null;
           _attachment = null;
-          _sharedContact = null;
         });
       },
       onKey: _onKey,
@@ -660,43 +661,60 @@ String _hm(int ms) {
   return '${two(d.hour)}:${two(d.minute)}';
 }
 
-/// "+" in the composer (AttachSheet.dc.html).
-/// every tile is a planned feature (phase M, paper messages).
-Future<AttachmentKind?> showAttachSheet(
+/// "+" in the composer (AttachSheet.dc.html): camera and gallery (phones;
+/// one "photo" tile where there is no camera), file and contact; location
+/// and paper messages are still stubs. Disabled tiles are stubs too.
+Future<AttachChoice?> showAttachSheet(
   BuildContext context, {
   bool enabled = false,
-}) => showModalBottomSheet<AttachmentKind>(
+  bool camera = true,
+}) => showModalBottomSheet<AttachChoice>(
   context: context,
   showDragHandle: true,
   builder: (ctx) {
     final s = Strings.of(ctx);
     final c = KestrelColors.of(ctx);
+    AttachTile tile(
+      String key,
+      KIconData icon,
+      String label,
+      AttachChoice choice, {
+      bool main = false,
+    }) => AttachTile(
+      key: ValueKey('attach-$key'),
+      icon: icon,
+      label: label,
+      main: main,
+      soon: !enabled,
+      onTap: () => Navigator.pop(ctx, choice),
+    );
     final items = [
-      AttachTile(
-        icon: KIcons.place,
-        label: s.t('attach_location'),
-        main: true,
-        soon: true,
+      if (camera && canTakePhoto) ...[
+        tile('camera', KIcons.photo, s.t('attach_camera'), AttachChoice.camera),
+        tile(
+          'gallery',
+          KIcons.gallery,
+          s.t('attach_gallery'),
+          AttachChoice.gallery,
+          main: true,
+        ),
+      ] else
+        tile(
+          'gallery',
+          KIcons.gallery,
+          s.t('attach_photo'),
+          AttachChoice.gallery,
+          main: true,
+        ),
+      tile('file', KIcons.file, s.t('attach_file'), AttachChoice.file),
+      tile(
+        'contact',
+        KIcons.contact,
+        s.t('attach_contact'),
+        AttachChoice.contact,
       ),
-      AttachTile(
-        icon: KIcons.photo,
-        label: s.t('attach_photo'),
-        soon: !enabled,
-        onTap: () => Navigator.pop(ctx, AttachmentKind.photo),
-      ),
-      AttachTile(
-        icon: KIcons.file,
-        label: s.t('attach_file'),
-        soon: !enabled,
-        onTap: () => Navigator.pop(ctx, AttachmentKind.file),
-      ),
+      AttachTile(icon: KIcons.place, label: s.t('attach_location'), soon: true),
       AttachTile(icon: KIcons.paper, label: s.t('attach_paper'), soon: true),
-      AttachTile(
-        icon: KIcons.contact,
-        label: s.t('attach_contact'),
-        soon: !enabled,
-        onTap: () => Navigator.pop(ctx, AttachmentKind.contact),
-      ),
     ];
     return SafeArea(
       child: Padding(
@@ -709,15 +727,19 @@ Future<AttachmentKind?> showAttachSheet(
             SheetHeader(s.t('attach_title')),
             for (var r = 0; r < items.length; r += 3) ...[
               if (r > 0) const SizedBox(height: 10),
-              Row(
-                children: [
-                  for (var i = r; i < r + 3; i++) ...[
-                    if (i > r) const SizedBox(width: 10),
-                    Expanded(
-                      child: i < items.length ? items[i] : const SizedBox(),
-                    ),
+              // tiles of a row share one height, "Скоро" chip or not
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = r; i < r + 3; i++) ...[
+                      if (i > r) const SizedBox(width: 10),
+                      Expanded(
+                        child: i < items.length ? items[i] : const SizedBox(),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ],
             const SizedBox(height: 14),
@@ -734,7 +756,7 @@ Future<AttachmentKind?> showAttachSheet(
 
 /// "+" in the desktop composer (DesktopAttach.dc.html): a [MenuCard]
 /// above the composer, at the left of the conversation pane.
-Future<AttachmentKind?> showAttachMenu(
+Future<AttachChoice?> showAttachMenu(
   BuildContext context, {
   bool enabled = false,
 }) {
@@ -742,7 +764,7 @@ Future<AttachmentKind?> showAttachMenu(
   final box = context.findRenderObject() as RenderBox?;
   final origin = box?.localToGlobal(Offset.zero) ?? Offset.zero;
   final paneBottom = origin.dy + (box?.size.height ?? 0);
-  return showGeneralDialog<AttachmentKind>(
+  return showGeneralDialog<AttachChoice>(
     context: context,
     barrierDismissible: true,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
@@ -762,32 +784,32 @@ Future<AttachmentKind?> showAttachMenu(
                 width: 250,
                 items: [
                   MenuCardItem(
-                    s.t('attach_location'),
-                    icon: KIcons.place,
-                    soon: true,
-                  ),
-                  MenuCardItem(
                     s.t('attach_photo'),
-                    icon: KIcons.photo,
+                    icon: KIcons.gallery,
                     soon: !enabled,
-                    onTap: () => Navigator.pop(ctx, AttachmentKind.photo),
+                    onTap: () => Navigator.pop(ctx, AttachChoice.gallery),
                   ),
                   MenuCardItem(
                     s.t('attach_file'),
                     icon: KIcons.file,
                     soon: !enabled,
-                    onTap: () => Navigator.pop(ctx, AttachmentKind.file),
-                  ),
-                  MenuCardItem(
-                    s.t('attach_paper'),
-                    icon: KIcons.paper,
-                    soon: true,
+                    onTap: () => Navigator.pop(ctx, AttachChoice.file),
                   ),
                   MenuCardItem(
                     s.t('attach_contact'),
                     icon: KIcons.contact,
                     soon: !enabled,
-                    onTap: () => Navigator.pop(ctx, AttachmentKind.contact),
+                    onTap: () => Navigator.pop(ctx, AttachChoice.contact),
+                  ),
+                  MenuCardItem(
+                    s.t('attach_location'),
+                    icon: KIcons.place,
+                    soon: true,
+                  ),
+                  MenuCardItem(
+                    s.t('attach_paper'),
+                    icon: KIcons.paper,
+                    soon: true,
                   ),
                 ],
               ),
@@ -883,61 +905,42 @@ class MessageBubble extends StatelessWidget {
         m.senderIdentity == 'A' &&
         m.status == MsgStatus.queued &&
         m.lxmfHash == null;
-    const r = Radius.circular(18);
-    const tail = Radius.circular(6);
     final textStyle = TextStyle(fontSize: desktop ? 14.5 : 15, height: 1.38);
-    final reply = splitQuotedReply(m.text);
-    final bubble = Container(
-      padding: const EdgeInsets.fromLTRB(13, 9, 13, 9),
-      decoration: BoxDecoration(
-        color: out ? c.bubbleOut : c.bubbleIn,
-        border: out ? null : Border.all(color: c.line),
-        borderRadius: BorderRadius.only(
-          topLeft: r,
-          topRight: r,
-          bottomLeft: out ? r : tail,
-          bottomRight: out ? tail : r,
-        ),
-      ),
-      // copying: long press (phones), the right-click menu (desktop)
-      child: Column(
+    Widget textOf(String text) {
+      final reply = splitQuotedReply(text);
+      if (reply == null) return Text(text, style: textStyle);
+      return Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (!isRemoteId(m.id))
-            ChatAttachmentPreview(messageId: m.id, openContact: openContact),
-          if (m.text.isNotEmpty)
-            reply == null
-                ? Text(m.text, style: textStyle)
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border(
-                            left: BorderSide(color: c.accent, width: 2),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 8),
-                          child: Text(
-                            reply.quote,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textStyle.copyWith(
-                              color: c.muted,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(reply.body, style: textStyle),
-                    ],
-                  ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: c.accent, width: 2)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Text(
+                reply.quote,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: textStyle.copyWith(color: c.muted, fontSize: 13),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(reply.body, style: textStyle),
         ],
-      ),
+      );
+    }
+
+    // copying: long press (phones), the right-click menu (desktop)
+    final bubble = MessageBubbleFrame(
+      messageId: isRemoteId(m.id) ? null : m.id,
+      text: m.text,
+      textBuilder: textOf,
+      out: out,
+      desktop: desktop,
+      openContact: openContact,
     );
     final metaStyle = TextStyle(color: c.muted, fontSize: 11);
     final state = out ? s.t('status_${m.status}') : null;
