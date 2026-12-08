@@ -25,9 +25,10 @@ export 'kestrel_lists.dart';
 ///   an earlier copy holds the same pixels there.
 ///   Surfaces with live content behind them (the phone tab bar, overlays,
 ///   menus) keep their own copy.
-/// - A surface inside another one shares a copy with its siblings in that
-///   surface (the buttons of one bar). [GlassSurface.floating] starts over
-///   for overlays built from inside a surface.
+/// - Every other surface makes one copy, and the surfaces inside it (the
+///   buttons of a bar) reuse it under the outer surface's tint, which is
+///   what they would have blurred. [GlassSurface.floating] starts over for
+///   overlays built from inside a surface.
 class GlassSurface extends StatefulWidget {
   const GlassSurface({
     super.key,
@@ -55,18 +56,23 @@ class GlassSurface extends StatefulWidget {
   static bool plainBehindBar(BuildContext context) =>
       !(Scaffold.maybeOf(context)?.widget.extendBodyBehindAppBar ?? false);
 
+  /// Tests: pretend the engine does (not) share backdrop copies.
+  @visibleForTesting
+  static bool? debugSharedBackdrops;
+
   /// [child] floats over content although it is built inside a surface
   /// (an [OverlayPortal]'s overlay): its surfaces get their own backdrop.
   static Widget floating({required Widget child}) =>
-      _GlassScope(inner: null, child: child);
+      _GlassScope(backdrop: null, tint: null, child: child);
 
   @override
   State<GlassSurface> createState() => _GlassSurfaceState();
 }
 
 class _GlassSurfaceState extends State<GlassSurface> {
-  /// Shared by the surfaces inside this one.
-  final _inner = BackdropKey();
+  /// This surface's own backdrop copy when it shares none: the surfaces
+  /// inside it reuse it.
+  final _own = BackdropKey();
 
   @override
   Widget build(BuildContext context) {
@@ -82,22 +88,34 @@ class _GlassSurfaceState extends State<GlassSurface> {
               ? c.glassLine.withValues(alpha: (c.glassLine.a * 1.8).clamp(0, 1))
               : Color.lerp(c.glassLine, c.glassHi, .36)!
         : c.glassLine;
+    // Only Impeller shares backdrop copies; elsewhere (Skia) every filter
+    // reads what is drawn so far, outer tint included.
+    final scope = (GlassSurface.debugSharedBackdrops ?? _sharedBackdrops)
+        ? context.dependOnInheritedWidgetOfExactType<_GlassScope>()
+        : null;
+    // Inside another surface: blur the copy the outer one blurred and lay
+    // its tint under this one's, which is what this surface saw behind it.
+    final under = scope?.tint;
+    final fill = solid ? c.surface : tint;
+    final key = solid
+        ? null
+        : scope?.backdrop ?? (w.shareBackdrop ? _scaffoldKey(context) : _own);
     final box = DecoratedBox(
       decoration: BoxDecoration(
-        color: solid ? c.surface : tint,
+        color: under == null || solid ? fill : Color.alphaBlend(fill, under),
         borderRadius: w.borderRadius,
         border: w.border ? Border.all(color: edge) : null,
       ),
       child: Padding(
         padding: w.padding ?? EdgeInsets.zero,
-        child: _GlassScope(inner: _inner, child: w.child),
+        child: _GlassScope(
+          backdrop: key,
+          tint: under == null ? fill : Color.alphaBlend(fill, under),
+          child: w.child,
+        ),
       ),
     );
     if (solid) return box;
-    final outer = context
-        .dependOnInheritedWidgetOfExactType<_GlassScope>()
-        ?.inner;
-    final key = outer ?? (w.shareBackdrop ? _scaffoldKey(context) : null);
     final sigma = w.frosted ? 14.0 : 18.0;
     return ClipRRect(
       borderRadius: w.borderRadius,
@@ -110,6 +128,9 @@ class _GlassSurfaceState extends State<GlassSurface> {
   }
 }
 
+/// Whether the engine shares backdrop copies by [BackdropKey] (Impeller).
+final bool _sharedBackdrops = ImageFilter.isShaderFilterSupported;
+
 /// One shared backdrop per [Scaffold]: it paints its background before any
 /// of its chrome, so the first copy already holds what is behind the rest.
 /// (Per scaffold, not per window: panes and pages each have their own, and
@@ -121,14 +142,21 @@ BackdropKey? _scaffoldKey(BuildContext context) {
   return scaffold == null ? null : _scaffoldKeys[scaffold] ??= BackdropKey();
 }
 
-/// The backdrop key the surfaces inside a [GlassSurface] share.
+/// What the surfaces inside a [GlassSurface] build on: its backdrop copy
+/// and the tint it lays over it (outer tints included).
 class _GlassScope extends InheritedWidget {
-  const _GlassScope({required this.inner, required super.child});
+  const _GlassScope({
+    required this.backdrop,
+    required this.tint,
+    required super.child,
+  });
 
-  final BackdropKey? inner;
+  final BackdropKey? backdrop;
+  final Color? tint;
 
   @override
-  bool updateShouldNotify(_GlassScope old) => old.inner != inner;
+  bool updateShouldNotify(_GlassScope old) =>
+      old.backdrop != backdrop || old.tint != tint;
 }
 
 /// "Скоро" chip next to a planned feature.

@@ -190,6 +190,8 @@ void main() {
     testWidgets('glass shares backdrop copies where nothing changes', (
       tester,
     ) async {
+      GlassSurface.debugSharedBackdrops = true;
+      addTearDown(() => GlassSurface.debugSharedBackdrops = null);
       await show(
         tester,
         Column(
@@ -202,45 +204,110 @@ void main() {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const GlassSurface(child: Text('button 1')),
-                  const GlassSurface(child: Text('button 2')),
                   GlassSurface.floating(
                     child: const GlassSurface(child: Text('overlay')),
                   ),
                 ],
               ),
             ),
-            const GlassSurface(child: Text('tab bar')),
+            const GlassSurface(child: GlassSurface(child: Text('tab item'))),
           ],
         ),
       );
-      BackdropKey? key(String text) => tester
-          .widget<BackdropFilter>(
-            find
-                .ancestor(
-                  of: find.text(text),
-                  matching: find.byType(BackdropFilter),
-                )
-                .first,
-          )
-          .backdropGroupKey;
-      // every surface still blurs
-      expect(find.byType(BackdropFilter), findsNWidgets(6));
-      // chrome on the page background: one copy per scaffold
-      expect(key('bar'), isNotNull);
-      expect(
-        tester
-            .widgetList<BackdropFilter>(find.byType(BackdropFilter))
-            .where((f) => f.backdropGroupKey == key('bar'))
-            .length,
-        2,
+      BackdropFilter filter(String text) => tester.widget<BackdropFilter>(
+        find
+            .ancestor(
+              of: find.text(text),
+              matching: find.byType(BackdropFilter),
+            )
+            .first,
       );
-      // the buttons of one bar: a copy of their own, shared
-      expect(key('button 1'), isNotNull);
-      expect(key('button 1'), key('button 2'));
-      expect(key('button 1'), isNot(key('bar')));
-      // over live content: its own copy
-      expect(key('overlay'), isNull);
-      expect(key('tab bar'), isNull);
+      Color fill(String text) =>
+          (tester
+                      .widget<DecoratedBox>(
+                        find
+                            .ancestor(
+                              of: find.text(text),
+                              matching: find.byType(DecoratedBox),
+                            )
+                            .first,
+                      )
+                      .decoration
+                  as BoxDecoration)
+              .color!;
+      final filters = tester.widgetList<BackdropFilter>(
+        find.byType(BackdropFilter),
+      );
+      // every surface still blurs
+      expect(filters.length, 6);
+      // the chrome on the page background and the buttons inside it: one
+      // copy; the overlay and the tab bar with its item: one each
+      final keys = {for (final f in filters) f.backdropGroupKey};
+      expect(keys.length, 3);
+      expect(keys, isNot(contains(null)));
+      expect(
+        filter('button 1').backdropGroupKey,
+        filter('bar').backdropGroupKey,
+      );
+      expect(
+        filter('tab item').backdropGroupKey,
+        isNot(filter('bar').backdropGroupKey),
+      );
+      expect(
+        filter('overlay').backdropGroupKey,
+        isNot(filter('bar').backdropGroupKey),
+      );
+      // a button on the shared copy lays the bar's tint under its own
+      final glass = KestrelColors.kestrel.glass;
+      expect(fill('button 1'), Color.alphaBlend(glass, glass));
+      expect(fill('overlay'), glass);
+    });
+
+    testWidgets('without shared copies, glass inside glass blurs as before', (
+      tester,
+    ) async {
+      GlassSurface.debugSharedBackdrops = false;
+      addTearDown(() => GlassSurface.debugSharedBackdrops = null);
+      await show(
+        tester,
+        const GlassSurface(child: GlassSurface(child: Text('button'))),
+      );
+      final d =
+          tester
+                  .widget<DecoratedBox>(
+                    find
+                        .ancestor(
+                          of: find.text('button'),
+                          matching: find.byType(DecoratedBox),
+                        )
+                        .first,
+                  )
+                  .decoration
+              as BoxDecoration;
+      expect(d.color, KestrelColors.kestrel.glass);
+      expect(find.byType(BackdropFilter), findsNWidgets(2));
+    });
+
+    test('desktop: instant click highlight and quick page fades', () {
+      for (final p in [TargetPlatform.macOS, TargetPlatform.windows]) {
+        debugDefaultTargetPlatformOverride = p;
+        expect(
+          buildKestrelTheme(KestrelColors.kestrel).splashFactory,
+          NoSplash.splashFactory,
+        );
+        expect(
+          buildKestrelTheme(KestrelColors.kestrel)
+              .pageTransitionsTheme
+              .builders[p],
+          isA<QuickPageTransitionsBuilder>(),
+        );
+      }
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(
+        buildKestrelTheme(KestrelColors.kestrel).splashFactory,
+        isNot(NoSplash.splashFactory),
+      );
+      debugDefaultTargetPlatformOverride = null;
     });
 
     testWidgets('badge caps at 99+', (tester) async {
