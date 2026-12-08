@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../providers.dart';
 import '../storage/message_attachment.dart';
-import 'vault_widgets.dart' show formatBytes;
+import 'chat_attachments.dart' show formatBytes;
 
 /// Placeholder of an attachment whose bytes are still on another device of
 /// the group: name, size and a download button (docs/device-sync.md,
@@ -74,7 +74,7 @@ class _RemoteAttachmentTileState extends ConsumerState<RemoteAttachmentTile> {
             children: [
               Text(f.name, overflow: TextOverflow.ellipsis),
               Text(
-                s.t('attachment_remote', {'size': formatBytes(f.size)}),
+                s.t('attachment_remote', {'size': formatBytes(s, f.size)}),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
