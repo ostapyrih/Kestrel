@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.0](https://github.com/ostapyrih/Kestrel/compare/bridge-v0.8.1...bridge-v0.9.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **bridge:** rns.stamps now defaults to true. A config that sets stamps = false keeps the old behaviour, which only works on networks whose transport nodes do not enforce stamps.
+
+### Features
+
+* **bridge:** attachments and voice through MeshChatX, RNS 1.6.2 ([#176](https://github.com/ostapyrih/Kestrel/issues/176)) ([34da73f](https://github.com/ostapyrih/Kestrel/commit/34da73f82c16809cc3983c55ad2ea06145a90226))
+
 ## [0.8.1](https://github.com/ostapyrih/Kestrel/compare/bridge-v0.8.0...bridge-v0.8.1) (2026-12-06)
 
 

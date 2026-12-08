@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.0.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.4.0...app-v2.0.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **bridge:** rns.stamps now defaults to true. A config that sets stamps = false keeps the old behaviour, which only works on networks whose transport nodes do not enforce stamps.
+
+### Features
+
+* **app:** hold the mic to record voice messages with a live waveform ([#172](https://github.com/ostapyrih/Kestrel/issues/172)) ([d15366c](https://github.com/ostapyrih/Kestrel/commit/d15366c11ea086b51e1a7d564947d633d522c04c))
+* **app:** redesign attachments with camera, inline photos and contact cards ([#173](https://github.com/ostapyrih/Kestrel/issues/173)) ([949e90b](https://github.com/ostapyrih/Kestrel/commit/949e90bcdbe4f13babe015e945beb42ec43c699a))
+* **app:** sync file, photo and voice attachments between devices ([#175](https://github.com/ostapyrih/Kestrel/issues/175)) ([0c177e8](https://github.com/ostapyrih/Kestrel/commit/0c177e8da7af3c2e532fa22c8545e4515b8e7942))
+* **bridge:** attachments and voice through MeshChatX, RNS 1.6.2 ([#176](https://github.com/ostapyrih/Kestrel/issues/176)) ([34da73f](https://github.com/ostapyrih/Kestrel/commit/34da73f82c16809cc3983c55ad2ea06145a90226))
+
+
+### Bug Fixes
+
+* **app:** stop the macOS app crashing when recording a voice message ([#171](https://github.com/ostapyrih/Kestrel/issues/171)) ([421172c](https://github.com/ostapyrih/Kestrel/commit/421172cd18a6e220e86a1deb885b44bc080dace6))
+
+
+### Performance
+
+* **app:** smoother desktop animations and shared glass backdrops ([#177](https://github.com/ostapyrih/Kestrel/issues/177)) ([241fa56](https://github.com/ostapyrih/Kestrel/commit/241fa560de8b2b326afe0130c7462ebec5ebc7bd))
+
 ## [1.4.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.3.2...app-v1.4.0) (2026-12-07)
 
 
