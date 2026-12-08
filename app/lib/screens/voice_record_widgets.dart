@@ -205,11 +205,14 @@ class _VoiceRecordButtonState extends State<VoiceRecordButton> {
       link: _link,
       child: OverlayPortal(
         controller: _overlay,
-        overlayChildBuilder: (_) => _HoldOverlay(
-          link: _link,
-          controller: _voice,
-          drag: _drag,
-          rtl: Directionality.of(context) == TextDirection.rtl,
+        // the overlay floats over the messages, not the composer
+        overlayChildBuilder: (_) => GlassSurface.floating(
+          child: _HoldOverlay(
+            link: _link,
+            controller: _voice,
+            drag: _drag,
+            rtl: Directionality.of(context) == TextDirection.rtl,
+          ),
         ),
         child: button,
       ),
