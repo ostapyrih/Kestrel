@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../group/attachment_sync.dart';
 import '../nomadnet/browser_sync.dart';
 import '../notifications/notification_models.dart';
 import 'database.dart';
@@ -1335,14 +1336,20 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
   /// neither raises the unread counter nor notifies: it is old.
   Future<bool> applySyncedMessage(
     Map<Object?, Object?> d, {
+    String? origin,
     bool history = false,
     bool notify = true,
     DatabaseExecutor? db,
   }) async {
     if (db == null) {
       final changed = await _db.transaction(
-        (txn) =>
-            applySyncedMessage(d, history: history, notify: false, db: txn),
+        (txn) => applySyncedMessage(
+          d,
+          origin: origin,
+          history: history,
+          notify: false,
+          db: txn,
+        ),
       );
       if (changed && notify) {
         adb.notify();
@@ -1402,6 +1409,14 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       [hash],
     );
     if (existing.isNotEmpty) {
+      // A message stored before its attachments were known (an older
+      // device's record, a relay copy) gets them from a later record.
+      final added = await _addMissingAttachments(
+        exec,
+        existing.first['id']! as int,
+        d['att'],
+        origin,
+      );
       final cur = existing.first['status']! as String;
       if (!incoming &&
           state != null &&
@@ -1415,7 +1430,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
         if (notify) adb.notify();
         return true;
       }
-      return false;
+      return added;
     }
     final chatId = await findOrCreateChat(
       'B',
@@ -1445,6 +1460,7 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
                 : MsgStatus.sent),
       'signature_valid': incoming ? 1 : null,
     });
+    await _addMissingAttachments(exec, id, d['att'], origin);
     await exec.rawUpdate(
       'UPDATE chats SET last_ts = MAX(COALESCE(last_ts, 0), ?)'
       '${incoming && !history ? ', unread = unread + 1' : ''} WHERE id = ?',
@@ -1484,12 +1500,123 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       whereArgs: [messageId],
       orderBy: 'position',
     );
+    return [for (final row in rows) _attachment(row)];
+  }
+
+  static MessageAttachment _attachment(Map<String, Object?> row) {
+    final kind = AttachmentKind.values.byName(row['kind']! as String);
+    final source = row['source'] as String?;
+    final bytes = row['bytes']! as Uint8List;
+    return source != null
+        ? MessageAttachment.remote(
+            name: row['name']! as String,
+            kind: kind,
+            size: (row['size'] as int?) ?? 0,
+            source: source,
+          )
+        : MessageAttachment(
+            name: row['name']! as String,
+            bytes: bytes,
+            kind: kind,
+          );
+  }
+
+  /// Fires the id of a message whose attachment bytes were just fetched from
+  /// a sibling (the chat shows the file instead of its placeholder).
+  Stream<int> get attachmentsFetched => _attachmentsFetched.stream;
+  final _attachmentsFetched = StreamController<int>.broadcast();
+
+  /// The attachments of the message with LXMF [hash] (account B) and the
+  /// SHA-256 of each (by position), for a `messages` record or a backfill.
+  Future<({List<MessageAttachment> files, Map<int, String> digests})>
+  syncAttachments(String hash) async {
+    final rows = await _db.rawQuery(
+      'SELECT t.* FROM message_attachments t JOIN messages m ON m.id = '
+      't.message_id JOIN accounts a ON a.id = m.account_id '
+      "WHERE a.identity = 'B' AND m.lxmf_hash = ? ORDER BY t.position",
+      [hash],
+    );
+    return (
+      files: [for (final r in rows) _attachment(r)],
+      digests: {
+        for (final r in rows)
+          if (r['sha256'] is String)
+            r['position']! as int: r['sha256']! as String,
+      },
+    );
+  }
+
+  Future<Map<String, Object?>?> _attachmentRow(
+    String hash,
+    int position,
+  ) async {
+    final rows = await _db.rawQuery(
+      'SELECT t.message_id, t.source, t.sha256, t.size, t.bytes '
+      'FROM message_attachments t JOIN messages m ON m.id = t.message_id '
+      "JOIN accounts a ON a.id = m.account_id WHERE a.identity = 'B' AND "
+      'm.lxmf_hash = ? AND t.position = ? LIMIT 1',
+      [hash, position],
+    );
+    return rows.isEmpty ? null : rows.first;
+  }
+
+  /// The bytes of attachment [position] of message [hash], when this device
+  /// has them.
+  Future<ServedAttachment?> attachmentBytes(String hash, int position) async {
+    final r = await _attachmentRow(hash, position);
+    if (r == null || r['source'] != null) return null;
+    final bytes = r['bytes']! as Uint8List;
+    return (
+      bytes: bytes,
+      digest: (r['sha256'] as String?) ?? attachmentDigest(bytes),
+    );
+  }
+
+  /// The device expected to hold attachment [position] of message [hash];
+  /// null when it is here already or unknown.
+  Future<String?> attachmentSource(String hash, int position) async =>
+      (await _attachmentRow(hash, position))?['source'] as String?;
+
+  /// Stores the fetched bytes of a remote attachment when they match its
+  /// size and digest.
+  Future<bool> storeAttachmentBytes(
+    String hash,
+    int position,
+    Uint8List bytes,
+  ) async {
+    final r = await _attachmentRow(hash, position);
+    if (r == null || r['source'] == null) return false;
+    if (bytes.length != r['size'] || attachmentDigest(bytes) != r['sha256']) {
+      return false;
+    }
+    final messageId = r['message_id']! as int;
+    await _db.update(
+      'message_attachments',
+      {'bytes': bytes, 'source': null},
+      where: 'message_id = ? AND position = ? AND source IS NOT NULL',
+      whereArgs: [messageId, position],
+    );
+    _attachmentsFetched.add(messageId);
+    return true;
+  }
+
+  /// Attachments whose bytes are on a sibling, newest messages first.
+  Future<List<({String hash, int position, String source})>> remoteAttachments({
+    int limit = 50,
+  }) async {
+    final rows = await _db.rawQuery(
+      'SELECT m.lxmf_hash, t.position, t.source FROM message_attachments t '
+      'JOIN messages m ON m.id = t.message_id '
+      'WHERE t.source IS NOT NULL AND m.lxmf_hash IS NOT NULL '
+      'ORDER BY m.ts DESC, t.position LIMIT ?',
+      [limit],
+    );
     return [
-      for (final row in rows)
-        MessageAttachment(
-          name: row['name']! as String,
-          bytes: row['bytes']! as Uint8List,
-          kind: AttachmentKind.values.byName(row['kind']! as String),
+      for (final r in rows)
+        (
+          hash: r['lxmf_hash']! as String,
+          position: r['position']! as int,
+          source: r['source']! as String,
         ),
     ];
   }
@@ -1519,15 +1646,45 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       await _insertAttachments(txn, messageId, files);
       return true;
     });
-    if (added) adb.notify();
+    if (added) {
+      adb.notify();
+      _attachmentsFetched.add(messageId);
+    }
     return added;
   }
 
-  Future<void> _insertAttachments(
-    Transaction txn,
+  /// Stores the attachments of a synced message ([att], the record's
+  /// descriptors) unless the message has some already.
+  Future<bool> _addMissingAttachments(
+    DatabaseExecutor exec,
     int messageId,
-    List<MessageAttachment> files,
+    Object? att,
+    String? origin,
   ) async {
+    final list = readAttachmentDescriptors(att, fallbackSource: origin);
+    if (list.isEmpty) return false;
+    final has = Sqflite.firstIntValue(
+      await exec.rawQuery(
+        'SELECT COUNT(*) FROM message_attachments WHERE message_id = ?',
+        [messageId],
+      ),
+    );
+    if ((has ?? 0) > 0) return false;
+    await _insertAttachments(
+      exec,
+      messageId,
+      [for (final a in list) a.file],
+      digests: {for (final (i, a) in list.indexed) i: a.digest},
+    );
+    return true;
+  }
+
+  Future<void> _insertAttachments(
+    DatabaseExecutor txn,
+    int messageId,
+    List<MessageAttachment> files, {
+    Map<int, String> digests = const {},
+  }) async {
     for (final (position, file) in files.indexed) {
       await txn.insert('message_attachments', {
         'message_id': messageId,
@@ -1535,6 +1692,11 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
         'name': file.name,
         'kind': file.kind.name,
         'bytes': file.bytes,
+        'size': file.size,
+        'sha256':
+            digests[position] ??
+            (file.isRemote ? null : attachmentDigest(file.bytes)),
+        'source': file.source,
       });
     }
   }

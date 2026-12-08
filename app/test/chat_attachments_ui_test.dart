@@ -37,8 +37,7 @@ void main() {
       ProviderScope(
         overrides: [
           ...fixtureOverrides(conn: NodeConnection.online),
-          messageAttachmentsProvider(1)
-              .overrideWith((ref) => Stream.value(files)),
+          messageAttachmentsProvider(1).overrideWith((ref) async => files),
         ],
         child: KestrelApp(
           home: Scaffold(body: Center(child: child)),

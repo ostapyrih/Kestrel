@@ -23,6 +23,7 @@ import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import 'chats_screen.dart' show shortAddress;
+import 'remote_attachment.dart';
 
 /// What the attach sheet or the desktop attach menu picked.
 enum AttachChoice { camera, gallery, file, contact }
@@ -235,11 +236,15 @@ class _ContactPickerState extends State<ContactPicker> {
   }
 }
 
-// A stream: bridge messages get their attachments after the message row.
-final messageAttachmentsProvider = StreamProvider.autoDispose
+final messageAttachmentsProvider = FutureProvider.autoDispose
     .family<List<MessageAttachment>, int>((ref, id) {
       final repo = ref.watch(repoProvider);
-      return repo.watch(() => repo.messageAttachments(id));
+      // bytes fetched from another device of the group replace the placeholder
+      final sub = repo.attachmentsFetched
+          .where((m) => m == id)
+          .listen((_) => ref.invalidateSelf());
+      ref.onDispose(sub.cancel);
+      return repo.messageAttachments(id);
     });
 
 final _photoSizes = Expando<Size>();
@@ -336,8 +341,10 @@ class MessageBubbleFrame extends ConsumerWidget {
       }
     }
     final content = [
-      for (final f in files)
-        if (f != photo)
+      for (final (i, f) in files.indexed)
+        if (f.isRemote && id != null)
+          RemoteAttachmentTile(messageId: id, position: i, file: f)
+        else if (f != photo)
           AttachmentCard(
             file: f,
             out: out,
