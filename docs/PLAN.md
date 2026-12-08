@@ -69,7 +69,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 |---|---|---|
 | R | Repo, CI/CD, release-please (app + bridge) | ✅ |
 | 0, 1a | Reconnaissance of the MeshChatX plugin and HTTP/WS API (reports in `docs/private/`) | ✅ |
-| 1 | `kestrel-bridge` sidecar | ✅ deployed on amd1 2026-11-26 |
+| 1 | `kestrel-bridge` sidecar | ✅ deployed on amd1 2026-11-26; no longer deployed since 2026-12 |
 | 2, 3a, 3b | Dart RNS core, network layer, LXMF router, standalone messenger | ✅ |
 | 4, 4b | Bridge mode, device pairing over the bridge, E2E history vault | ✅ app 0.5–0.7 |
 | U | Updates: desktop updater (Ed25519 + SHA-256), Obtainium, AltStore | ✅ app 0.6.0 |
@@ -83,13 +83,13 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | S2 | Sync reliability: live records, prompt gap requests, catch-up on resume, "Sync now", history pulled from every sibling | ✅ app 0.17.0–0.18.0; watch on real devices, next only if still slow: records over a link |
 | L | LoRa relay: a device without a radio sends through a sibling with one | ✅ app 0.21.0; needs a real desktop + phone + RNode test |
 | P | `reticulum` on pub.dev (version = RNS release) | ✅ Published [1.6.2+2](https://pub.dev/packages/reticulum/versions/1.6.2%2B2) on 2026-12-06. See the [package changelog](../packages/reticulum/CHANGELOG.md). |
-| C | RNS 1.6.2 / LXMF 1.3.2 compatibility | ✅ app 0.17.0; the bridge stays on `rns==1.6.1` until its integration test passes under 1.6.2 stamp enforcement |
+| C | RNS 1.6.2 / LXMF 1.3.2 compatibility | ✅ app 0.17.0; bridge on `rns==1.6.2` / `lxmf==1.3.2` with stamped announces, path and link requests by default (1.6.2 transport nodes drop unstamped ones). MeshChatX 4.13 (requires RNS 1.6.2) is on the bridge allowlist. |
 | D | Desktop builds (Windows, macOS, Linux) | ✅; own title bar on Windows/Linux 0.20.0; verify the unsigned macOS keychain on a real Mac |
 | UI | Redesign to the mockups in `docs/design/` ([redesign.md](redesign.md)) | ✅ app 0.18.0–1.0.0: foundation, navigation, settings, chats, browser, LoRa, Nodes with the planned map, shared list components; rooms get their screens with native RRC |
 | RRC | Native RRC rooms from G, without the bridge; rooms in the chat list | ⬜ |
-| M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | Direct LXMF chats support adding and removing reactions with compatible peers, with integration coverage for UTF-8 emoji and delivery proofs that arrive before the local database write. MeshChatX chats support adding and displaying reactions. The message menu, reaction strip, and expanded picker share the frosted surface on phone and desktop. Direct LXMF file attachments use the standard filename and bytes field. SQLite stores files with their message and cascades deletion. The direct-chat picker supports files, compressed JPEG previews, and LXMF contact cards with a vCard and text fallback. Bridge transport, device sync of file bytes, location, and paper message UI remain open. |
+| M | Reactions, location sharing (Sideband telemetry field), paper message UI (core done), later attachments | Direct LXMF chats support adding and removing reactions with compatible peers, with integration coverage for UTF-8 emoji and delivery proofs that arrive before the local database write. MeshChatX chats support adding and displaying reactions. The message menu, reaction strip, and expanded picker share the frosted surface on phone and desktop. Direct LXMF file attachments use the standard filename and bytes field. SQLite stores files with their message and cascades deletion. The direct-chat picker supports files, compressed JPEG previews, and LXMF contact cards with a vCard and text fallback. Phones pick photos from the camera or the gallery. Photos fill the bubble Telegram-style and open full screen with zoom and save. Files show as a card with name and size, and contacts as a card with a Message action. Contacts are picked from a searchable sheet (phone) or dialog (desktop). Attachments sync between the devices of a group: small ones inside the sync record, larger ones fetched from the device that has them (automatically over the internet, on tap over LoRa), end-to-end encrypted like the rest of the sync (docs/device-sync.md). MeshChatX chats carry files, photos, contact cards and voice messages through the bridge (protocol v4, `lxmf_attachments`): the app fetches the bytes of incoming attachments over the Link and sends its own as A. Location and paper message UI remain open. |
 | 6b | LoRa channel picker with a map of nearby nodes (open: where node positions come from) | ⬜ |
-| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜. Direct LXMF chats record from the composer microphone (hold to record with a live waveform, release to send, slide back to cancel, slide up or tap to record hands-free) and play voice messages. App builds bundle Codec2. Kestrel sends Codec2 1200 and plays Codec2 700C through 3200 from the standard audio field. Radio budget testing and live LXST calls remain open. |
+| V | Voice: LXST calls on fast links, Codec2 voice messages on LoRa | ⬜. Direct LXMF chats record from the composer microphone (hold to record with a live waveform, release to send, slide back to cancel, slide up or tap to record hands-free) and play voice messages. App builds bundle Codec2. Kestrel sends Codec2 1200 and plays Codec2 700C through 3200 from the standard audio field, also in MeshChatX chats through the bridge. Radio budget testing and live LXST calls remain open. |
 
 The R2 refactor (split the big screen `build()` methods) was absorbed by the redesign: the screens were rebuilt
 from the shared widgets.
@@ -108,8 +108,9 @@ deletion. Each format has its own preparation, LXMF encoding and chat presentati
 | Live call | Use a separate LXST session for ringing, media and hang-up. |
 
 Build the handlers on the shared attachment store and verify the wire format against
-peer clients before enabling the corresponding UI. Cross-device byte sync and the
-MeshChatX attachment path are separate follow-ups.
+peer clients before enabling the corresponding UI. Cross-device byte sync is done
+(docs/device-sync.md, "Attachments"). The MeshChatX path goes through bridge protocol v4 (`files`
+metadata in messages, `/get_attachment`, `attachments` in `/send_lxmf`, Link only, 1 MiB per message).
 
 ## 4. Next
 
@@ -123,6 +124,7 @@ Proposed order (the owner decides; batch releases and leave time to test):
 4. **Sync diagnostics** from [edge-cases.md](edge-cases.md): E17 (send failures are silent), E30 (apply failures are
    not logged), E31 (path budget for "Sync now").
 5. **Stubs and finish (R8, R9)**. Single-message deletion removes the local record and syncs its tombstone to paired Kestrel devices. Text replies use standard LXMF reply fields in direct chats and quoted text through the bridge. Forwarding stages a text copy with an optional comment in the destination composer. Chat controls and connection status chips share the frosted glass surface. Standard and legacy incoming reply references are recognized. Desktop list panes share the Nodes width, including LoRa Heard. All phone tabs scroll content behind the frosted navigation with clearance for the final row. The desktop rail uses the same window background across tabs. On desktop, mouse-wheel notches glide over about 120 ms instead of jumping (trackpads unchanged). Desktop clicks show the pressed highlight at once instead of a 0.6 s ripple, and pages fade in over 150 ms instead of the phone slide or zoom. Glass surfaces keep their blur but share backdrop copies (a desktop chat copies the window 5 times a frame instead of 9), and the desktop message menu opens with its first item at the pointer. Continue **M**, **6b**, **V**.
-6. Move the bridge to RNS 1.6.2 when its integration test passes.
+6. The bridge and MeshChatX are no longer deployed (owner, 2026-12-08: the app alone is used). Before any new
+   deployment, check that its config does not pin `rns.stamps = false` or `allowed_versions = ["4.12."]`.
 
 `1.0.0` only with the owner's explicit approval. After 1.0.0: [post-release-checklist.md](post-release-checklist.md).

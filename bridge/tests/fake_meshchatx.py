@@ -11,6 +11,7 @@ GET /_test/calls (request log).
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import secrets
 import time
@@ -35,6 +36,7 @@ class FakeMeshChatX:
         self.hubs: list[dict] = []
         self.room_messages: dict[tuple[str, str], list[dict]] = {}
         self.sent: list[dict] = []
+        self.attachments: dict[str, dict] = {}     # message hash -> full fields (with base64 bytes)
         self.rrc_sent: list[dict] = []
         self.marked_read: list[str] = []
         self.deleted_conversations: list[str] = []
@@ -56,6 +58,22 @@ class FakeMeshChatX:
         self.next_id += 1
         self.messages.setdefault(peer, []).append(m)
         return m
+
+    def set_fields(self, m: dict, fields: dict) -> None:
+        """Attach fields (base64 bytes, as MeshChatX stores them) to message ``m``; listings get them without
+        bytes and with sizes, like MeshChatX's ``lxmf_fields_without_attachment_bytes``."""
+        self.attachments[m["hash"]] = fields
+        slim = {}
+        if "image" in fields:
+            slim["image"] = {"image_type": fields["image"].get("image_type"),
+                             "image_size": len(base64.b64decode(fields["image"]["image_bytes"])), "image_bytes": None}
+        if "audio" in fields:
+            slim["audio"] = {"audio_mode": fields["audio"]["audio_mode"],
+                             "audio_size": len(base64.b64decode(fields["audio"]["audio_bytes"])), "audio_bytes": None}
+        if "file_attachments" in fields:
+            slim["file_attachments"] = [{"file_name": f["file_name"], "file_size": len(base64.b64decode(f["file_bytes"])),
+                                         "file_bytes": None} for f in fields["file_attachments"]]
+        m["fields"] = slim
 
     def kill_sessions(self) -> None:
         self.sessions.clear()
@@ -105,6 +123,7 @@ class FakeMeshChatX:
         r.add_delete(f"{API}/lxmf-messages/conversation/{{peer}}", self.delete_conversation)
         r.add_delete(f"{API}/lxmf-messages/{{msg_hash}}", self.delete_message)
         r.add_post(f"{API}/lxmf-messages/send", self.send)
+        r.add_get(f"{API}/lxmf-messages/attachment/{{msg_hash}}/{{kind}}", self.attachment)
         r.add_post(f"{API}/lxmf-messages/reactions", self.send_reaction)
         r.add_post(f"{API}/lxmf/conversations/{{peer}}/mark-as-read", self.mark_read)
         r.add_get(f"{API}/rrc/hubs", self.rrc_hubs)
@@ -195,8 +214,32 @@ class FakeMeshChatX:
         if lm["destination_hash"] == "f" * 32:
             return web.json_response({"error": "No path to destination", "code": "send_failed"}, status=503)
         m = self.add_message(lm["destination_hash"], lm["content"], incoming=False, state="outbound")
-        self.sent.append({"to": lm["destination_hash"], "text": lm["content"], "method": body.get("delivery_method")})
+        fields = lm.get("fields") or {}
+        if fields:
+            m["hash"] = secrets.token_hex(32)     # full-length LXMF message hash
+            self.set_fields(m, fields)
+        self.sent.append({"to": lm["destination_hash"], "text": lm["content"], "method": body.get("delivery_method"),
+                          "fields": fields})
         return web.json_response({"lxmf_message": {k: v for k, v in m.items() if k != "id"}})
+
+    async def attachment(self, request):
+        fields = self.attachments.get(request.match_info["msg_hash"])
+        if fields is None:
+            return web.json_response({"error": "Message not found"}, status=404)
+        kind = request.match_info["kind"]
+        data = None
+        if kind == "image" and "image" in fields:
+            data = fields["image"]["image_bytes"]
+        elif kind == "audio" and "audio" in fields:
+            data = fields["audio"]["audio_bytes"]
+        elif kind == "file" and "file_attachments" in fields and "file_index" in request.query:
+            i = int(request.query["file_index"])
+            if not 0 <= i < len(fields["file_attachments"]):
+                return web.json_response({"error": "Invalid file index"}, status=400)
+            data = fields["file_attachments"][i]["file_bytes"]
+        if data is None:
+            return web.json_response({"error": "Attachment not found"}, status=404)
+        return web.Response(body=base64.b64decode(data), content_type="application/octet-stream")
 
     async def mark_read(self, request):
         peer = request.match_info["peer"]

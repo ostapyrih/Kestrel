@@ -1,3 +1,4 @@
+import base64
 import os
 import unittest
 
@@ -90,11 +91,16 @@ class DispatchTest(ServiceBase):
         self.assertEqual(current["result"]["protocol_version"], 3)
         self.assertIn("lxmf_reactions", current["result"]["capabilities"])
         self.assertNotIn("lxmf_reactions", r["result"]["capabilities"])
-        for v in (1, 4, "2", None):      # v1 clients learn what the bridge supports
+        self.assertNotIn("lxmf_attachments", current["result"]["capabilities"])
+        latest = await self.call("/hello", {"protocol_version": 2, "max_protocol_version": 9})
+        self.assertEqual(latest["result"]["protocol_version"], 4)
+        self.assertIn("lxmf_attachments", latest["result"]["capabilities"])
+        self.assertEqual(latest["result"]["limits"]["max_attachment_bytes"], 1024 * 1024)
+        for v in (1, 5, "2", None):      # v1 clients learn what the bridge supports
             r = await self.call("/hello", {"protocol_version": v})
             self.assertEqual(r["error"]["code"], errors.PROTOCOL_MISMATCH)
             d = r["error"]["details"]
-            self.assertEqual((d["min_version"], d["max_version"], d["server_version"]), (2, 3, 3))
+            self.assertEqual((d["min_version"], d["max_version"], d["server_version"]), (2, 4, 4))
             self.assertEqual(d["client_version"], v)
 
     async def test_unknown_path_and_bad_args(self):
@@ -396,3 +402,100 @@ class EventsTest(ServiceBase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AttachmentTest(ServiceBase):
+    """Protocol v4: attachment metadata in messages, /get_attachment, attachments in /send_lxmf."""
+    JPEG = b"\xff\xd8\xff\xe0" + b"j" * 60
+    CODEC2 = bytes(range(48))
+
+    def seed(self, fields):
+        m = self.fake.add_message(PEER, "with files")
+        m["hash"] = "ab" * 32
+        self.fake.set_fields(m, fields)
+        return m
+
+    async def test_messages_carry_file_metadata_and_bytes_come_on_request(self):
+        b64 = lambda b: base64.b64encode(b).decode()   # noqa: E731
+        self.seed({"image": {"image_type": "jpg", "image_bytes": b64(self.JPEG)},
+                   "audio": {"audio_mode": 4, "audio_bytes": b64(self.CODEC2)},
+                   "file_attachments": [{"file_name": "a.txt", "file_bytes": b64(b"hello")},
+                                        {"file_name": "card.vcf", "file_bytes": b64(b"BEGIN:VCARD")}]})
+        r = await self.call("/get_messages", {"peer": PEER})
+        m = r["result"]["messages"][0]
+        self.assertTrue(m["attachments"])
+        self.assertEqual(m["files"], [
+            {"kind": "image", "index": 0, "name": "image.jpg", "size": len(self.JPEG), "type": "jpg"},
+            {"kind": "audio", "index": 0, "name": "audio", "size": 48, "mode": 4},
+            {"kind": "file", "index": 0, "name": "a.txt", "size": 5},
+            {"kind": "file", "index": 1, "name": "card.vcf", "size": 11}])
+        got = await self.call("/get_attachment", {"hash": "AB" * 32, "kind": "file", "index": 1})
+        self.assertEqual(got["result"], {"hash": "ab" * 32, "kind": "file", "index": 1, "size": 11,
+                                         "data": b"BEGIN:VCARD"})
+        got = await self.call("/get_attachment", {"hash": "ab" * 32, "kind": "audio"})
+        self.assertEqual(got["result"]["data"], self.CODEC2)
+        got = await self.call("/get_attachment", {"hash": "ab" * 32, "kind": "image"})
+        self.assertEqual(got["result"]["data"], self.JPEG)
+
+    async def test_get_attachment_errors(self):
+        self.seed({"file_attachments": [{"file_name": "a.txt", "file_bytes": base64.b64encode(b"x" * 100).decode()}]})
+        cases = [({"hash": "ab", "kind": "file"}, errors.BAD_REQUEST),
+                 ({"hash": "ab" * 32, "kind": "video"}, errors.BAD_REQUEST),
+                 ({"hash": "ab" * 32, "kind": "image", "index": 1}, errors.BAD_REQUEST),
+                 ({"hash": "ab" * 32, "kind": "image"}, errors.NOT_FOUND),
+                 ({"hash": "ab" * 32, "kind": "file", "index": 3}, errors.NOT_FOUND),
+                 ({"hash": "cd" * 32, "kind": "file"}, errors.NOT_FOUND)]
+        for args, code in cases:
+            self.assertEqual((await self.call("/get_attachment", args))["error"]["code"], code, args)
+        lxmf = Ctx(device_id=PHONE_ID, transport="lxmf", journal_reserved=True)
+        r = await self.call("/get_attachment", {"hash": "ab" * 32, "kind": "file"}, lxmf)
+        self.assertEqual(r["error"]["code"], errors.UNSUPPORTED_TRANSPORT)
+        self.cfg.limits.max_attachment_bytes = 50
+        r = await self.call("/get_attachment", {"hash": "ab" * 32, "kind": "file"})
+        self.assertEqual(r["error"]["code"], errors.RESPONSE_TOO_LARGE)
+
+    async def test_send_with_attachments(self):
+        r = await self.call("/send_lxmf", {
+            "cmd_id": "att-cmd-01", "to": PEER, "text": "",
+            "attachments": [{"kind": "image", "type": "jpeg", "data": self.JPEG},
+                            {"kind": "audio", "mode": 4, "data": self.CODEC2},
+                            {"kind": "file", "name": "notes.txt", "data": b"notes"}]})
+        self.assertTrue(r["ok"], r)
+        sent = self.fake.sent[-1]
+        self.assertEqual(sent["text"], "")
+        f = sent["fields"]
+        self.assertEqual(base64.b64decode(f["image"]["image_bytes"]), self.JPEG)
+        self.assertEqual(f["image"]["image_type"], "jpg")
+        self.assertEqual((f["audio"]["audio_mode"], base64.b64decode(f["audio"]["audio_bytes"])), (4, self.CODEC2))
+        self.assertEqual(f["file_attachments"][0]["file_name"], "notes.txt")
+        # the stored copy lists the files without bytes, like MeshChatX
+        page = await self.call("/get_messages", {"peer": PEER})
+        self.assertEqual([x["kind"] for x in page["result"]["messages"][-1]["files"]], ["image", "audio", "file"])
+
+    async def test_send_attachment_validation(self):
+        bad = [([], errors.BAD_REQUEST),
+               ([{"kind": "file", "name": "../x", "data": b"x"}], errors.BAD_REQUEST),
+               ([{"kind": "file", "name": "x", "data": b""}], errors.BAD_REQUEST),
+               ([{"kind": "audio", "mode": "c2", "data": b"x"}], errors.BAD_REQUEST),
+               ([{"kind": "image", "data": b"x"}, {"kind": "image", "data": b"y"}], errors.BAD_REQUEST),
+               ([{"kind": "image", "type": "svg", "data": b"x"}], errors.BAD_REQUEST),
+               ([{"kind": "file", "name": "big", "data": b"x" * (1024 * 1024 + 1)}], errors.TOO_LARGE),
+               ([{"kind": "file", "name": f"f{i}", "data": b"x"} for i in range(9)], errors.BAD_REQUEST)]
+        for i, (attachments, code) in enumerate(bad):
+            r = await self.call("/send_lxmf", {"cmd_id": f"bad-cmd-{i:02d}", "to": PEER, "text": "t",
+                                               "attachments": attachments})
+            self.assertEqual(r["error"]["code"], code, attachments)
+        r = await self.call("/send_lxmf", {"cmd_id": "no-text-01", "to": PEER, "text": ""})
+        self.assertEqual(r["error"]["code"], errors.BAD_REQUEST)       # text is required without attachments
+        lxmf = Ctx(device_id=PHONE_ID, transport="lxmf", journal_reserved=True)
+        r = await self.call("/send_lxmf", {"cmd_id": "lora-cmd-01", "to": PEER, "text": "t",
+                                           "attachments": [{"kind": "file", "name": "a", "data": b"a"}]}, lxmf)
+        self.assertEqual(r["error"]["code"], errors.UNSUPPORTED_TRANSPORT)
+        self.assertEqual(self.fake.sent, [])
+
+    async def test_pushes_carry_file_metadata(self):
+        await self.svc.on_event({"type": "lxmf.delivery", "lxmf_message": {
+            "hash": "ef" * 32, "source_hash": PEER, "state": "delivered", "content": "",
+            "timestamp": 1.0, "fields": {"audio": {"audio_mode": 2, "audio_bytes": base64.b64encode(b"ab" * 8).decode()}}}})
+        data = self.published[-1]["data"]
+        self.assertEqual(data["files"], [{"kind": "audio", "index": 0, "name": "audio", "size": 16, "mode": 2}])

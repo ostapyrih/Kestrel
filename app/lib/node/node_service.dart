@@ -1371,6 +1371,11 @@ class NodeService {
     await ready;
     final chat = await repo.chat(chatId);
     final peer = chat?.peerHash;
+    if (chat != null && chat.accountIdentity == 'A' && chat.kind == 'lxmf') {
+      final b = bridge;
+      if (b == null) throw StateError('bridge is not available');
+      return b.sendAttachments(chatId, attachments, caption: caption);
+    }
     if (chat == null ||
         chat.accountIdentity != 'B' ||
         chat.kind != 'lxmf' ||
@@ -1391,6 +1396,16 @@ class NodeService {
       fields: fields,
       attachments: attachments,
     )).messageId;
+  }
+
+  /// Fetches the bytes of attachment [position] of message [messageId]
+  /// from the device of the group that has them. False when no sibling is
+  /// online or none had them.
+  Future<bool> downloadAttachment(int messageId, int position) async {
+    final rt = _runtime;
+    final hash = (await repo.message(messageId))?.lxmfHash;
+    if (rt == null || hash == null) return false;
+    return rt.fetchAttachment(hash, position);
   }
 
   Future<({int messageId, int chatId})> _sendB({
@@ -1437,6 +1452,7 @@ class NodeService {
             tsMs: DateTime.now().millisecondsSinceEpoch,
             route: _routeName(o.method),
             state: MsgStatus.sent,
+            withAttachments: attachments.isNotEmpty,
           ) ??
           Future<void>.value(),
     );
@@ -1535,6 +1551,7 @@ class NodeService {
         title: m.title.isEmpty ? null : m.titleAsString,
         tsMs: ts,
         route: _routeName(r.method),
+        withAttachments: attachments.isNotEmpty,
       );
     }
   }

@@ -24,13 +24,13 @@ log = logging.getLogger("kestrel.service")
 
 COMPAT_RETRY_AFTER = 10.0   # seconds; hint for clients while the first MeshChatX compat check is pending
 MUTATING = frozenset({"/send_lxmf", "/send_rrc", "/send_reaction"})
-PATHS = ("/hello", "/sync_chats", "/get_messages", "/list_rooms", "/get_room_messages",
+PATHS = ("/hello", "/sync_chats", "/get_messages", "/get_attachment", "/list_rooms", "/get_room_messages",
          "/send_lxmf", "/send_rrc", "/send_reaction", "/subscribe", "/mark_read", "/delete_chat",
          "/devices/list", "/devices/approve", "/devices/rename", "/devices/set_role", "/devices/revoke",
          "/devices/invite", "/devices/redeem",
          "/vault/put", "/vault/list", "/vault/get", "/vault/key", "/vault/set_keys")
 # Paths that only exist on the Link transport (binary payloads, interactive, or too chatty for LoRa).
-LINK_ONLY = frozenset({"/subscribe", "/delete_chat", "/send_reaction", "/devices/list", "/devices/approve", "/devices/rename", "/devices/set_role",
+LINK_ONLY = frozenset({"/subscribe", "/delete_chat", "/send_reaction", "/get_attachment", "/devices/list", "/devices/approve", "/devices/rename", "/devices/set_role",
                        "/devices/revoke", "/devices/invite", "/devices/redeem",
                        "/vault/put", "/vault/list", "/vault/get", "/vault/key", "/vault/set_keys"})
 CMD_ID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
@@ -40,6 +40,9 @@ METHODS = (None, "direct", "opportunistic", "propagated")
 UPSTREAM_MAX_COUNT = 1000
 CONV_LIST_LIMIT = 500        # MeshChatXClient.list_conversations default; a full list may be truncated
 PREVIEW_BYTES = 80
+ATTACHMENT_KINDS = ("image", "audio", "file")
+MAX_ATTACHMENTS = 8          # per message, as the app's LXMF attachment limit
+MAX_FILE_NAME_BYTES = 255
 
 
 @dataclass
@@ -85,6 +88,95 @@ def _has_attachments(fields) -> bool:
     return isinstance(fields, dict) and any(k in fields for k in ("image", "audio", "file_attachments"))
 
 
+def _b64_size(v) -> int:
+    if not isinstance(v, str) or not v:
+        return 0
+    return len(v) * 3 // 4 - v[-2:].count("=")
+
+
+def _size(entry: dict, size_key: str, bytes_key: str) -> int:
+    v = entry.get(size_key)
+    if isinstance(v, int) and not isinstance(v, bool) and v >= 0:
+        return v
+    return _b64_size(entry.get(bytes_key))
+
+
+def map_files(fields) -> list[dict]:
+    """Attachment metadata of a MeshChatX message (protocol v4). Bytes are fetched with /get_attachment."""
+    if not isinstance(fields, dict):
+        return []
+    files = []
+    image = fields.get("image")
+    if isinstance(image, dict):
+        t = image.get("image_type")
+        files.append({"kind": "image", "index": 0, "name": f"image.{t}" if isinstance(t, str) and t else "image",
+                      "size": _size(image, "image_size", "image_bytes"),
+                      "type": t if isinstance(t, str) else None})
+    audio = fields.get("audio")
+    if isinstance(audio, dict):
+        mode = audio.get("audio_mode")
+        files.append({"kind": "audio", "index": 0, "name": "audio",
+                      "size": _size(audio, "audio_size", "audio_bytes"),
+                      "mode": mode if isinstance(mode, int) and not isinstance(mode, bool) else None})
+    entries = fields.get("file_attachments")
+    if isinstance(entries, list):
+        for i, f in enumerate(entries):
+            if not isinstance(f, dict):
+                continue
+            name = f.get("file_name")
+            files.append({"kind": "file", "index": i,
+                          "name": name if isinstance(name, str) and name else "file",
+                          "size": _size(f, "file_size", "file_bytes")})
+    return files
+
+
+def _valid_file_name(name) -> bool:
+    return (isinstance(name, str) and name.strip() != "" and name not in (".", "..")
+            and len(name.encode("utf-8")) <= MAX_FILE_NAME_BYTES
+            and not any(c in name for c in "/\\") and not any(ord(c) < 32 or ord(c) == 127 for c in name))
+
+
+def parse_attachments(v, max_bytes: int) -> list[dict]:
+    """Validate the ``attachments`` of /send_lxmf (protocol v4): at most one image and one audio entry,
+    at most MAX_ATTACHMENTS in all, ``max_bytes`` over all data."""
+    if v is None:
+        return []
+    if not isinstance(v, list) or not v or len(v) > MAX_ATTACHMENTS:
+        raise BridgeError(errors.BAD_REQUEST, f"'attachments' must be a list of 1..{MAX_ATTACHMENTS} entries")
+    out, total, kinds = [], 0, []
+    for a in v:
+        if not isinstance(a, dict) or a.get("kind") not in ATTACHMENT_KINDS:
+            raise BridgeError(errors.BAD_REQUEST, "attachment 'kind' must be image, audio or file")
+        kind = a["kind"]
+        data = a.get("data")
+        if not isinstance(data, (bytes, bytearray)) or not data:
+            raise BridgeError(errors.BAD_REQUEST, "attachment 'data' must be non-empty binary")
+        total += len(data)
+        if total > max_bytes:
+            raise BridgeError(errors.TOO_LARGE, f"attachments exceed {max_bytes} bytes", max=max_bytes)
+        entry = {"kind": kind, "data": bytes(data)}
+        if kind in ("image", "audio"):
+            if kind in kinds:
+                raise BridgeError(errors.BAD_REQUEST, f"only one {kind} attachment per message")
+        if kind == "image":
+            t = a.get("type")
+            if t is not None and (not isinstance(t, str) or t not in ("jpg", "jpeg", "png", "webp", "gif", "bmp")):
+                raise BridgeError(errors.BAD_REQUEST, "image 'type' must be jpg, png, webp, gif or bmp")
+            entry["type"] = "jpg" if t in (None, "jpeg") else t
+        elif kind == "audio":
+            mode = a.get("mode")
+            if isinstance(mode, bool) or not isinstance(mode, int) or not 0 <= mode <= 255:
+                raise BridgeError(errors.BAD_REQUEST, "audio 'mode' must be an LXMF audio mode (0..255)")
+            entry["mode"] = mode
+        else:
+            if not _valid_file_name(a.get("name")):
+                raise BridgeError(errors.BAD_REQUEST, "file 'name' must be a plain file name of 1..255 bytes")
+            entry["name"] = a["name"]
+        kinds.append(kind)
+        out.append(entry)
+    return out
+
+
 def _message_text(m: dict) -> str:
     text = m.get("content") or ""
     fields = m.get("fields")
@@ -108,6 +200,7 @@ def map_message(m: dict, origin: tuple[str, str] | None = None) -> dict:
         "id": m["id"], "hash": m["hash"], "incoming": incoming, "state": m["state"],
         "method": m.get("method"), "title": m.get("title") or "", "text": _message_text(m),
         "ts": m["timestamp"], "attachments": _has_attachments(m.get("fields")),
+        "files": map_files(m.get("fields")),
         "origin_device": origin[0] if origin and not incoming else None,
         "cmd_id": origin[1] if origin and not incoming else None,
     }
@@ -244,6 +337,8 @@ class Service(DeviceMixin):
             return codec.ok(await self._delete_chat(args, ctx))
         if path == "/get_messages":
             return codec.ok(await self._get_messages(args, ctx))
+        if path == "/get_attachment":
+            return codec.ok(await self._get_attachment(args, ctx))
         handler = {"/sync_chats": self._sync_chats,
                    "/list_rooms": self._list_rooms, "/get_room_messages": self._get_room_messages}[path]
         return codec.ok(await handler(args))
@@ -323,7 +418,8 @@ class Service(DeviceMixin):
             "device": dev.to_wire(),
             "capabilities": ["lxmf", "rrc", "push", "lxmf_transport", "devices", "pairing", "read_state",
                              "origin_device", "vault", "pairing_invite", "vault_invite", "delete_chat"]
-                            + (["lxmf_reactions"] if v >= 3 else []),
+                            + (["lxmf_reactions"] if v >= 3 else [])
+                            + (["lxmf_attachments"] if v >= 4 else []),
             "compat": {"ok": self.compat_ok, "meshchatx_version": self.client.version,
                        "api_version": self.client.api_version,
                        "checked": self.compat_checked, "error": self.last_compat_error},
@@ -333,6 +429,7 @@ class Service(DeviceMixin):
             "limits": {"max_text_bytes": lim.max_text_bytes, "page_max": lim.page_max,
                        "constrained_max_text_bytes": lim.constrained_max_text_bytes,
                        "lxmf_max_response_bytes": lim.lxmf_max_response_bytes,
+                       "max_attachment_bytes": lim.max_attachment_bytes,
                        "lxmf_ts_window": lim.lxmf_ts_window, "pairing_window": lim.pairing_window,
                        "invite_ttl": lim.invite_ttl,
                        "max_devices": lim.max_devices, "vault_max_blob_bytes": lim.vault_max_blob_bytes,
@@ -539,6 +636,23 @@ class Service(DeviceMixin):
             result["newest_id"] = msgs[-1]["id"] if msgs else None
         return result
 
+    async def _get_attachment(self, args: dict, ctx: Ctx) -> dict:
+        """Bytes of one attachment of a MeshChatX message (protocol v4, Link only). The metadata (name, size,
+        image type, audio mode) comes with the message in ``files``."""
+        h = args.get("hash")
+        if not isinstance(h, str) or not HEX64_RE.fullmatch(h.lower()):
+            raise BridgeError(errors.BAD_REQUEST, "'hash' must be a full LXMF message hash")
+        kind = args.get("kind")
+        if kind not in ATTACHMENT_KINDS:
+            raise BridgeError(errors.BAD_REQUEST, "'kind' must be image, audio or file")
+        index = _opt_int(args, "index") or 0
+        if kind != "file" and index != 0:
+            raise BridgeError(errors.BAD_REQUEST, "'index' applies to files only")
+        if not self.rate_ok("attachment", ctx.device_id, self.cfg.limits.attachment_rate_per_minute):
+            raise BridgeError(errors.RATE_LIMITED, "too many attachment requests", retry_after=60)
+        data = await self.client.get_attachment(h.lower(), kind, index, self.cfg.limits.max_attachment_bytes)
+        return {"hash": h.lower(), "kind": kind, "index": index, "size": len(data), "data": data}
+
     async def _mark_read(self, args: dict, ctx: Ctx) -> dict:
         """Mark a conversation read in MeshChatX (shared with its web UI). Every device (including the
         caller) then gets a ``read_state`` push; the change also shows up in /sync_chats."""
@@ -618,21 +732,27 @@ class Service(DeviceMixin):
     def _send_lxmf(self, args: dict, ctx: Ctx, dry: bool = False, prepared=None):
         if dry:
             dest = _hex32(args, "to")
-            text = _text(args, "text", self.cfg.limits.max_text_bytes)
+            attachments = parse_attachments(args.get("attachments"), self.cfg.limits.max_attachment_bytes)
+            if attachments and ctx.transport != "link":
+                raise BridgeError(errors.UNSUPPORTED_TRANSPORT, "attachments need an RNS Link")
+            if attachments and args.get("text") in (None, ""):
+                text = ""
+            else:
+                text = _text(args, "text", self.cfg.limits.max_text_bytes)
             method = args.get("delivery_method")
             if method not in METHODS:
                 raise BridgeError(errors.BAD_REQUEST, "'delivery_method' must be direct, opportunistic, propagated or null")
-            return dest, text, method
+            return dest, text, method, attachments
         return self._do_send_lxmf(args, ctx, prepared)
 
     async def _do_send_lxmf(self, args: dict, ctx: Ctx, prepared) -> dict:
-        dest, text, method = prepared
+        dest, text, method, attachments = prepared
         # The MeshChatX WS "message created" event can arrive before the send response: mark the send as
         # in flight so on_event waits for the origin mapping below.
         gate = asyncio.get_running_loop().create_future()
         self._inflight[dest].append(gate)
         try:
-            lm = await self.client.send_lxmf(dest, text, method)
+            lm = await self.client.send_lxmf(dest, text, method, attachments or None)
             h = str(lm["hash"]).lower()
             st = lm.get("state")
             self.state.pending_put(args["cmd_id"], ctx.device_id, h, dest, st)
@@ -688,7 +808,8 @@ class Service(DeviceMixin):
                 "peer": peer, "hash": m["hash"], "incoming": True, "state": m.get("state"),
                 "method": m.get("method"), "title": m.get("title") or "", "text": _message_text(m),
                 "ts": m.get("timestamp"), "name": ev.get("remote_identity_name") or "",
-                "attachments": _has_attachments(m.get("fields")), "origin_device": None,
+                "attachments": _has_attachments(m.get("fields")), "files": map_files(m.get("fields")),
+                "origin_device": None,
                 "cmd_id": None, "cursor": self.state.cursor()})
         elif t == "lxmf_message_created":
             m = ev["lxmf_message"]
@@ -708,6 +829,7 @@ class Service(DeviceMixin):
                 "peer": peer, "hash": m["hash"], "incoming": False, "state": m.get("state"),
                 "method": m.get("method"), "title": m.get("title") or "", "text": _message_text(m),
                 "ts": m.get("timestamp"), "attachments": _has_attachments(m.get("fields")),
+                "files": map_files(m.get("fields")),
                 "origin_device": origin[0] if origin else None, "cmd_id": origin[1] if origin else None,
                 "cursor": self.state.cursor()})
         elif t == "lxmf_message_state_updated":

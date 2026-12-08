@@ -6,9 +6,11 @@ import 'package:reticulum/reticulum.dart';
 
 import '../node/identity_store.dart';
 import '../platform.dart';
+import '../storage/message_attachment.dart';
 import '../storage/chat_target.dart';
 import '../storage/database.dart';
 import '../storage/repo.dart';
+import 'bridge_attachments.dart';
 import 'bridge_connection.dart';
 import 'bridge_store.dart';
 import 'codec.dart';
@@ -91,6 +93,15 @@ class BridgeService {
   final List<StreamSubscription<Object?>> _subs = [];
   Future<void> _tail = Future.value();
   final Set<int> _inflight = {};
+
+  /// Attachments still to fetch (`/get_attachment`), by local message id.
+  final LinkedHashMap<int, ({String hash, List<BridgeFile> files})>
+  _attachmentQueue = LinkedHashMap();
+  bool _fetchingAttachments = false;
+
+  /// Whether the last connected bridge carries attachments (kept while the
+  /// Link is down, so files can be queued for it).
+  bool _bridgeAttaches = false;
   final Set<int> _loggedUnreachable = {};
   final LinkedHashSet<String> _seen = LinkedHashSet();
   bool _flushing = false;
@@ -381,12 +392,22 @@ class BridgeService {
     unawaited(vault.onConnected(h));
     _upstreamUp = h.compatOk;
     _ownField = h.device.isField;
+    _bridgeAttaches = h.canAttach;
     try {
       if (h.canReact &&
           await repo.getSetting(SettingKeys.bridgeReactionState) != h.stateId) {
         await store.resetCursors();
         await repo.setSetting(SettingKeys.bridgeReactionState, h.stateId);
       }
+      // Messages stored before the bridge carried attachments are read again
+      // once, so their photos, voice and files are fetched.
+      if (h.canAttach &&
+          await repo.getSetting(SettingKeys.bridgeAttachmentState) !=
+              h.stateId) {
+        await store.resetCursors();
+        await repo.setSetting(SettingKeys.bridgeAttachmentState, h.stateId);
+      }
+      unawaited(_fetchAttachments());
       await repo.setSetting(
         SettingKeys.bridgeOwnRoles,
         h.device.roles.join(','),
@@ -560,7 +581,7 @@ class BridgeService {
       }),
     );
     for (final m in page.messages) {
-      await store.upsertMessage(chatId, m);
+      _queueAttachments(await store.upsertMessage(chatId, m), m);
     }
     for (final reaction in page.reactions) {
       await store.cacheReaction(reaction);
@@ -728,7 +749,7 @@ class BridgeService {
         );
         // unread first: the notification for the message checks it
         if (isNew && m.incoming) await store.setChatUnread(chatId, true);
-        await store.upsertMessage(chatId, m);
+        _queueAttachments(await store.upsertMessage(chatId, m), m);
         await store.dropIfEmpty(chatId);
       case 'lxmf.state':
         final hash = d['hash'] as String?;
@@ -829,6 +850,31 @@ class BridgeService {
     return (await _queue(chatId, chat.peerHash!, text)).messageId;
   }
 
+  /// Queues [files] as A in A chat [chatId] (protocol v4). [caption] is the
+  /// message text; without one the file names stand in for clients that do
+  /// not show attachments, as for direct LXMF messages.
+  Future<int> sendAttachments(
+    int chatId,
+    List<MessageAttachment> files, {
+    String caption = '',
+  }) async {
+    final chat = await repo.chat(chatId);
+    if (chat == null || chat.peerHash == null) throw StateError('unknown chat');
+    if (chat.accountIdentity != 'A') throw StateError('not an A chat');
+    if (!_bridgeAttaches) {
+      throw StateError('the bridge does not carry attachments');
+    }
+    final text = caption.trim().isEmpty
+        ? files.map((file) => '📎 ${file.name}').join('\n')
+        : caption;
+    return (await _queue(
+      chatId,
+      chat.peerHash!,
+      text,
+      attachments: files,
+    )).messageId;
+  }
+
   /// Queues [text] as A to [peer]; the first message of a draft creates the
   /// chat row in the same transaction as the message and outbox row. Returns
   /// the chat and message ids.
@@ -843,6 +889,7 @@ class BridgeService {
     String peer,
     String text, {
     String? name,
+    List<MessageAttachment> attachments = const [],
   }) async {
     final ids = await repo.insertOutgoing(
       identity: 'A',
@@ -854,6 +901,7 @@ class BridgeService {
       transport: 'none',
       cmdId: newCmdId(),
       originDevice: ownDeviceId(),
+      attachments: attachments,
     );
     if (!_canSendNow && _loggedUnreachable.add(ids.messageId)) {
       await repo.addLog(ids.messageId, 'bridge_unreachable');
@@ -871,15 +919,22 @@ class BridgeService {
         final api = _api;
         if (api == null || !_canSendNow) return;
         if (_inflight.contains(q.messageId)) continue;
+        final files = await repo.messageAttachments(q.messageId);
+        // attachments need a Link to a v4 bridge; they wait for one in order
+        if (files.isNotEmpty && !api.linkUp) return;
         _inflight.add(q.messageId);
         try {
+          if (files.isNotEmpty && !_bridgeAttaches) {
+            throw BridgeError('bridge_no_attachments', 'bridge too old');
+          }
           await repo.addLog(q.messageId, 'sent_to_bridge');
           final res = await api.call('/send_lxmf', {
             'cmd_id': q.cmdId,
             'to': q.peer,
             'text': q.text,
             'delivery_method': null,
-          });
+            if (files.isNotEmpty) 'attachments': bridgeAttachmentsArg(files),
+          }, timeout: files.isEmpty ? null : const Duration(minutes: 3));
           await _accepted(q, res);
         } on BridgeError catch (e) {
           final cached = e.code == 'replay' ? e.details['cached'] : null;
@@ -932,6 +987,63 @@ class BridgeService {
     );
     await repo.addLog(q.messageId, 'bridge_accepted', detail: method);
     await store.outboxFinished(q.outboxId);
+  }
+
+  void _queueAttachments(int messageId, BridgeMessage m) {
+    if (messageId < 0 || m.files.isEmpty) return;
+    final files = bridgeFilesToFetch(m.files);
+    if (files.isEmpty) return;
+    _attachmentQueue[messageId] = (hash: m.hash, files: files);
+    unawaited(_fetchAttachments());
+  }
+
+  /// Fetches queued attachments over the Link, one message at a time. A
+  /// message keeps its place while the Link is down; the next resync or push
+  /// queues it again otherwise.
+  Future<void> _fetchAttachments() async {
+    if (_fetchingAttachments) return;
+    _fetchingAttachments = true;
+    try {
+      while (_attachmentQueue.isNotEmpty && !_stopped) {
+        final api = _api;
+        if (api == null ||
+            !api.linkUp ||
+            !(_statusNow.hello?.canAttach ?? false)) {
+          return;
+        }
+        final MapEntry(key: messageId, value: job) =
+            _attachmentQueue.entries.first;
+        if ((await repo.messageAttachments(messageId)).isEmpty) {
+          final fetched = <MessageAttachment>[];
+          for (final f in job.files) {
+            try {
+              final r = await api.call('/get_attachment', {
+                'hash': job.hash,
+                'kind': f.kind,
+                'index': f.index,
+              }, timeout: const Duration(minutes: 3));
+              final data = r['data'];
+              if (data is Uint8List) {
+                if (attachmentFromBridge(f, data) case final file?) {
+                  fetched.add(file);
+                }
+              }
+            } on BridgeError catch (e) {
+              if (e.retryable) return;
+              // not_found, too large: the message keeps its text
+            } on BridgeTransportError {
+              return;
+            }
+          }
+          if (fetched.isNotEmpty) {
+            await repo.addMessageAttachments(messageId, fetched);
+          }
+        }
+        _attachmentQueue.remove(messageId);
+      }
+    } finally {
+      _fetchingAttachments = false;
+    }
   }
 
   void _scheduleRetry(double? after) {

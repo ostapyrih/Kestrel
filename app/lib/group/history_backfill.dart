@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../nomadnet/browser_sync.dart';
 import '../storage/repo.dart';
+import 'attachment_sync.dart';
 
 /// Phases of the history stream a device serves to a newly paired one
 /// (docs/device-sync.md, "History backfill"), in this order. Tombstones come
@@ -21,8 +22,17 @@ abstract final class BackfillPhase {
 /// MeshChatX account A: those come from the bridge), the read state, the
 /// deletion tombstones and the browser data.
 class AppBackfillSource implements BackfillSource {
-  AppBackfillSource(this.repo, {this.maxMessages = 40, this.maxBytes = 48000});
+  AppBackfillSource(
+    this.repo, {
+    this.ownId,
+    this.maxMessages = 40,
+    this.maxBytes = 48000,
+  });
   final Repo repo;
+
+  /// This device's id: attachment descriptors name it as the holder of the
+  /// bytes. Without it messages go without their attachments.
+  final String? ownId;
   final int maxMessages;
 
   /// Soft cap of the text bytes of one batch (a batch is one sync record).
@@ -49,6 +59,14 @@ class AppBackfillSource implements BackfillSource {
       await _count('SELECT COUNT(*) FROM nomad_history') +
       await _count('SELECT COUNT(*) FROM deleted_messages') +
       await _count('SELECT COUNT(*) FROM message_reactions');
+
+  Future<List<Map<String, Object?>>> _attachments(String hash) async {
+    final id = ownId;
+    if (id == null) return const [];
+    final a = await repo.syncAttachments(hash);
+    if (a.files.isEmpty) return const [];
+    return attachmentDescriptors(a.files, ownId: id, digests: a.digests);
+  }
 
   @override
   Future<BackfillBatch> read(String? phase, int cursor) async {
@@ -117,10 +135,18 @@ class AppBackfillSource implements BackfillSource {
         var last = cursor;
         for (final r in rows) {
           final text = r['text']! as String;
-          if (items.isNotEmpty && bytes + text.length > maxBytes) break;
-          bytes += text.length;
+          final att = await _attachments(r['lxmf_hash']! as String);
+          final size =
+              text.length +
+              att.fold<int>(
+                0,
+                (n, a) => n + 160 + ((a['b'] as List<int>?)?.length ?? 0),
+              );
+          if (items.isNotEmpty && bytes + size > maxBytes) break;
+          bytes += size;
           last = r['id']! as int;
           items.add({
+            if (att.isNotEmpty) 'att': att,
             'hash': r['lxmf_hash'],
             'peer': r['peer_hash'],
             'peer_name': ?r['peer_name'],

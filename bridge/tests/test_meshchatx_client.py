@@ -78,6 +78,8 @@ class ClientTest(unittest.IsolatedAsyncioTestCase):
         info = await self.client.check_compat()
         self.assertEqual(info, {"version": "4.12.1", "api_version": 2})
         self.fake.version = "4.13.0"
+        self.assertEqual((await self.client.check_compat())["version"], "4.13.0")
+        self.fake.version = "4.14.0"
         with self.assertRaises(BridgeError) as c:
             await self.client.check_compat()
         self.assertEqual(c.exception.code, errors.UPSTREAM_INCOMPATIBLE)

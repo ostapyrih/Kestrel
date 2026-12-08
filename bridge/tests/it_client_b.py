@@ -104,6 +104,15 @@ def main() -> None:
     out("messages", request(link, "/get_messages", {"peer": peer, "limit": 10}))
     out("send", request(link, "/send_lxmf", {"cmd_id": "it-cmd-000001", "to": peer, "text": "from phone"}))
     out("send_replay", request(link, "/send_lxmf", {"cmd_id": "it-cmd-000001", "to": peer, "text": "from phone"}))
+    # protocol v4: a 400 KB attachment (above max_response_bytes) travels as an RNS Resource both ways
+    blob = bytes(i % 251 for i in range(400_000))
+    sent = request(link, "/send_lxmf", {"cmd_id": "it-cmd-att001", "to": peer, "text": "file",
+                                        "attachments": [{"kind": "file", "name": "blob.bin", "data": blob}]}, timeout=90)
+    out("send_attachment", sent)
+    got = request(link, "/get_attachment", {"hash": sent["result"]["lxmf_hash"], "kind": "file", "index": 0},
+                  timeout=90) if sent and sent.get("ok") else None
+    out("get_attachment", {"ok": bool(got and got.get("ok")),
+                           "same": bool(got and got.get("ok") and got["result"]["data"] == blob)})
     out("rrc_slash", request(link, "/send_rrc", {"cmd_id": "it-cmd-000002", "hub": "ee" * 16, "room": "g",
                                                   "text": "/join #evil"}))
     out("subscribe", request(link, "/subscribe", {"topics": ["lxmf", "rrc"], "profile": "full"}))

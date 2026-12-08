@@ -103,7 +103,7 @@ Rules for every step:
 
 ## R8. Stubs for planned features
 
-- [ ] Attach sheet: photo, file, location, paper message, all "Скоро" except what exists
+- [x] Attach sheet: camera and gallery (one photo tile without a camera), file, contact; location and paper message "Скоро"
 - [ ] Location share screen (stub until phase M)
 - [ ] Call screen and voice message recorder (stub until phase V)
 - [ ] Paper message (stub until the UI for the LXMF paper format is built)
