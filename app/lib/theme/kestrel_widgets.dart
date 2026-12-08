@@ -1236,6 +1236,7 @@ class Composer extends StatelessWidget {
     this.onVoice,
     this.quote,
     this.quoteLabel,
+    this.quoteLeading,
     this.hint,
     this.onCancelQuote,
     this.desktop = false,
@@ -1246,6 +1247,9 @@ class Composer extends StatelessWidget {
   final VoidCallback? onSend;
   final String? quote;
   final String? quoteLabel;
+
+  /// A thumbnail before the quote (the photo, file or contact attached).
+  final Widget? quoteLeading;
   final String? hint;
   final VoidCallback? onCancelQuote;
   final VoidCallback onAttach;
@@ -1311,6 +1315,10 @@ class Composer extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               child: Row(
                 children: [
+                  if (quoteLeading != null) ...[
+                    quoteLeading!,
+                    const SizedBox(width: 10),
+                  ],
                   Expanded(
                     child: DecoratedBox(
                       decoration: BoxDecoration(

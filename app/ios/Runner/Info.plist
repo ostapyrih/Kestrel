@@ -9,7 +9,9 @@
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Bluetooth connects to an RNode LoRa radio.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera scans the QR code that pairs another device or sets up the bridge.</string>
+	<string>The camera takes photos to send in chats and scans the QR code that pairs another device or sets up the bridge.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Kestrel opens your photo library when you choose a photo to send in a chat.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
