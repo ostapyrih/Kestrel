@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.1.0...app-v2.2.0) (2026-12-09)
+
+
+### Features
+
+* **app:** play voice messages inline with a waveform, like Telegram ([#182](https://github.com/ostapyrih/Kestrel/issues/182)) ([8f62396](https://github.com/ostapyrih/Kestrel/commit/8f6239662afc9140c2f0bff53d9ea8bfd827552a))
+
 ## [2.1.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.0.0...app-v2.1.0) (2026-12-09)
 
 
