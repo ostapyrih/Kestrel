@@ -1,7 +1,10 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
+import 'package:ffi/ffi.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
 import 'package:reticulum/reticulum.dart';
 
 /// Where secrets live. The production implementation is the platform keystore
@@ -58,6 +61,138 @@ class SecureSecretStore implements SecretStore {
       await _s.write(key: '$key$_bgSuffix', value: value, iOptions: _bgOptions);
     } on Object {
       // best effort: the background check just cannot run while locked
+    }
+  }
+}
+
+/// The secret store for this platform. [dataDir] is the app's private data
+/// directory (where the database lives).
+///
+/// macOS uses [FileSecretStore]: the desktop build is not code-signed with a
+/// stable identity, so every update is a "new" app to the login keychain and
+/// macOS asked for the password once per keychain item on each launch after
+/// an update, even after "Always Allow". The file lives in the app's sandbox
+/// container next to the database; existing keychain items are copied into
+/// it once and then never touched again.
+SecretStore platformSecretStore(Directory dataDir) {
+  if (Platform.isMacOS) {
+    return FileSecretStore(
+      File(p.join(dataDir.path, FileSecretStore.fileName)),
+      migrateFrom: SecureSecretStore(),
+    );
+  }
+  return SecureSecretStore();
+}
+
+/// Secrets in one JSON file, readable only by the user (mode 0600) and
+/// written atomically (temporary file, then rename).
+///
+/// With [migrateFrom], a key that the file does not have yet is looked up
+/// there once; a value found is copied into the file, and the key is
+/// remembered as checked so the old store is never asked about it again. A
+/// failed lookup (e.g. the user denied keychain access) is rethrown and
+/// retried on the next launch, so an existing identity is never replaced by
+/// a new one.
+class FileSecretStore implements SecretStore {
+  FileSecretStore(this.file, {this.migrateFrom});
+
+  static const fileName = 'secrets.json';
+
+  final File file;
+  final SecretStore? migrateFrom;
+
+  Map<String, String>? _values;
+  final Set<String> _checked = {};
+  Future<void> _queue = Future.value();
+
+  /// Runs [op] after every earlier operation, so reads and writes do not
+  /// interleave (one migration prompt per key, no lost updates).
+  Future<T> _serial<T>(Future<T> Function() op) {
+    final r = _queue.then((_) => op());
+    _queue = r.then((_) {}, onError: (_) {});
+    return r;
+  }
+
+  @override
+  Future<String?> read(String key) => _serial(() async {
+    final values = await _load();
+    final v = values[key];
+    if (v != null) return v;
+    final old = migrateFrom;
+    if (old == null || _checked.contains(key)) return null;
+    final migrated = await old.read(key);
+    if (migrated != null && migrated.isNotEmpty) values[key] = migrated;
+    _checked.add(key);
+    await _save();
+    return values[key];
+  });
+
+  @override
+  Future<void> write(String key, String value) => _serial(() async {
+    final values = await _load();
+    values[key] = value;
+    _checked.add(key);
+    await _save();
+  });
+
+  Future<Map<String, String>> _load() async {
+    final cached = _values;
+    if (cached != null) return cached;
+    final values = <String, String>{};
+    if (await file.exists()) {
+      // A corrupt file is an error, not an empty store: starting over would
+      // create a new identity and lose the address.
+      final json =
+          jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      for (final e
+          in (json['secrets'] as Map<String, dynamic>? ?? {}).entries) {
+        values[e.key] = e.value as String;
+      }
+      _checked.addAll((json['checked'] as List<dynamic>? ?? []).cast<String>());
+    }
+    return _values = values;
+  }
+
+  Future<void> _save() async {
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString('');
+    _ownerOnly(tmp.path);
+    await tmp.writeAsString(
+      jsonEncode({
+        'version': 1,
+        'secrets': _values,
+        'checked': (_checked.toList()..sort()),
+      }),
+      flush: true,
+    );
+    await tmp.rename(file.path);
+  }
+
+  /// chmod 0600 (POSIX only; best effort).
+  static void _ownerOnly(String path) {
+    if (Platform.isWindows) return;
+    try {
+      // mode_t is 16 bits on Apple platforms, 32 bits on Linux
+      final lib = DynamicLibrary.process();
+      final int Function(Pointer<Utf8>, int) chmod =
+          Platform.isMacOS || Platform.isIOS
+          ? lib.lookupFunction<
+              Int32 Function(Pointer<Utf8>, Uint16),
+              int Function(Pointer<Utf8>, int)
+            >('chmod')
+          : lib.lookupFunction<
+              Int32 Function(Pointer<Utf8>, Uint32),
+              int Function(Pointer<Utf8>, int)
+            >('chmod');
+      final c = path.toNativeUtf8();
+      try {
+        chmod(c, 384); // 0600
+      } finally {
+        malloc.free(c);
+      }
+    } on Object {
+      // the sandbox container is private to the app anyway
     }
   }
 }
