@@ -220,11 +220,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         final s = Strings.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              e is VoicePermissionDenied
-                  ? s.t('voice_mic_denied')
-                  : s.t('attachment_failed'),
-            ),
+            content: Text(switch (e) {
+              VoicePermissionDenied() => s.t('voice_mic_denied'),
+              VoiceNoMicrophone() => s.t('voice_no_mic'),
+              VoiceMicrophoneFailed() => s.t('voice_mic_failed'),
+              _ => s.t('attachment_failed'),
+            }),
           ),
         );
       }

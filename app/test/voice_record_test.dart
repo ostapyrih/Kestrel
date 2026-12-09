@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/main.dart';
@@ -15,9 +16,22 @@ import 'package:material_ui/material_ui.dart';
 import 'support/fixtures.dart';
 
 class FakeVoiceInput implements VoiceInput {
-  FakeVoiceInput({this.permission = true});
+  FakeVoiceInput({
+    this.permission = true,
+    this.microphones = const ['built-in'],
+    this.working = const {null, 'built-in'},
+  });
 
   final bool permission;
+
+  /// What [devices] lists.
+  final List<String> microphones;
+
+  /// The inputs that start; null is the default one.
+  final Set<String?> working;
+
+  /// Each [start], by the input it asked for.
+  final starts = <String?>[];
   StreamController<Uint8List>? stream;
   int stops = 0;
   bool disposed = false;
@@ -35,8 +49,16 @@ class FakeVoiceInput implements VoiceInput {
   Future<bool> hasPermission() async => permission;
 
   @override
-  Future<Stream<Uint8List>> start() async =>
-      (stream = StreamController<Uint8List>()).stream;
+  Future<List<String>> devices() async => microphones;
+
+  @override
+  Future<Stream<Uint8List>> start({String? device}) async {
+    starts.add(device);
+    if (!working.contains(device)) {
+      throw PlatformException(code: 'record', message: 'No audio input');
+    }
+    return (stream = StreamController<Uint8List>()).stream;
+  }
 
   @override
   Future<void> stop() async {
@@ -126,6 +148,53 @@ void main() {
       expect(input.disposed, isTrue);
     });
 
+    test(
+      'a default input that will not record falls back to another',
+      () async {
+        input = FakeVoiceInput(
+          microphones: ['virtual', 'built-in'],
+          working: {'built-in'},
+        );
+        await voice.start();
+        expect(input.starts, [null, 'virtual', 'built-in']);
+        expect(voice.state, VoiceRecordState.recording);
+        input.speak(const Duration(seconds: 1));
+        await pumpEventQueue();
+        expect(await voice.finish(), isNotNull);
+      },
+    );
+
+    test('no microphone at all says so', () async {
+      input = FakeVoiceInput(microphones: [], working: {});
+      await expectLater(voice.start(), throwsA(isA<VoiceNoMicrophone>()));
+      expect(voice.active, isFalse);
+      expect(input.disposed, isTrue);
+    });
+
+    test('a microphone that will not start says so', () async {
+      input = FakeVoiceInput(working: {});
+      await expectLater(voice.start(), throwsA(isA<VoiceMicrophoneFailed>()));
+      expect(voice.active, isFalse);
+      expect(input.disposed, isTrue);
+    });
+
+    test('the system ending the take keeps what was recorded', () async {
+      await voice.start();
+      input.speak(const Duration(seconds: 1));
+      await input.stream!.close();
+      await pumpEventQueue();
+      expect(voice.state, VoiceRecordState.full);
+      expect(await voice.finish(), isNotNull);
+    });
+
+    test('a take the system ends without a sound is a failure', () async {
+      await voice.start();
+      await input.stream!.close();
+      await pumpEventQueue();
+      await expectLater(voice.finish(), throwsA(isA<VoiceMicrophoneFailed>()));
+      expect(voice.active, isFalse);
+    });
+
     test('cancel while starting releases the microphone', () async {
       final starting = voice.start();
       final cancel = voice.cancel();
@@ -146,8 +215,11 @@ void main() {
   group('composer', () {
     late FakeVoiceInput input;
 
-    Future<FakeNode> open(WidgetTester tester) async {
-      input = FakeVoiceInput();
+    Future<FakeNode> open(
+      WidgetTester tester, {
+      FakeVoiceInput? microphone,
+    }) async {
+      input = microphone ?? FakeVoiceInput();
       final node = FakeNode();
       const locale = Locale('uk');
       tester.platformDispatcher.localeTestValue = locale;
@@ -270,6 +342,30 @@ void main() {
       await tester.pump();
       expect(bar, findsNothing);
       expect(node.sentAttachments, isEmpty);
+    });
+
+    testWidgets('a microphone that will not start says so', (tester) async {
+      final node = await open(tester, microphone: FakeVoiceInput(working: {}));
+      final gesture = await hold(tester);
+      await tester.pump();
+      expect(find.text('Не вдалося увімкнути мікрофон'), findsOneWidget);
+      expect(find.text('Не вдалося обробити вкладення'), findsNothing);
+      expect(bar, findsNothing);
+      await gesture.up();
+      await tester.pump();
+      expect(node.sentAttachments, isEmpty);
+    });
+
+    testWidgets('no microphone says so', (tester) async {
+      await open(
+        tester,
+        microphone: FakeVoiceInput(microphones: [], working: {}),
+      );
+      final gesture = await hold(tester);
+      await tester.pump();
+      expect(find.text('Мікрофон не знайдено'), findsOneWidget);
+      await gesture.up();
+      await tester.pump();
     });
 
     testWidgets('a hold too short to say anything sends nothing', (
