@@ -14,10 +14,25 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-  <div style="flex: none"><dc-import name="DesktopRail" active="lora" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-
-  <main style="flex: 1; min-width: 0; padding: 28px 36px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+<div class="screen desk t-{{theme}}">
+<div class="side-card">
+  <section aria-labelledby="peers" style="height: 100%; box-sizing: border-box; padding: 18px 16px 76px; display: flex; flex-direction: column; gap: 2px; overflow: hidden">
+    <h2 id="peers" class="h2" style="font-size: 18px">Чути в ефірі</h2>
+    <span class="muted" style="font-size: 13px; margin-bottom: 10px">5 вузлів на цьому каналі</span>
+    <div class="list">
+      <sc-for list="{{peers}}" as="p" hint-placeholder-count="5">
+        <div class="row" style="padding: 10px 4px">
+          <span class="avatar avatar-sm" style="background: var(--lora-soft); color: var(--lora)">{{p.init}}</span>
+          <span class="row-main"><span class="row-title">{{p.name}}</span><span class="row-sub mono">{{p.sig}}</span></span>
+          <span class="muted" style="font-size: 12px">{{p.when}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+  <div class="dock-slot"><dc-import name="SectionDock" active="lora" lora="{{ true }}" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
+  <main style="flex: 1; min-width: 0; padding: 26px 32px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
     <div style="display: flex; align-items: center; gap: 12px">
       <h1 class="h1" style="font-size: 26px; flex: 1">LoRa</h1>
       <span class="chip chip-lora"><span class="dot"></span>RNode 3A7F · USB COM4</span>
@@ -32,36 +47,28 @@
         </div>
       </sc-for>
     </div>
-    <div style="display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 16px; flex: 1; min-height: 0">
-      <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px" aria-labelledby="peers">
-        <h2 id="peers" class="h2" style="font-size: 16px">Чути в ефірі</h2>
-        <div class="list">
-          <sc-for list="{{peers}}" as="p" hint-placeholder-count="5">
-            <div class="row" style="padding: 10px 4px">
-              <span class="avatar avatar-sm" style="background: var(--lora-soft); color: var(--lora)">{{p.init}}</span>
-              <span class="row-main"><span class="row-title">{{p.name}}</span><span class="row-sub mono">{{p.sig}}</span></span>
-              <span class="muted" style="font-size: 12px">{{p.when}}</span>
-            </div>
-          </sc-for>
-        </div>
-      </section>
-      <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px" aria-labelledby="ch">
-        <h2 id="ch" class="h2" style="font-size: 16px">Канал</h2>
-        <div class="seg" style="grid-template-columns: repeat(2, minmax(0, 1fr))" role="group" aria-label="Готові налаштування">
-          <button aria-pressed="true">Європа, дальній</button><button aria-pressed="false">Європа, швидкий</button>
-        </div>
-        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
-          <div class="field" style="grid-column: span 3"><label for="f">Частота, МГц</label><input id="f" class="input mono" value="869.525"></div>
-          <div class="field"><label for="bw">Смуга, кГц</label><input id="bw" class="input mono" value="250"></div>
-          <div class="field"><label for="sf">SF</label><input id="sf" class="input mono" value="10"></div>
-          <div class="field"><label for="tx">dBm</label><input id="tx" class="input mono" value="27"></div>
-        </div>
-        <p class="hint">Плата передає на 22 dBm: це її максимум. Закон тут дозволяє до 27.</p>
-        <div style="flex: 1"></div>
-        <button class="btn btn-primary">Зберегти й перепідключити</button>
-      </section>
-    </div>
+    <section class="card" style="flex: 1; min-height: 0; padding: 18px; display: flex; flex-direction: column; gap: 12px" aria-labelledby="ch">
+      <h2 id="ch" class="h2" style="font-size: 17px">Канал</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px" role="group" aria-label="Готові налаштування">
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="9"><button class="chip" aria-pressed="{{p.on}}" style="font-size: 13px; padding: 5px 12px; background: {{p.bg}}; color: {{p.fg}}; border-color: {{p.bd}}">{{p.name}}</button></sc-for>
+      </div>
+      <div class="field"><label for="f">Частота, МГц</label><input id="f" class="input mono" value="869.525"></div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+        <div class="field"><label for="bw">Смуга, кГц</label><input id="bw" class="input mono" value="125"></div>
+        <div class="field"><label for="sf">Spreading factor (SF)</label><input id="sf" class="input mono" value="SF8"></div>
+        <div class="field"><label for="tx">Потужність, дБм</label><input id="tx" class="input mono" value="27"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div class="field"><label for="cr">Coding rate (CR)</label><input id="cr" class="input mono" value="4/5"></div>
+        <div class="field"><label for="dc">Ліміт ефіру (duty cycle), % за годину</label><input id="dc" class="input mono" value="10"></div>
+      </div>
+      <div class="row" style="padding: 4px 0"><span class="row-main"><span class="row-title">Керування потоком (flow control)</span><span class="row-sub">Чекати сигналу «готово» від RNode між пакетами.</span></span><span class="switch" role="switch" aria-checked="false" aria-label="Керування потоком"><span></span></span></div>
+      <p class="hint">Закон на цій частоті дозволяє до 27 dBm. Якщо плата не може стільки, RNode обмежить своїм максимумом.</p>
+      <div style="flex: 1"></div>
+      <button class="btn btn-primary">Зберегти й застосувати</button>
+    </section>
   </main>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
@@ -77,11 +84,12 @@ class Component extends DCLogic {
     return {
       theme: this.props.theme ?? 'kestrel',
       stats: [
-        { label: 'Потужність', value: '22 dBm', sub: 'максимум плати' },
-        { label: 'Ефір зайнятий', value: '3.2 %', sub: 'за 10 хв' },
-        { label: 'Пакетів', value: '184 / 97', sub: 'отримано / надіслано' },
-        { label: 'Батарея плати', value: '78 %', sub: '4.02 В' }
+        { label: 'Потужність', value: '22 dBm', sub: 'максимум плати · закон 27' },
+        { label: 'Ефір за годину', value: '2.4 %', sub: 'ліміт 10 %' },
+        { label: 'Шум', value: '−112 dBm', sub: 'канал вільний' },
+        { label: 'Батарея', value: '78 %', sub: '≈ 9 год' }
       ],
+      presets: ['Європа, стандарт', 'Європа, вузький', 'Reticulum, приклад з посібника', 'Європа, швидкий', 'Європа, дальній', 'Америка, стандарт', 'Америка, дальній', 'США, спільнота Reticulum', 'Свої значення'].map((name, i) => ({ name, on: i === 0 ? 'true' : 'false', bg: i === 0 ? 'var(--accent-soft)' : 'transparent', fg: i === 0 ? 'var(--accent-text)' : 'var(--text)', bd: i === 0 ? 'var(--accent)' : 'var(--line)' })),
       peers: peers.map((p) => ({ ...p, init: p.name[0] }))
     };
   }

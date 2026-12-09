@@ -14,10 +14,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 676 }}" theme="{{theme}}" hint-size="676px,900px"></dc-import></div>
+<div class="screen desk t-{{theme}}">
+<div class="side-card"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+  <div class="dock-slot"><dc-import name="SectionDock" active="chats" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
+<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 726 }}" theme="{{theme}}" hint-size="726px,878px"></dc-import></div>
 <aside style="flex: 1; min-width: 0; border-left: 1px solid var(--line); background: var(--surface); padding: 24px 20px; display: flex; flex-direction: column; gap: 14px; overflow: hidden" aria-label="Контакт">
   <div style="display: flex; align-items: center; justify-content: space-between"><h2 class="h2">Контакт</h2><a class="icon-btn" href="Desktop.dc.html" aria-label="Закрити панель"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a></div>
   <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><span class="avatar" style="width: 72px; height: 72px; font-size: 28px; border-radius: 36px; background: var(--accent-soft); color: var(--accent-text)">О</span><span class="h2">Оксана</span><span class="muted" style="font-size: 13px">в мережі · 2 стрибки · LoRa і сервер</span></div>
@@ -33,6 +35,7 @@
 </aside>
 <a href="DesktopContact.dc.html" aria-label="Закрити меню" style="position: absolute; inset: 0; z-index: 3"></a>
 <div style="position: absolute; right: 24px; top: 392px; z-index: 4"><dc-import name="MenuCard" items="{{menu}}" w="{{ 220 }}" theme="{{theme}}" hint-size="220px,130px"></dc-import></div>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>

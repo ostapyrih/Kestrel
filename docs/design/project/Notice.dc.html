@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: сповіщення внизу вікна</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}} glass glass-frosted" role="status" aria-live="polite" style="display: inline-flex; align-items: center; gap: 10px; max-width: 420px; box-sizing: border-box; padding: 11px 16px 11px 14px; border-radius: 16px; font-family: Inter, system-ui, sans-serif; color: var(--text); cursor: pointer">
+  <sc-if value="{{error}}" hint-placeholder-val="{{ true }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex: none; color: var(--danger)"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8v.01"></path></svg></sc-if>
+  <sc-if value="{{ok}}" hint-placeholder-val="{{ false }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; color: var(--accent-text)"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+  <span style="font-size: 14px; font-weight: 500">{{text}}</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"text":{"editor":"text","default":"Не вдалося відтворити голосове"},"error":{"editor":"boolean","default":true},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":320,"height":44}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // App: NoticeHost (app/lib/theme/notices.dart), one notice for the whole window in place of
+    // snack bars: centred above the composer (84 px phone, 96 px desktop), an error mark for
+    // failures; a repeat keeps it up longer, a new one replaces it, a tap or 4 s dismiss it.
+    const error = this.props.error ?? true;
+    return { theme: this.props.theme ?? 'kestrel', text: this.props.text ?? 'Не вдалося відтворити голосове', error, ok: !error };
+  }
+}
+</script>
+</body>
+</html>

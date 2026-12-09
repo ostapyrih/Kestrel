@@ -14,9 +14,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopChatList" selected="#загальна" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
+<div class="screen desk t-{{theme}}">
+<div class="side-card"><dc-import name="DesktopChatList" selected="#загальна" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+  <div class="dock-slot"><dc-import name="SectionDock" active="chats" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
 <main style="flex: 1"></main>
 <a class="scrim" href="DesktopRoom.dc.html" aria-label="Закрити"></a>
 <section class="dialog" role="dialog" aria-labelledby="jr" style="left: 50%; right: auto; width: 560px; transform: translate(-50%, -50%)">
@@ -32,6 +34,7 @@
   <p class="hint" style="font-size: 12px">Напряму: від вашої адреси. Через міст: від облікового запису MeshChatX, лише коли міст підключено.</p>
   <div style="display: flex; gap: 8px; justify-content: flex-end"><a class="btn" href="DesktopRoom.dc.html" style="text-decoration: none">Скасувати</a><a class="btn btn-primary" href="DesktopRoom.dc.html" style="text-decoration: none">Приєднатись</a></div>
 </section>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>

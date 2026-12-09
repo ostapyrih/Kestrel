@@ -619,35 +619,27 @@
    "page": "desktop",
    "is_interactive": true
   },
-  "DesktopRail.dc.html": {
-   "x": 0,
-   "y": 1340,
-   "w": 84,
-   "h": 900,
-   "title": "Компонент: бічна панель",
-   "page": "parts"
-  },
   "DesktopChatList.dc.html": {
-   "x": 164,
+   "x": 376,
    "y": 1340,
    "w": 360,
-   "h": 900,
+   "h": 878,
    "title": "Компонент: список чатів",
    "page": "parts"
   },
   "DesktopChatPane.dc.html": {
-   "x": 584,
+   "x": 816,
    "y": 1340,
-   "w": 996,
-   "h": 900,
+   "w": 1046,
+   "h": 878,
    "title": "Компонент: область чату",
    "page": "parts"
   },
   "DesktopSettingsNav.dc.html": {
-   "x": 1680,
+   "x": 1942,
    "y": 1340,
    "w": 360,
-   "h": 900,
+   "h": 878,
    "title": "Компонент: розділи налаштувань",
    "page": "parts"
   },
@@ -673,7 +665,7 @@
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Комп: запис голосового (скоро)",
+   "title": "Комп: запис голосового (тримати / зафіксовано)",
    "page": "desktop",
    "is_interactive": true
   },
@@ -847,12 +839,100 @@
    "page": "parts"
   },
   "DesktopListPane.dc.html": {
-   "x": 2040,
+   "x": 2382,
    "y": 1340,
    "w": 360,
-   "h": 900,
+   "h": 878,
    "title": "Компонент: список розділу",
    "page": "parts"
+  },
+  "SectionDock.dc.html": {
+   "x": 0,
+   "y": 1340,
+   "w": 296,
+   "h": 56,
+   "title": "Компонент: док розділів",
+   "page": "parts"
+  },
+  "VoiceMessage.dc.html": {
+   "x": 5712,
+   "y": 0,
+   "w": 260,
+   "h": 64,
+   "title": "VoiceMessage",
+   "page": "parts"
+  },
+  "VoiceRecordingBar.dc.html": {
+   "x": 6052,
+   "y": 0,
+   "w": 370,
+   "h": 46,
+   "title": "VoiceRecordingBar",
+   "page": "parts"
+  },
+  "Notice.dc.html": {
+   "x": 6502,
+   "y": 0,
+   "w": 320,
+   "h": 44,
+   "title": "Notice",
+   "page": "parts"
+  },
+  "VoiceRecord.dc.html": {
+   "x": 1410,
+   "y": 4616,
+   "w": 390,
+   "h": 844,
+   "title": "Запис голосового (тримати / зафіксовано)",
+   "is_interactive": true,
+   "page": "main",
+   "radius": 44
+  },
+  "ChatMedia.dc.html": {
+   "x": 1880,
+   "y": 4616,
+   "w": 390,
+   "h": 844,
+   "title": "Фото, файл і контакт у чаті",
+   "is_interactive": true,
+   "page": "main",
+   "radius": 44
+  },
+  "PhotoViewer.dc.html": {
+   "x": 2350,
+   "y": 4616,
+   "w": 390,
+   "h": 844,
+   "title": "Фото на весь екран",
+   "page": "main",
+   "radius": 44
+  },
+  "ShareContact.dc.html": {
+   "x": 2820,
+   "y": 4616,
+   "w": 390,
+   "h": 844,
+   "title": "Поділитися контактом",
+   "page": "main",
+   "radius": 44
+  },
+  "ChatNotice.dc.html": {
+   "x": 3290,
+   "y": 4616,
+   "w": 390,
+   "h": 844,
+   "title": "Сповіщення про помилку",
+   "page": "main",
+   "radius": 44
+  },
+  "DesktopNotice.dc.html": {
+   "x": 4560,
+   "y": 3560,
+   "w": 1440,
+   "h": 900,
+   "title": "Комп: сповіщення про помилку",
+   "page": "desktop",
+   "is_interactive": true
   }
  },
  "order": [
@@ -873,6 +953,11 @@
   "ReactSheet.dc.html",
   "MoreReactions.dc.html",
   "AttachSheet.dc.html",
+  "ChatMedia.dc.html",
+  "PhotoViewer.dc.html",
+  "ShareContact.dc.html",
+  "VoiceRecord.dc.html",
+  "ChatNotice.dc.html",
   "LocationShare.dc.html",
   "PaperMessage.dc.html",
   "Call.dc.html",
@@ -910,6 +995,7 @@
   "DesktopLocation.dc.html",
   "DesktopAttach.dc.html",
   "DesktopVoice.dc.html",
+  "DesktopNotice.dc.html",
   "DesktopCall.dc.html",
   "DesktopRoom.dc.html",
   "DesktopJoinRoom.dc.html",
@@ -938,7 +1024,7 @@
   "AttachTile.dc.html",
   "AddressField.dc.html",
   "StatusChips.dc.html",
-  "DesktopRail.dc.html",
+  "SectionDock.dc.html",
   "DesktopChatList.dc.html",
   "DesktopChatPane.dc.html",
   "DesktopSettingsNav.dc.html",
@@ -947,6 +1033,9 @@
   "SearchField.dc.html",
   "ListRow.dc.html",
   "InfoRow.dc.html",
+  "VoiceMessage.dc.html",
+  "VoiceRecordingBar.dc.html",
+  "Notice.dc.html",
   "DesktopListPane.dc.html"
  ],
  "notes": {
@@ -985,7 +1074,7 @@
   "dkChats": {
    "x": 0,
    "y": -260,
-   "text": "Чати і кімнати: бічна панель (Ctrl+1…5), список і чат",
+   "text": "Чати і кімнати: бічна картка з доком розділів (Ctrl+1…5), список і чат у заокруглених картках",
    "kind": "title1",
    "maxW": 16640,
    "page": "desktop"
@@ -1046,7 +1135,7 @@
    "size": "m",
    "fill": "teal",
    "page": "main",
-   "text": "Пунктирна рамка й позначка «Скоро» = заглушка: місце в інтерфейсі вже є, функції ще нема.\n\nЗаплановано: голосові повідомлення й дзвінки LXST (фаза V), паперові повідомлення, карта LoRa-вузлів (фаза 6b), фото й файли, відповідь на повідомлення."
+   "text": "Пунктирна рамка й позначка «Скоро» = заглушка: місце в інтерфейсі вже є, функції ще нема.\n\nУже працюють: голосові повідомлення (запис утриманням, програвач у бульбашці), фото, файли й контакти, відповіді й пересилання. Заплановано: паперові повідомлення, карта LoRa-вузлів (фаза 6b), місце."
   },
   "componentsN": {
    "x": 0,
@@ -1055,7 +1144,7 @@
    "size": "m",
    "fill": "teal",
    "page": "parts",
-   "text": "Кожен компонент тут має віджет з тією ж назвою в застосунку (app/lib/theme/kestrel_widgets.dart). Екрани макетів підключають ці файли, екрани застосунку використовують ці віджети. Правка компонента міняє всі екрани.\n\nTopBarNav, ChatTopBar, MessageBubble, Composer, ReactionBar, MenuCard, AttachTile, AddressField, StatusChips (kestrel_widgets.dart); SearchField, ListRow, InfoRow, DesktopListPane, EmptyState (kestrel_lists.dart)."
+   "text": "Кожен компонент тут має віджет з тією ж назвою в застосунку (app/lib/theme/kestrel_widgets.dart). Екрани макетів підключають ці файли, екрани застосунку використовують ці віджети. Правка компонента міняє всі екрани.\n\nTopBarNav, ChatTopBar, MessageBubble, Composer, ReactionBar, MenuCard, AttachTile, AddressField, StatusChips (kestrel_widgets.dart); VoiceMessage (screens/voice_message.dart); VoiceRecordingBar (screens/voice_record_widgets.dart); Notice (NoticeHost у theme/notices.dart); SectionDock (screens/home_shell.dart); SearchField, ListRow, InfoRow, DesktopListPane, EmptyState (kestrel_lists.dart)."
   }
  },
  "designSystems": []

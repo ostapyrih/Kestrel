@@ -14,9 +14,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopSettingsNav" active="devices" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
+<div class="screen desk t-{{theme}}">
+<div class="side-card"><dc-import name="DesktopSettingsNav" active="devices" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+  <div class="dock-slot"><dc-import name="SectionDock" active="settings" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
 <main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
 <h2 class="h1" style="font-size: 24px">Мої пристрої</h2>
 <p class="hint">Усі пристрої з вашою адресою. Повідомлення синхронізуються між ними самі.</p>
@@ -37,6 +39,7 @@
   </div>
 </section>
 </main>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>

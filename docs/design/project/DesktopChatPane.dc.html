@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<main class="t-{{theme}}" style="width: {{w}}px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); font-family: Inter, system-ui, sans-serif; color: var(--text)">
+<main class="t-{{theme}}" style="width: {{w}}px; height: 878px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); font-family: Inter, system-ui, sans-serif; color: var(--text)">
   <dc-import name="ChatTopBar" desktop="{{ true }}" w="{{w}}" name-text="Оксана" sub="a3f2…9c1e · в мережі · сервер + LoRa" contact="DesktopContact.dc.html" call="DesktopCall.dc.html" theme="{{theme}}" hint-size="100%,69px"></dc-import>
   <div style="flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; overflow: hidden">
     <sc-for list="{{msgs}}" as="m" hint-placeholder-count="5">
@@ -30,11 +30,7 @@
           </a>
         </sc-if>
         <sc-if value="{{m.isVoice}}" hint-placeholder-val="{{ false }}">
-          <div class="bubble in stub" style="display: flex; align-items: center; gap: 10px; min-width: 240px">
-            <button class="fab" aria-label="Слухати" style="width: 32px; height: 32px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></button>
-            <svg width="140" height="24" viewBox="0 0 140 24" aria-hidden="true" style="color: var(--muted)"><g fill="currentColor"><rect x="0" y="9" width="3" height="6" rx="1.5"></rect><rect x="7" y="5" width="3" height="14" rx="1.5"></rect><rect x="14" y="2" width="3" height="20" rx="1.5"></rect><rect x="21" y="7" width="3" height="10" rx="1.5"></rect><rect x="28" y="4" width="3" height="16" rx="1.5"></rect><rect x="35" y="9" width="3" height="6" rx="1.5"></rect><rect x="42" y="6" width="3" height="12" rx="1.5"></rect><rect x="49" y="3" width="3" height="18" rx="1.5"></rect><rect x="56" y="8" width="3" height="8" rx="1.5"></rect><rect x="63" y="5" width="3" height="14" rx="1.5"></rect><rect x="70" y="9" width="3" height="6" rx="1.5"></rect><rect x="77" y="6" width="3" height="12" rx="1.5"></rect><rect x="84" y="10" width="3" height="4" rx="1.5"></rect><rect x="91" y="7" width="3" height="10" rx="1.5"></rect><rect x="98" y="9" width="3" height="6" rx="1.5"></rect></g></svg>
-            <span class="muted" style="font-size: 12px">0:07</span><span class="chip chip-soon" style="padding: 0 6px; font-size: 10px">Скоро</span>
-          </div>
+          <dc-import name="VoiceMessage" out="{{ false }}" playing="{{ true }}" progress="{{ 40 }}" seconds="{{ 7 }}" theme="{{theme}}" hint-size="230px,62px"></dc-import>
         </sc-if>
         <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; padding: 0 4px"><sc-for list="{{m.reactions}}" as="r" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; gap: 3px; box-sizing: border-box; height: 28px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid {{r.bd}}; background: {{r.bg}}; line-height: 1; white-space: nowrap"><span style="font-size: 16px; line-height: 1">{{r.e}}</span><span style="font-size: 12.5px; font-weight: 600; line-height: 1; color: {{r.fg}}">{{r.n}}</span></span></sc-for></div></sc-if>
         <span class="meta"><sc-if value="{{m.lora}}" hint-placeholder-val="{{ false }}"><span class="tag-lora" style="font-size: 10px">LoRa</span></sc-if>{{m.meta}}</span>
@@ -45,7 +41,7 @@
   <dc-import name="Composer" voice-ready="{{ true }}" desktop="{{ true }}" w="{{w}}" attach="DesktopAttach.dc.html" voice="DesktopVoice.dc.html" theme="{{theme}}" hint-size="100%,70px"></dc-import>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":996},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":996,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1046},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1046,"height":878}}'>
 class Component extends DCLogic {
   renderVals() {
     const msgs = [
@@ -57,7 +53,7 @@ class Component extends DCLogic {
     ];
     return {
       theme: this.props.theme ?? 'kestrel',
-      w: this.props.w ?? 996,
+      w: this.props.w ?? 1046,
       msgs: msgs.map((m) => ({
         ...m,
         isText: !m.kind, isLocation: m.kind === 'location', isVoice: m.kind === 'voice', lora: !!m.lora,

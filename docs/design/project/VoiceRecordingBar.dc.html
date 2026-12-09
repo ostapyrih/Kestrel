@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: запис голосового в полі вводу</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}@keyframes kpulse{50%{opacity:.35}}</style>
+</helmet>
+<div class="t-{{theme}} glass glass-frosted" style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; border-radius: {{radius}}px; display: flex; align-items: center; gap: 10px; padding: 0 {{padR}}px 0 {{padL}}px; font-family: Inter, system-ui, sans-serif; color: var(--text)">
+  <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}"><a class="icon-btn" href="{{cancel}}" aria-label="Видалити запис" style="width: 36px; height: 36px; color: var(--danger); background: none; border: 0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg></a></sc-if>
+  <span style="flex: none; width: 9px; height: 9px; border-radius: 5px; background: var(--danger); animation: kpulse 1s ease-in-out infinite"></span>
+  <span class="mono" style="flex: none; font-size: 15px; font-variant-numeric: tabular-nums">{{time}}</span>
+  <div aria-hidden="true" style="flex: {{waveFlex}}; min-width: 0; display: flex; align-items: center; gap: 3px; height: 30px; overflow: hidden">
+    <sc-for list="{{bars}}" as="b" hint-placeholder-count="24"><span style="flex: none; width: 3px; height: {{b}}px; border-radius: 1.5px; background: var(--accent)"></span></sc-for>
+    <sc-if value="{{dotted}}" hint-placeholder-val="{{ false }}"><span style="flex: 1; height: 3px; margin-left: 4px; background-image: radial-gradient(circle, var(--accent-soft) 1.5px, transparent 1.6px); background-size: 7px 3px"></span></sc-if>
+  </div>
+  <sc-if value="{{holding}}" hint-placeholder-val="{{ true }}"><a href="{{cancel}}" style="flex: none; display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 13px; text-decoration: none; margin-right: {{cancelGap}}px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Скасувати</a></sc-if>
+  <sc-if value="{{sendRound}}" hint-placeholder-val="{{ false }}"><a class="fab" href="{{send}}" aria-label="Надіслати" style="width: 38px; height: 38px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></a></sc-if>
+  <sc-if value="{{sendText}}" hint-placeholder-val="{{ false }}"><a class="btn btn-primary" href="{{send}}" style="border-radius: 999px; text-decoration: none; color: var(--on-accent)">Надіслати</a></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"desktop":{"editor":"boolean","default":false},"locked":{"editor":"boolean","default":false},"w":{"editor":"int","default":370},"time":{"editor":"text","default":"0:03"},"cancel":{"editor":"text","default":"Chat.dc.html"},"send":{"editor":"text","default":"Chat.dc.html"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":370,"height":46}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // App: VoiceRecordingBar (app/lib/screens/voice_record_widgets.dart). Held: live loudness
+    // bars and "‹ Скасувати" (slide toward it to cancel), the big mic sits over the send button.
+    // Locked (slid up or tapped): delete, the bars, and a send button.
+    const desktop = !!this.props.desktop;
+    const locked = !!this.props.locked;
+    const levels = [10, 16, 22, 26, 24, 18, 12, 20, 26, 28, 22, 14, 10, 18, 24, 26, 20, 16, 12, 22, 26, 24, 18, 14, 20, 26, 22, 16, 10, 18, 24, 28, 22, 14, 12, 20, 26, 18, 14, 22, 26, 20, 12, 16, 24, 28, 18, 10];
+    const count = locked ? levels.length : (desktop ? 40 : 14);
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      w: this.props.w ?? 370,
+      h: desktop ? 50 : 46,
+      radius: desktop ? 16 : 23,
+      padL: locked ? 6 : 16,
+      padR: locked ? 4 : 0,
+      locked,
+      holding: !locked,
+      cancelGap: desktop ? 150 : 74,
+      dotted: desktop && !locked,
+      waveFlex: locked || desktop ? 1 : 'none',
+      sendRound: locked && !desktop,
+      sendText: locked && desktop,
+      cancel: this.props.cancel ?? 'Chat.dc.html',
+      send: this.props.send ?? 'Chat.dc.html',
+      time: this.props.time ?? '0:03',
+      bars: levels.slice(0, count)
+    };
+  }
+}
+</script>
+</body>
+</html>

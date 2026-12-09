@@ -14,7 +14,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<main class="t-{{theme}}" style="width: {{w}}px; height: 900px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); font-family: Inter, system-ui, sans-serif; color: var(--text)">
+<main class="t-{{theme}}" style="width: {{w}}px; height: 878px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg); font-family: Inter, system-ui, sans-serif; color: var(--text)">
   <dc-import name="ChatTopBar" desktop="{{ true }}" w="{{w}}" name-text="Оксана" sub="a3f2…9c1e · в мережі · сервер + LoRa" contact="DesktopContact.dc.html" call="DesktopCall.dc.html" theme="{{theme}}" hint-size="100%,69px"></dc-import>
   <div style="flex: 1; padding: 20px 28px; display: flex; flex-direction: column; justify-content: flex-end">
     <div class="bubble in" style="align-self: flex-start">Бачу тебе на карті, я біля мосту</div>
@@ -22,12 +22,12 @@
   <dc-import name="Composer" quote="Бачу тебе на карті, я біля мосту" quote-label="Відповідь Оксані" cancel-quote="Desktop.dc.html" desktop="{{ true }}" w="{{w}}" attach="DesktopAttach.dc.html" voice="DesktopVoice.dc.html" theme="{{theme}}" hint-size="100%,128px"></dc-import>
 </main>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":996},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":996,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"w":{"editor":"int","default":1046},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1046,"height":878}}'>
 class Component extends DCLogic {
   renderVals() {
     return {
       theme: this.props.theme ?? 'kestrel',
-      w: this.props.w ?? 996,
+      w: this.props.w ?? 1046,
     };
   }
 }

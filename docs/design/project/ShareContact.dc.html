@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: поділитися контактом</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <dc-import name="Chat" theme="{{theme}}" hint-size="390px,844px"></dc-import>
+  <a class="scrim" href="AttachSheet.dc.html" aria-label="Закрити"></a>
+  <section class="sheet glass glass-frosted" aria-labelledby="sc" style="top: 160px">
+    <div class="grabber"></div>
+    <h2 id="sc" class="h2">Поділитися контактом</h2>
+    <dc-import name="SearchField" placeholder="Імʼя або адреса" w="{{ 350 }}" theme="{{theme}}" hint-size="350px,44px"></dc-import>
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="7">
+        <a class="row" href="ChatMedia.dc.html" style="padding: 8px 0; text-decoration: none; color: inherit"><span class="avatar avatar-sm">{{p.init}}</span><span class="row-main"><span class="row-title">{{p.name}}</span><span class="row-sub mono">{{p.addr}}</span></span></a>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel', people: [['Андрій','a2a2…a2a2'],['Марта','a3a3…a3a3'],['Тарас','a4a4…a4a4'],['Ірина','a5a5…a5a5'],['Лев','a6a6…a6a6'],['Софія','a7a7…a7a7'],['f1f1…f1f1','f1f1…f1f1']].map(([name, addr]) => ({ name, addr, init: name.length > 6 && name.includes('…') ? '?' : name[0] })) };
+  }
+}
+</script>
+</body>
+</html>

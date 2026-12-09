@@ -14,27 +14,37 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
+<div class="screen desk t-{{theme}}">
+<div class="side-card"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+  <div class="dock-slot"><dc-import name="SectionDock" active="chats" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
 <div style="flex: none; position: relative">
-  <dc-import name="DesktopChatPane" w="{{ 996 }}" theme="{{theme}}" hint-size="996px,900px"></dc-import>
-  <div class="glass glass-frosted" style="position: absolute; left: 20px; right: 20px; bottom: 18px; border-radius: 16px; padding: 8px 8px 8px 16px; display: flex; align-items: center; gap: 12px; background: var(--surface)">
-    <span style="width: 10px; height: 10px; border-radius: 5px; background: var(--danger)"></span>
-    <span class="mono" style="font-size: 14px">0:07</span>
-    <svg width="360" height="24" viewBox="0 0 360 24" aria-hidden="true" style="flex: 1; color: var(--accent)"><g fill="currentColor"><rect x="0" y="9" width="3" height="6" rx="1.5"></rect><rect x="8" y="5" width="3" height="14" rx="1.5"></rect><rect x="16" y="2" width="3" height="20" rx="1.5"></rect><rect x="24" y="7" width="3" height="10" rx="1.5"></rect><rect x="32" y="4" width="3" height="16" rx="1.5"></rect><rect x="40" y="9" width="3" height="6" rx="1.5"></rect><rect x="48" y="6" width="3" height="12" rx="1.5"></rect><rect x="56" y="3" width="3" height="18" rx="1.5"></rect><rect x="64" y="8" width="3" height="8" rx="1.5"></rect><rect x="72" y="5" width="3" height="14" rx="1.5"></rect><rect x="80" y="10" width="3" height="4" rx="1.5"></rect></g></svg>
-    <span class="chip chip-soon">Скоро</span>
-    <span class="muted" style="font-size: 12px">LoRa: Codec2, ~1 КБ за 10 с</span>
-    <button class="btn">Скасувати</button>
-    <button class="btn btn-primary">Надіслати</button>
-  </div>
+  <dc-import name="DesktopChatPane" w="{{ 1046 }}" theme="{{theme}}" hint-size="1046px,878px"></dc-import>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: var(--bg); z-index: 5"></div>
+  <sc-if value="{{holding}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 20px; bottom: 18px; z-index: 6"><dc-import name="VoiceRecordingBar" desktop="{{ true }}" w="{{ 1004 }}" time="0:04" cancel="Desktop.dc.html" theme="{{theme}}" hint-size="1004px,50px"></dc-import></div>
+    <div class="glass glass-frosted" aria-hidden="true" style="position: absolute; z-index: 7; width: 44px; padding: 10px 0; border-radius: 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); right: 60px; bottom: 150px">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg>
+    </div>
+    <div aria-label="Тримайте, щоб записувати" style="position: absolute; z-index: 7; right: 16px; bottom: -23px; width: 132px; height: 132px; border-radius: 66px; background: color-mix(in srgb, var(--accent) 22%, transparent); display: flex; align-items: center; justify-content: center">
+      <span style="width: 84px; height: 84px; border-radius: 42px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 16px var(--shadow)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></span>
+    </div>
+    <a href="DesktopVoice.dc.html?state=locked" style="position: absolute; right: 60px; bottom: 150px; width: 44px; height: 64px; z-index: 8" aria-label="Зафіксувати запис"></a>
+  </sc-if>
+  <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 20px; bottom: 18px; z-index: 6"><dc-import name="VoiceRecordingBar" desktop="{{ true }}" locked="{{ true }}" w="{{ 1004 }}" time="0:06" cancel="Desktop.dc.html" send="Desktop.dc.html" theme="{{theme}}" hint-size="1004px,50px"></dc-import></div>
+  </sc-if>
+</div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["holding","locked"],"default":"holding"},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { theme: this.props.theme ?? 'kestrel' };
+    const state = new URLSearchParams(location.search).get('state') || this.props.state || 'holding';
+    return { theme: this.props.theme ?? 'kestrel', holding: state === 'holding', locked: state === 'locked' };
   }
 }
 </script>

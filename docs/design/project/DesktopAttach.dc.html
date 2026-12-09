@@ -14,13 +14,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 996 }}" theme="{{theme}}" hint-size="996px,900px"></dc-import></div>
+<div class="screen desk t-{{theme}}">
+<div class="side-card"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+  <div class="dock-slot"><dc-import name="SectionDock" active="chats" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
+<div style="flex: none"><dc-import name="DesktopChatPane" w="{{ 1046 }}" theme="{{theme}}" hint-size="1046px,878px"></dc-import></div>
 <a href="Desktop.dc.html" aria-label="Закрити меню" style="position: absolute; inset: 0; z-index: 3"></a>
-<div style="position: absolute; left: 444px; bottom: 82px; z-index: 4">
+<div style="position: absolute; left: 16px; bottom: 82px; z-index: 4">
   <dc-import name="MenuCard" items="{{menu}}" w="{{ 250 }}" theme="{{theme}}" hint-size="250px,240px"></dc-import>
+</div>
 </div>
 </div>
 </x-dc>
