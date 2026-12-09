@@ -207,7 +207,11 @@ void main() {
     await fb.pump();
     expect(asked, 0);
     unawaited(fb.fetch(hash, 0));
-    await pumpEventQueue();
+    // the source lookup is a database query: wait for it, not for a fixed
+    // number of microtask turns (too few on slower CI runners)
+    for (var i = 0; i < 100 && asked == 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
     expect(asked, 1, reason: 'a tap asks even over LoRa');
     fb.dispose();
   });

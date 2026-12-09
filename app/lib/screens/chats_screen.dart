@@ -124,7 +124,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     final c = KestrelColors.of(context);
     final chats = ref.watch(chatsProvider);
     final wide = MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint;
-    final bottomInset = wide ? 0.0 : MediaQuery.paddingOf(context).bottom;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final selected = ref.watch(selectedChatProvider);
     final forward = ref.watch(forwardDraftProvider);
     final pickingForward = forward != null && forward.chatId == null;
@@ -350,13 +350,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       },
       child: Row(
         children: [
-          Container(
-            width: DesktopListPane.width,
-            decoration: BoxDecoration(
-              border: Border(right: BorderSide(color: c.line)),
-            ),
-            child: list,
-          ),
+          DesktopSideCard(child: list),
           Expanded(
             child: selected != null
                 ? ChatScreen(key: ValueKey('chat-$selected'), chatId: selected)

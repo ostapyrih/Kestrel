@@ -313,23 +313,23 @@ void main() {
     });
   });
 
-  testWidgets('desktop: status chips under the filter, rail item highlighted', (
+  testWidgets('desktop: status chips under the filter, dock item highlighted', (
     tester,
   ) async {
     await show(tester, const HomeShell(), size: const Size(1400, 900));
     expect(find.byKey(const ValueKey('chip-server')), findsOneWidget);
-    // the selected rail item paints its own accent-soft background
+    // the selected dock item paints its own accent-soft background
     final m = tester.widget<Material>(
       find
           .descendant(
-            of: find.byKey(const ValueKey('rail-chats')),
+            of: find.byKey(const ValueKey('dock-chats')),
             matching: find.byType(Material),
           )
           .first,
     );
     expect(
       m.color,
-      KestrelColors.of(tester.element(find.byKey(const ValueKey('rail-chats'))))
+      KestrelColors.of(tester.element(find.byKey(const ValueKey('dock-chats'))))
           .accentSoft,
     );
   });

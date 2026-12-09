@@ -14,7 +14,7 @@ class KIconData {
 /// The icons of the redesign (docs/design/project), drawn the way the
 /// mockups draw them instead of Material glyphs.
 abstract final class KIcons {
-  // navigation sections (tab bar and rail)
+  // navigation sections (tab bar and desktop dock)
   static const chats = KIconData('M4 5h16v11H9l-5 4z', stroke: 1.9);
   static const nodes = KIconData(
     'M5 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M19 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4'
@@ -37,24 +37,6 @@ abstract final class KIcons {
     'M4 7h10M18 7h2M4 17h4M12 17h8'
     'M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
     stroke: 1.9,
-  );
-
-  // the desktop rail draws some sections a little differently
-  static const railNodes = KIconData(
-    'M5 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4M19 4a2 2 0 1 0 0 4a2 2 0 1 0 0-4'
-    'M12 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4M12 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4'
-    'M6.7 7l3.6 2M17.3 7l-3.6 2M12 12v4',
-  );
-  static const railChats = KIconData('M4 5h16v11H9l-5 4z');
-  static const railBrowser = KIconData(
-    'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 12h18'
-    'M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18',
-  );
-  static const railLora = KIconData(
-    'M12 21v-9M8.5 8.5a5 5 0 0 1 7 0M5.5 5.5a9 9 0 0 1 13 0',
-  );
-  static const railSettings = KIconData(
-    'M4 6h9M17 6h3M15 4v4M4 12h3M11 12h9M9 10v4M4 18h11M19 18h1M17 16v4',
   );
 
   // actions

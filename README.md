@@ -54,7 +54,7 @@ against the Python reference.
 | ✅ | MeshChatX bridge | optional, for people who run MeshChatX on a server |
 | ✅ | iOS background | with an RNode connected over Bluetooth the app keeps receiving over LoRa; otherwise it checks for mail periodically and notifies (no server push, by design) |
 | ✅ | Nodes | everyone heard on the network: people, pages, mail nodes, room hubs; who is reachable over LoRa, also through another device's radio |
-| ✅ | New design | seven themes, glass chrome, phone tab bar and desktop rail; planned features already have their place in the layout |
+| ✅ | New design | seven themes, glass chrome, glass tab bar on phones and desktop; planned features already have their place in the layout |
 | ⬜ | Reactions and location | reactions on messages, sharing a location |
 | ⬜ | Group chats (RRC rooms) | native, without the bridge |
 | ⬜ | Voice | voice messages (Codec2, also over LoRa) and calls over the internet (LXST) |
