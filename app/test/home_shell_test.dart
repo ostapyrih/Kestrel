@@ -43,7 +43,7 @@ void main() {
     for (final t in ['chats', 'nodes', 'browser', 'lora', 'settings']) {
       expect(find.byKey(ValueKey('tab-$t')), findsOneWidget);
     }
-    expect(find.byKey(const ValueKey('rail-chats')), findsNothing);
+    expect(find.byKey(const ValueKey('dock-chats')), findsNothing);
     expect(find.byType(ChatsScreen), findsOneWidget);
     expect(
       find.descendant(
@@ -102,12 +102,20 @@ void main() {
     expect(container.read(homeSectionProvider), HomeSection.chats);
   });
 
-  testWidgets('desktop: rail and Ctrl+digit shortcuts', (tester) async {
+  testWidgets('desktop: bottom dock and Ctrl+digit shortcuts', (tester) async {
     await show(tester, size: const Size(1280, 800));
-    expect(find.byKey(const ValueKey('rail-chats')), findsOneWidget);
+    expect(find.byKey(const ValueKey('dock-chats')), findsOneWidget);
     expect(find.byKey(const ValueKey('tab-chats')), findsNothing);
+    // no side rail: the sections take the full width, the dock sits below
     final chatsLeft = tester.getTopLeft(find.byType(ChatsScreen)).dx;
-    expect(chatsLeft, 84);
+    expect(chatsLeft, 0);
+    final dock = tester.getRect(find.byType(SectionDock));
+    expect(tester.getBottomLeft(find.byType(ChatsScreen)).dy, dock.top);
+    expect(dock.bottom, 800);
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('dock-browser'))).dx,
+      closeTo(640, 1),
+    );
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit5);
@@ -117,7 +125,7 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
     expect(tester.getTopLeft(find.byType(SettingsScreen)).dx, chatsLeft);
 
-    await tester.tap(find.byKey(const ValueKey('rail-chats')));
+    await tester.tap(find.byKey(const ValueKey('dock-chats')));
     await tester.pump();
     final container = ProviderScope.containerOf(
       tester.element(find.byType(HomeShell)),

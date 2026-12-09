@@ -122,7 +122,7 @@ class _DesktopLora extends ConsumerWidget {
     // card fill the window and scroll on their own
     return Scaffold(
       body: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 28, 36, 28),
+        padding: const EdgeInsets.fromLTRB(36, 28, 36, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

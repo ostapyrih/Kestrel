@@ -17,7 +17,7 @@ import 'chats_screen.dart';
 import 'nodes_screen.dart';
 import 'settings_screen.dart';
 
-/// The five sections of the app (bottom tabs on phones, rail on desktop).
+/// The five sections of the app (bottom tabs on phones, a dock on desktop).
 enum HomeSection { chats, nodes, browser, lora, settings }
 
 class HomeSectionNotifier extends Notifier<HomeSection> {
@@ -61,8 +61,6 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   final _visited = <HomeSection>{HomeSection.chats};
-
-  static const _railWidth = 84.0;
 
   static Widget _page(HomeSection s) => switch (s) {
     HomeSection.chats => const ChatsScreen(),
@@ -133,15 +131,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           autofocus: true,
           child: Material(
             color: KestrelColors.of(context).bg,
-            child: Stack(
+            // the sections fill the window above the dock, so their own
+            // bottom bars (the composer) stay clear of it
+            child: Column(
               children: [
-                Positioned.fill(left: _railWidth, child: pages),
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  child: SectionRail(selected: section, onSelect: go),
-                ),
+                Expanded(child: pages),
+                SectionDock(selected: section, onSelect: go),
               ],
             ),
           ),
@@ -171,15 +166,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   };
 }
 
-KIconData _icon(HomeSection s, {bool rail = false}) => switch (s) {
-  HomeSection.chats => rail ? KIcons.railChats : KIcons.chats,
-  HomeSection.nodes => rail ? KIcons.railNodes : KIcons.nodes,
-  HomeSection.browser => rail ? KIcons.railBrowser : KIcons.browser,
-  HomeSection.lora => rail ? KIcons.railLora : KIcons.lora,
-  HomeSection.settings => rail ? KIcons.railSettings : KIcons.settings,
+KIconData _icon(HomeSection s) => switch (s) {
+  HomeSection.chats => KIcons.chats,
+  HomeSection.nodes => KIcons.nodes,
+  HomeSection.browser => KIcons.browser,
+  HomeSection.lora => KIcons.lora,
+  HomeSection.settings => KIcons.settings,
 };
 
-/// Short label (tab bar, rail) and full name (tooltip, screen readers).
+/// Short label (tab bar, dock) and full name (tooltip, screen readers).
 (String, String) _labels(Strings s, HomeSection sec) =>
     (s.t('tab_${sec.name}'), s.t('tab_${sec.name}_full'));
 
@@ -244,11 +239,9 @@ class _TabItem extends StatelessWidget {
     required this.badge,
     required this.dot,
     required this.onTap,
-    this.rail = false,
   });
 
   final HomeSection section;
-  final bool rail;
   final (String, String) labels;
   final bool selected;
   final int badge;
@@ -265,12 +258,12 @@ class _TabItem extends StatelessWidget {
       button: true,
       excludeSemantics: true,
       // a Material of its own: Ink would paint on the Material behind the
-      // rail's opaque surface and the highlight would not show
+      // bar's glass surface and the highlight would not show
       child: Material(
         color: selected ? c.accentSoft : Colors.transparent,
-        borderRadius: BorderRadius.circular(rail ? 14 : 28),
+        borderRadius: BorderRadius.circular(28),
         child: InkWell(
-          borderRadius: BorderRadius.circular(rail ? 14 : 28),
+          borderRadius: BorderRadius.circular(28),
           onTap: onTap,
           child: Stack(
             clipBehavior: Clip.none,
@@ -279,8 +272,8 @@ class _TabItem extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    KIcon(_icon(section, rail: rail), size: 22, color: fg),
-                    SizedBox(height: rail ? 4 : 3),
+                    KIcon(_icon(section), size: 22, color: fg),
+                    const SizedBox(height: 3),
                     Text(
                       labels.$1,
                       maxLines: 1,
@@ -288,7 +281,7 @@ class _TabItem extends StatelessWidget {
                       softWrap: false,
                       style: TextStyle(
                         color: fg,
-                        fontSize: rail ? 11 : 10.5,
+                        fontSize: 10.5,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -297,8 +290,8 @@ class _TabItem extends StatelessWidget {
               ),
               if (badge > 0)
                 Positioned(
-                  top: rail ? 2 : 0,
-                  right: rail ? 8 : 6,
+                  top: 0,
+                  right: 6,
                   child: CountBadge(badge, small: true),
                 ),
               if (dot)
@@ -323,9 +316,10 @@ class _TabItem extends StatelessWidget {
   }
 }
 
-/// Desktop: section rail on the left.
-class SectionRail extends ConsumerWidget {
-  const SectionRail({
+/// Desktop: the phone's glass tab bar as a dock along the bottom of the
+/// window, centred, with the Ctrl/⌘+digit shortcut in each tooltip.
+class SectionDock extends ConsumerWidget {
+  const SectionDock({
     super.key,
     required this.selected,
     required this.onSelect,
@@ -334,76 +328,49 @@ class SectionRail extends ConsumerWidget {
   final HomeSection selected;
   final ValueChanged<HomeSection> onSelect;
 
+  static const itemWidth = 92.0;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
-    final c = KestrelColors.of(context);
     final unread = ref.watch(unreadTotalProvider).value ?? 0;
     final loraOn = ref.watch(loraOnProvider);
     final mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
-    return SizedBox(
-      width: 84,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: GlassSurface(
-                frosted: true,
-                borderRadius: BorderRadius.circular(26),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: c.accent,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          'K',
-                          style: TextStyle(
-                            color: c.onAccent,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                          ),
-                        ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+      child: Center(
+        heightFactor: 1,
+        child: GlassSurface(
+          frosted: true,
+          borderRadius: BorderRadius.circular(34),
+          padding: const EdgeInsets.all(6),
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (i, sec) in HomeSection.values.indexed) ...[
+                  if (i > 0) const SizedBox(width: 2),
+                  Tooltip(
+                    message: '${_labels(s, sec).$2} ($mod${i + 1})',
+                    waitDuration: const Duration(milliseconds: 500),
+                    child: SizedBox(
+                      width: itemWidth,
+                      child: _TabItem(
+                        key: ValueKey('dock-${sec.name}'),
+                        section: sec,
+                        labels: _labels(s, sec),
+                        selected: sec == selected,
+                        badge: sec == HomeSection.chats ? unread : 0,
+                        dot: sec == HomeSection.lora && loraOn,
+                        onTap: () => onSelect(sec),
                       ),
-                      const SizedBox(height: 20),
-                      for (final (i, sec) in HomeSection.values.indexed) ...[
-                        Tooltip(
-                          message: '${_labels(s, sec).$2} ($mod${i + 1})',
-                          waitDuration: const Duration(milliseconds: 500),
-                          child: SizedBox(
-                            width: 68,
-                            height: 60,
-                            child: _TabItem(
-                              key: ValueKey('rail-${sec.name}'),
-                              rail: true,
-                              section: sec,
-                              labels: _labels(s, sec),
-                              selected: sec == selected,
-                              badge: sec == HomeSection.chats ? unread : 0,
-                              dot: sec == HomeSection.lora && loraOn,
-                              onTap: () => onSelect(sec),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                      ],
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                ],
+              ],
             ),
-            const SizedBox(height: 10),
-            Text('${mod}1…5', style: TextStyle(color: c.muted, fontSize: 11)),
-          ],
+          ),
         ),
       ),
     );
