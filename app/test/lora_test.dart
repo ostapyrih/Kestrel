@@ -171,6 +171,22 @@ void main() {
       expect(const LoraSettings(txPower: 14).presetId, LoraPreset.custom);
     });
 
+    test('Americas presets: 500 kHz in 915-928 MHz, no duty cycle', () {
+      for (final p in [LoraPreset.americas, LoraPreset.americasLonger]) {
+        expect(p.bandwidth, 500000, reason: p.id); // FCC 15.247 minimum
+        expect(p.frequency - p.bandwidth ~/ 2, greaterThanOrEqualTo(915000000));
+        expect(p.frequency + p.bandwidth ~/ 2, lessThanOrEqualTo(928000000));
+        expect(p.airtimeLimit, 0, reason: p.id);
+        expect(p.toConfig().validate(), isEmpty, reason: p.id);
+      }
+      expect(
+        const LoraSettings().withPreset(LoraPreset.usReticulum).presetId,
+        'us_reticulum',
+      );
+      final ids = LoraPreset.all.map((p) => p.id).toList();
+      expect(ids.toSet().length, ids.length);
+    });
+
     test('legal max power by frequency', () {
       expect(legalMaxTxPower(869525000), 27);
       expect(legalMaxTxPower(869618000), 27);
@@ -677,7 +693,7 @@ void main() {
       expect(find.text('Правила частот'), findsOneWidget);
       expect(find.text('869.4–869.65 МГц'), findsOneWidget);
       expect(find.text('27 dBm'), findsOneWidget);
-      expect(find.text('30 dBm'), findsOneWidget);
+      expect(find.text('30 dBm'), findsNWidgets(2));
       await tester.tap(find.byKey(const ValueKey('lora-regs-ok')));
       await tester.pumpAndSettle();
       expect(find.text('Правила частот'), findsNothing);
