@@ -116,7 +116,12 @@ class MacInstaller implements UpdateInstaller {
     required void Function() exitApp,
   }) async {
     if (sandboxed) {
-      final r = await run('open', [verified.path]);
+      final ProcessResult r;
+      try {
+        r = await run('/usr/bin/open', [verified.path]);
+      } on ProcessException catch (e) {
+        throw InstallException('open: ${e.message}');
+      }
       if (r.exitCode != 0) {
         throw InstallException('open: ${r.stderr}', noPermission: true);
       }

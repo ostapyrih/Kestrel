@@ -230,6 +230,14 @@ class UpdateDialog extends ConsumerWidget {
                   key: const ValueKey('update-error'),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
+                if (st.errorDetail.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  SelectableText(
+                    st.errorDetail,
+                    key: const ValueKey('update-error-detail'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
               ],
               if (macSandboxed && st.status != UpdateStatus.error) ...[
                 const SizedBox(height: 16),
