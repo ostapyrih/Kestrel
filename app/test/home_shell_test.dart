@@ -113,6 +113,10 @@ void main() {
     expect(chatsLeft, 0);
     final card = tester.getRect(find.byType(DesktopSideCard).first);
     final dock = tester.getRect(find.byType(SectionDock));
+    // the right side is a matching card: same top and bottom
+    final main = tester.getRect(find.byType(DesktopMainCard).first);
+    expect(main.top, card.top);
+    expect(main.bottom, card.bottom);
     expect(dock.bottom, lessThan(card.bottom));
     expect(
       dock.bottom,

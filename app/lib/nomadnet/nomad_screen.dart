@@ -196,7 +196,11 @@ class _NomadScreenState extends ConsumerState<NomadScreen> {
                 current: c.current ?? c.target,
               ),
             ),
-            Expanded(child: BrowserPane(controller: c, desktop: true)),
+            Expanded(
+              child: DesktopMainCard(
+                child: BrowserPane(controller: c, desktop: true),
+              ),
+            ),
           ],
         ),
       );

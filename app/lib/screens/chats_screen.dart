@@ -352,32 +352,37 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
         children: [
           DesktopSideCard(child: list),
           Expanded(
-            child: selected != null
-                ? ChatScreen(key: ValueKey('chat-$selected'), chatId: selected)
-                : draft != null
-                ? ChatScreen(
-                    key: ValueKey('draft-${draft.draftKey}'),
-                    draft: draft,
-                    onCreated: (id) {
-                      ref.read(draftChatProvider.notifier).open(null);
-                      ref.read(selectedChatProvider.notifier).select(id);
-                    },
-                  )
-                : Scaffold(
-                    body: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          KIcon(KIcons.chats, size: 40, color: c.muted),
-                          const SizedBox(height: 12),
-                          Text(
-                            s.t('chat_select'),
-                            style: TextStyle(color: c.muted),
-                          ),
-                        ],
+            child: DesktopMainCard(
+              child: selected != null
+                  ? ChatScreen(
+                      key: ValueKey('chat-$selected'),
+                      chatId: selected,
+                    )
+                  : draft != null
+                  ? ChatScreen(
+                      key: ValueKey('draft-${draft.draftKey}'),
+                      draft: draft,
+                      onCreated: (id) {
+                        ref.read(draftChatProvider.notifier).open(null);
+                        ref.read(selectedChatProvider.notifier).select(id);
+                      },
+                    )
+                  : Scaffold(
+                      body: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            KIcon(KIcons.chats, size: 40, color: c.muted),
+                            const SizedBox(height: 12),
+                            Text(
+                              s.t('chat_select'),
+                              style: TextStyle(color: c.muted),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
         ],
       ),

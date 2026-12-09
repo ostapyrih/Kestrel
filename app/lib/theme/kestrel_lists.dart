@@ -328,31 +328,64 @@ class DesktopSideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = KestrelColors.of(context);
     final mq = MediaQuery.of(context);
-    final shape = BorderRadius.circular(radius);
     return SizedBox(
       width: DesktopListPane.width,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(margin, margin, 0, margin),
-        child: DecoratedBox(
-          position: DecorationPosition.foreground,
-          decoration: BoxDecoration(
-            border: Border.all(color: c.line),
-            borderRadius: shape,
+      child: _DesktopCard(
+        margin: const EdgeInsets.fromLTRB(margin, margin, 0, margin),
+        color: KestrelColors.of(context).surface,
+        child: MediaQuery(
+          data: mq.copyWith(
+            padding: mq.padding.copyWith(bottom: dockClearance),
           ),
-          child: ClipRRect(
-            borderRadius: shape,
-            child: ColoredBox(
-              color: c.surface,
-              child: MediaQuery(
-                data: mq.copyWith(
-                  padding: mq.padding.copyWith(bottom: dockClearance),
-                ),
-                child: child,
-              ),
-            ),
-          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Desktop: the right-hand side of a section (chat, node, page, settings
+/// page) as a rounded card matching [DesktopSideCard]: the same radius,
+/// border and gaps, so both cards line up at the top and the bottom.
+class DesktopMainCard extends StatelessWidget {
+  const DesktopMainCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _DesktopCard(
+    margin: const EdgeInsets.all(DesktopSideCard.margin),
+    color: KestrelColors.of(context).bg,
+    child: child,
+  );
+}
+
+class _DesktopCard extends StatelessWidget {
+  const _DesktopCard({
+    required this.margin,
+    required this.color,
+    required this.child,
+  });
+
+  final EdgeInsets margin;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = BorderRadius.circular(DesktopSideCard.radius);
+    return Padding(
+      padding: margin,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border.all(color: KestrelColors.of(context).line),
+          borderRadius: shape,
+        ),
+        child: ClipRRect(
+          borderRadius: shape,
+          child: ColoredBox(color: color, child: child),
         ),
       ),
     );
