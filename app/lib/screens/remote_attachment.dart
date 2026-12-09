@@ -5,6 +5,7 @@ import '../l10n/strings.dart';
 import '../providers.dart';
 import '../storage/message_attachment.dart';
 import 'chat_attachments.dart' show formatBytes;
+import '../theme/notices.dart';
 
 /// Placeholder of an attachment whose bytes are still on another device of
 /// the group: name, size and a download button (docs/device-sync.md,
@@ -50,10 +51,10 @@ class _RemoteAttachmentTileState extends ConsumerState<RemoteAttachmentTile> {
     if (!mounted) return;
     setState(() => _loading = false);
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(Strings.of(context).t('attachment_remote_offline')),
-        ),
+      showNotice(
+        context,
+        Strings.of(context).t('attachment_remote_offline'),
+        error: true,
       );
     }
   }

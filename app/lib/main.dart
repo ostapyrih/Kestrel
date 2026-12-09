@@ -8,6 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reticulum/reticulum.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'theme/notices.dart';
+
 import 'package:nativeapi/nativeapi.dart' as napi;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -327,7 +330,10 @@ class KestrelApp extends ConsumerWidget {
       builder: (context, child) => WindowFrame(
         child: NotificationHost(
           navigatorKey: appNavigatorKey,
-          child: UpdateHost(navigatorKey: appNavigatorKey, child: child),
+          child: UpdateHost(
+            navigatorKey: appNavigatorKey,
+            child: NoticeHost(child: child),
+          ),
         ),
       ),
       localizationsDelegates: Strings.delegates,

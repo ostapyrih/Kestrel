@@ -10,6 +10,7 @@ import '../bridge/vault_service.dart';
 import '../l10n/strings.dart';
 import '../providers.dart';
 import '../storage/repo.dart';
+import '../theme/notices.dart';
 
 /// Text of a bridge state for the indicator.
 String bridgeStateText(Strings s, BridgeStatus st) => switch (st.state) {
@@ -237,11 +238,11 @@ class _QueuedBridgeActionsState extends ConsumerState<QueuedBridgeActions> {
               TextButton(
                 key: ValueKey('send-b-$id'),
                 onPressed: () async {
-                  final messenger = ScaffoldMessenger.of(context);
+                  final notice = noticesOf(context);
                   final done = s.t('send_b_done');
                   final r = await bridge.sendFromBInstead(id);
                   if (r != null) {
-                    messenger.showSnackBar(SnackBar(content: Text(done)));
+                    notice(done);
                   }
                 },
                 child: Text(s.t('action_send_b')),

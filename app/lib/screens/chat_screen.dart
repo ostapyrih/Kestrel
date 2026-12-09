@@ -37,6 +37,7 @@ import 'vault_widgets.dart';
 import 'voice_record_widgets.dart';
 import 'voice_recorder.dart';
 import 'widgets.dart';
+import '../theme/notices.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   /// Opens an existing chat ([chatId]) or a draft conversation ([draft],
@@ -72,8 +73,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (mounted && file != null) setState(() => _attachment = file);
     } on Object {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.of(context).t('attachment_failed'))),
+        showNotice(
+          context,
+          Strings.of(context).t('attachment_failed'),
+          error: true,
         );
       }
     } finally {
@@ -183,8 +186,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       await ref.read(bridgeProvider).loadOlder(id);
     } on Object catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(bridgeErrorText(Strings.of(context), e))),
+        showNotice(
+          context,
+          bridgeErrorText(Strings.of(context), e),
+          error: true,
         );
       }
     } finally {
@@ -221,16 +226,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     } on Object catch (e) {
       if (mounted) {
         final s = Strings.of(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(switch (e) {
-              VoicePermissionDenied() => s.t('voice_mic_denied'),
-              VoiceNoMicrophone() => s.t('voice_no_mic'),
-              VoiceMicrophoneFailed() => s.t('voice_mic_failed'),
-              _ => s.t('attachment_failed'),
-            }),
-          ),
-        );
+        showNotice(context, switch (e) {
+          VoicePermissionDenied() => s.t('voice_mic_denied'),
+          VoiceNoMicrophone() => s.t('voice_no_mic'),
+          VoiceMicrophoneFailed() => s.t('voice_mic_failed'),
+          _ => s.t('attachment_failed'),
+        }, error: true);
       }
       return;
     }
@@ -249,7 +250,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       AttachmentFastLinkRequired() => s.t('attachment_fast_link'),
       _ => bridgeErrorText(s, e),
     };
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    showNotice(context, error, error: true);
   }
 
   Future<void> _send() async {
@@ -1235,8 +1236,10 @@ Future<void> _runMessageAction(
     await action();
   } on Object {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(Strings.of(context).t('msg_action_failed'))),
+    showNotice(
+      context,
+      Strings.of(context).t('msg_action_failed'),
+      error: true,
     );
   }
 }
@@ -1623,8 +1626,7 @@ String formatTimeSeconds(int ms) {
 Future<void> copyWithSnack(BuildContext context, String text) async {
   await Clipboard.setData(ClipboardData(text: text));
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(Strings.of(context).t('copied'))));
+  showNotice(context, Strings.of(context).t('copied'));
 }
 
 /// Facts under the contact's name: `a3f2…9c1e · стрибків: 2 · 14:20`.
