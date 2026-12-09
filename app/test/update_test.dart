@@ -306,7 +306,9 @@ void main() {
       String fileContent = 'payload',
       bool tamperSums = false,
       bool omitSig = false,
+      int dropDownloads = 0,
     }) async {
+      var drops = dropDownloads;
       final installed = <File>[];
       final sumsText =
           '${crypto.sha256.convert(utf8.encode('payload'))}  $asset\n';
@@ -327,6 +329,7 @@ void main() {
         publicKeyB64: pubB64,
         installer: _FakeInstaller(installed),
         exitApp: () {},
+        retryDelays: const [Duration.zero, Duration.zero],
         fetch: (url, {int maxBytes = 0}) async {
           final u = url.toString();
           if (u.contains('api.github.com')) return utf8.encode(listing);
@@ -335,6 +338,7 @@ void main() {
           throw StateError('unexpected $u');
         },
         download: (url, dest, onProgress) async {
+          if (drops-- > 0) throw const SocketException('connection reset');
           await dest.writeAsString(fileContent);
           onProgress(7, 7);
         },
@@ -370,6 +374,7 @@ void main() {
         currentVersion: _v('0.5.0'),
         platform: UpdatePlatform.windows,
         tempDir: tmp,
+        retryDelays: const [],
         fetch: (url, {int maxBytes = 0}) async =>
             throw const SocketException('down'),
       );
@@ -403,12 +408,74 @@ void main() {
       expect(t.service.state.error, UpdateError.badSignature);
     });
 
-    test('a release without a signature is refused', () async {
+    test('a release still being published is not offered', () async {
       final t = await make(omitSig: true);
+      await t.service.checkNow();
+      expect(t.service.state.status, UpdateStatus.upToDate);
+      await t.service.install();
+      expect(t.installed, isEmpty);
+    });
+
+    test('a dropped download is retried', () async {
+      final t = await make(dropDownloads: 2);
+      await t.service.checkNow();
+      await t.service.install();
+      expect(t.installed.single.path, endsWith(asset));
+    });
+
+    test('a download that keeps failing is a network error', () async {
+      final t = await make(dropDownloads: 3);
       await t.service.checkNow();
       await t.service.install();
       expect(t.installed, isEmpty);
-      expect(t.service.state.error, UpdateError.assetMissing);
+      expect(t.service.state.error, UpdateError.network);
+    });
+
+    test('a local failure is not reported as a connection problem', () async {
+      final s = UpdateService(
+        currentVersion: _v('0.5.0'),
+        platform: UpdatePlatform.windows,
+        tempDir: tmp,
+        fetch: (url, {int maxBytes = 0}) async => utf8.encode('not json'),
+      );
+      await s.checkNow();
+      expect(s.state.status, UpdateStatus.error);
+      expect(s.state.error, UpdateError.installFailed);
+      expect(s.state.errorDetail, isNotEmpty);
+    });
+
+    test('a failed background check stays quiet and keeps the offer', () async {
+      var fail = false;
+      final t = await make();
+      await t.service.checkNow();
+      final s = UpdateService(
+        currentVersion: _v('0.5.0'),
+        platform: UpdatePlatform.windows,
+        tempDir: tmp,
+        retryDelays: const [],
+        autoRetryAfter: const Duration(hours: 1),
+        fetch: (url, {int maxBytes = 0}) async {
+          if (fail) throw const SocketException('asleep');
+          return utf8.encode(
+            jsonEncode([
+              _rel(
+                'app-v0.6.0',
+                assets: [asset, 'SHA256SUMS.txt', 'SHA256SUMS.txt.sig'],
+              ),
+            ]),
+          );
+        },
+      );
+      await s.checkNow(background: true);
+      expect(s.state.status, UpdateStatus.available);
+      fail = true;
+      await s.checkNow(background: true);
+      expect(s.state.status, UpdateStatus.available);
+      expect(s.state.error, isNull);
+      expect(s.state.release!.tag, 'app-v0.6.0');
+      await s.checkNow();
+      expect(s.state.error, UpdateError.network);
+      s.dispose();
     });
 
     test('Linux without AppImage is manual only', () async {
@@ -418,7 +485,14 @@ void main() {
         tempDir: tmp,
         fetch: (url, {int maxBytes = 0}) async => utf8.encode(
           jsonEncode([
-            _rel('app-v0.6.0', assets: ['kestrel-0.6.0-linux-x64.tar.gz']),
+            _rel(
+              'app-v0.6.0',
+              assets: [
+                'kestrel-0.6.0-linux-x64.tar.gz',
+                'SHA256SUMS.txt',
+                'SHA256SUMS.txt.sig',
+              ],
+            ),
           ]),
         ),
       );
@@ -452,9 +526,20 @@ void main() {
       },
     );
     expect(calls, [
-      ['open', '/tmp/kestrel-9.9.9-macos.dmg'],
+      ['/usr/bin/open', '/tmp/kestrel-9.9.9-macos.dmg'],
     ]);
     expect(exited, isTrue);
+  });
+
+  test('sandboxed macOS: open that cannot start is an install error', () async {
+    final i = MacInstaller(
+      sandboxed: true,
+      run: (exe, args) async => throw const ProcessException('open', []),
+    );
+    await expectLater(
+      i.install(File('/tmp/x.dmg'), exitApp: () {}),
+      throwsA(isA<InstallException>()),
+    );
   });
 
   test('sandboxed macOS: a failed open is reported, the app stays', () async {

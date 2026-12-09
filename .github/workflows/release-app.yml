@@ -494,8 +494,15 @@ jobs:
             exit 0
           fi
           sudo snap install snapcraft --classic
-          # beta until promote-app.yml moves the same revision to stable
-          snapcraft upload --release=beta "$SNAP_FILE"
+          # beta until promote-app.yml moves the same revision to stable.
+          # The Snap Store sometimes drops the upload: retry, and never let it
+          # fail the job, which would skip signing SHA256SUMS for every
+          # platform and leave the desktop updaters with nothing to install.
+          for i in 1 2 3; do
+            if snapcraft upload --release=beta "$SNAP_FILE"; then exit 0; fi
+            sleep $((i * 30))
+          done
+          echo "::warning::Snap Store upload failed; upload the snap by hand"
       - uses: actions/upload-artifact@v4
         with:
           name: app-linux

@@ -26,6 +26,12 @@ class ReleaseInfo {
   final String htmlUrl;
   final List<ReleaseAsset> assets;
 
+  /// The release workflow attaches the signed checksums last, once every
+  /// build is up: before that the release is still being published (or its
+  /// publishing failed) and is not offered.
+  bool get published =>
+      asset('SHA256SUMS.txt') != null && asset('SHA256SUMS.txt.sig') != null;
+
   ReleaseAsset? asset(String name) {
     for (final a in assets) {
       if (a.name == name) return a;

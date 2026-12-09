@@ -72,7 +72,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | 1 | `kestrel-bridge` sidecar | ✅ deployed on amd1 2026-11-26; no longer deployed since 2026-12 |
 | 2, 3a, 3b | Dart RNS core, network layer, LXMF router, standalone messenger | ✅ |
 | 4, 4b | Bridge mode, device pairing over the bridge, E2E history vault | ✅ app 0.5–0.7 |
-| U | Updates: desktop updater (Ed25519 + SHA-256), Obtainium, AltStore | ✅ app 0.6.0 |
+| U | Updates: desktop updater (Ed25519 + SHA-256), Obtainium, AltStore | ✅ app 0.6.0; retries, quiet background checks, honest errors, half-published releases skipped (2.2.x) |
 | X | Chat deletion everywhere, no resurrection | ✅ app 0.8.0; late copies from an offline sibling stay deleted since 0.17.0 |
 | N | NomadNet browser: pages, forms, files, bookmarks, history, cache | ✅ app 0.8.0; full Micron (tables, images, partials) and the redesign in 0.21.0 |
 | N2 | Browser data sync (bookmarks, favourites, settings, history) | ✅ app 0.9.0; LoRa tags of nodes in 0.21.0 |

@@ -121,17 +121,25 @@ typedef DownloadFile = Future<void> Function(
 
 const _userAgent = 'kestrel-updater';
 
+HttpClient _client() => HttpClient()
+  ..userAgent = _userAgent
+  ..connectionTimeout = const Duration(seconds: 20)
+  ..idleTimeout = const Duration(seconds: 15);
+
 Future<List<int>> httpFetchBytes(Uri url, {int maxBytes = 4 << 20}) async {
-  final client = HttpClient()..userAgent = _userAgent;
+  final client = _client();
   try {
     final req = await client.getUrl(url);
-    req.headers.set('Accept', 'application/vnd.github+json');
+    // only the API wants the GitHub media type; release downloads are files
+    if (url.host == 'api.github.com') {
+      req.headers.set('Accept', 'application/vnd.github+json');
+    }
     final res = await req.close().timeout(const Duration(seconds: 30));
     if (res.statusCode != 200) {
       throw HttpException('HTTP ${res.statusCode}', uri: url);
     }
     final out = BytesBuilder(copy: false);
-    await for (final chunk in res) {
+    await for (final chunk in res.timeout(const Duration(seconds: 60))) {
       out.add(chunk);
       if (out.length > maxBytes) throw HttpException('too large', uri: url);
     }
@@ -146,10 +154,10 @@ Future<void> httpDownloadFile(
   File dest,
   void Function(int received, int? total) onProgress,
 ) async {
-  final client = HttpClient()..userAgent = _userAgent;
+  final client = _client();
   try {
     final req = await client.getUrl(url);
-    final res = await req.close();
+    final res = await req.close().timeout(const Duration(seconds: 30));
     if (res.statusCode != 200) {
       throw HttpException('HTTP ${res.statusCode}', uri: url);
     }
@@ -157,7 +165,8 @@ Future<void> httpDownloadFile(
     final sink = dest.openWrite();
     var got = 0;
     try {
-      await for (final chunk in res) {
+      // a stalled connection fails instead of hanging the progress bar
+      await for (final chunk in res.timeout(const Duration(seconds: 60))) {
         sink.add(chunk);
         got += chunk.length;
         onProgress(got, total);
@@ -168,6 +177,29 @@ Future<void> httpDownloadFile(
   } finally {
     client.close(force: true);
   }
+}
+
+/// Errors of the connection itself (offline, DNS, TLS, timeouts, HTTP
+/// status): everything else is a local failure and must not be reported as
+/// "check your connection".
+bool isNetworkError(Object e) =>
+    e is SocketException ||
+    e is HttpException ||
+    e is TlsException ||
+    e is TimeoutException ||
+    e is HandshakeException;
+
+/// Worth another attempt: the connection dropped or the server had a hiccup,
+/// not a 4xx answer that would only repeat.
+bool _transient(Object e) {
+  if (e is HttpException) {
+    final m = RegExp(r'HTTP (\d{3})').firstMatch(e.message);
+    final code = m == null ? null : int.parse(m[1]!);
+    return code == null || code >= 500 || code == 429;
+  }
+  return e is SocketException ||
+      e is TimeoutException ||
+      e is HandshakeException;
 }
 
 /// Checks GitHub Releases for a newer `app-v*` release and installs it after
@@ -187,6 +219,8 @@ class UpdateService {
     this.publicKeyB64 = releasePublicKeyB64,
     this.exitApp = defaultExit,
     this.checkInterval = const Duration(hours: 6),
+    this.retryDelays = const [Duration(seconds: 3), Duration(seconds: 10)],
+    this.autoRetryAfter = const Duration(minutes: 10),
   }) : _fetch = fetch ?? httpFetchBytes,
        _download = download ?? httpDownloadFile,
        _state = UpdateState(current: currentVersion);
@@ -204,6 +238,8 @@ class UpdateService {
       publicKeyB64 = releasePublicKeyB64,
       exitApp = defaultExit,
       checkInterval = const Duration(hours: 6),
+      retryDelays = const [],
+      autoRetryAfter = const Duration(minutes: 10),
       _fetch = httpFetchBytes,
       _download = httpDownloadFile,
       _state = const UpdateState(),
@@ -228,6 +264,13 @@ class UpdateService {
   final String publicKeyB64;
   final void Function() exitApp;
   final Duration checkInterval;
+
+  /// Pauses between attempts of one download or request that failed on the
+  /// way (Wi-Fi coming back after sleep, a dropped connection).
+  final List<Duration> retryDelays;
+
+  /// A background check that failed is tried again after this, quietly.
+  final Duration autoRetryAfter;
   final FetchBytes _fetch;
   final DownloadFile _download;
   bool _disabled = false;
@@ -235,6 +278,7 @@ class UpdateService {
   final _changes = StreamController<UpdateState>.broadcast();
   UpdateState _state;
   Timer? _timer;
+  Timer? _retryTimer;
 
   bool get enabled => !_disabled;
   UpdateState get state => _state;
@@ -301,7 +345,18 @@ class UpdateService {
   Future<void> _auto() async {
     if (_busy) return;
     final on = autoCheckEnabled == null ? true : await autoCheckEnabled!();
-    if (on) await checkNow();
+    if (on) await checkNow(background: true);
+  }
+
+  Future<T> _attempt<T>(Future<T> Function() op) async {
+    for (var i = 0; ; i++) {
+      try {
+        return await op();
+      } on Object catch (e) {
+        if (i >= retryDelays.length || !_transient(e)) rethrow;
+        await Future<void>.delayed(retryDelays[i]);
+      }
+    }
   }
 
   bool get _busy => switch (_state.status) {
@@ -314,23 +369,29 @@ class UpdateService {
 
   void dispose() {
     _timer?.cancel();
+    _retryTimer?.cancel();
     _changes.close();
   }
 
   void dismiss() => _set(_state.copyWith(dismissed: true));
 
-  /// Looks for a newer release. Network errors are reported in the state.
-  Future<void> checkNow() async {
+  /// Looks for a newer release. Errors of a check the user asked for are
+  /// reported in the state; a [background] check that fails (the Mac just
+  /// woke and Wi-Fi is not back yet) keeps what was known and quietly tries
+  /// again after [autoRetryAfter].
+  Future<void> checkNow({bool background = false}) async {
     if (_disabled || _busy || currentVersion == null) return;
+    _retryTimer?.cancel();
+    final before = _state;
     _set(_state.copyWith(status: UpdateStatus.checking, clearError: true));
     try {
       final beta = betaChannel == null ? false : await betaChannel!();
-      final raw = await _fetch(Uri.parse(releasesApiUrl));
+      final raw = await _attempt(() => _fetch(Uri.parse(releasesApiUrl)));
       final newest = newestUpdate(
         parseAppReleases(
           jsonDecode(utf8.decode(raw)),
           includePrereleases: beta,
-        ),
+        ).where((r) => r.published).toList(),
         currentVersion!,
       );
       final now = DateTime.now();
@@ -366,10 +427,21 @@ class UpdateService {
         ),
       );
     } on Object catch (e) {
+      if (background) {
+        _set(
+          before.status == UpdateStatus.checking
+              ? before.copyWith(status: UpdateStatus.idle)
+              : before,
+        );
+        _retryTimer = Timer(autoRetryAfter, _auto);
+        return;
+      }
       _set(
         _state.copyWith(
           status: UpdateStatus.error,
-          error: UpdateError.network,
+          error: isNetworkError(e)
+              ? UpdateError.network
+              : UpdateError.installFailed,
           errorDetail: '$e',
         ),
       );
@@ -409,16 +481,21 @@ class UpdateService {
       );
       final dir = await tempDir.createTemp('kestrel-update');
       file = File(p.join(dir.path, asset.name));
-      await _download(Uri.parse(asset.url), file, (got, total) {
-        _set(
-          _state.copyWith(
-            progress: total == null || total == 0 ? null : got / total,
-            clearProgress: total == null || total == 0,
-          ),
-        );
-      });
-      final sums = await _fetch(Uri.parse(sumsAsset.url));
-      final sig = await _fetch(Uri.parse(sigAsset.url), maxBytes: 1024);
+      final dest = file;
+      await _attempt(
+        () => _download(Uri.parse(asset.url), dest, (got, total) {
+          _set(
+            _state.copyWith(
+              progress: total == null || total == 0 ? null : got / total,
+              clearProgress: total == null || total == 0,
+            ),
+          );
+        }),
+      );
+      final sums = await _attempt(() => _fetch(Uri.parse(sumsAsset.url)));
+      final sig = await _attempt(
+        () => _fetch(Uri.parse(sigAsset.url), maxBytes: 1024),
+      );
 
       _set(
         _state.copyWith(status: UpdateStatus.verifying, clearProgress: true),
@@ -463,7 +540,11 @@ class UpdateService {
       );
     } on Object catch (e) {
       await _discard(file);
-      _fail(UpdateError.network, '$e');
+      if (!isNetworkError(e)) await clearPendingUpdate(tempDir);
+      _fail(
+        isNetworkError(e) ? UpdateError.network : UpdateError.installFailed,
+        '$e',
+      );
     }
   }
 
