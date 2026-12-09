@@ -37,11 +37,7 @@
           </a>
         </sc-if>
         <sc-if value="{{m.isVoice}}" hint-placeholder-val="{{ false }}">
-          <div class="bubble in stub" style="display: flex; align-items: center; gap: 10px; min-width: 200px">
-            <button class="fab" aria-label="Слухати" style="width: 32px; height: 32px"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></button>
-            <svg width="110" height="24" viewBox="0 0 110 24" aria-hidden="true" style="color: var(--muted)"><g fill="currentColor"><rect x="0" y="9" width="3" height="6" rx="1.5"></rect><rect x="6" y="5" width="3" height="14" rx="1.5"></rect><rect x="12" y="2" width="3" height="20" rx="1.5"></rect><rect x="18" y="7" width="3" height="10" rx="1.5"></rect><rect x="24" y="4" width="3" height="16" rx="1.5"></rect><rect x="30" y="9" width="3" height="6" rx="1.5"></rect><rect x="36" y="6" width="3" height="12" rx="1.5"></rect><rect x="42" y="3" width="3" height="18" rx="1.5"></rect><rect x="48" y="8" width="3" height="8" rx="1.5"></rect><rect x="54" y="5" width="3" height="14" rx="1.5"></rect><rect x="60" y="9" width="3" height="6" rx="1.5"></rect><rect x="66" y="6" width="3" height="12" rx="1.5"></rect><rect x="72" y="10" width="3" height="4" rx="1.5"></rect><rect x="78" y="7" width="3" height="10" rx="1.5"></rect><rect x="84" y="9" width="3" height="6" rx="1.5"></rect><rect x="90" y="10" width="3" height="4" rx="1.5"></rect></g></svg>
-            <span class="muted" style="font-size: 12px">0:07</span>
-          </div>
+          <dc-import name="VoiceMessage" out="{{ false }}" playing="{{ true }}" progress="{{ 40 }}" seconds="{{ 7 }}" theme="{{theme}}" hint-size="230px,62px"></dc-import>
         </sc-if>
         <sc-if value="{{m.hasReactions}}" hint-placeholder-val="{{ false }}">
           <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; padding: 0 4px">
@@ -49,7 +45,6 @@
           </div>
         </sc-if>
         <div class="meta">
-          <sc-if value="{{m.isVoice}}" hint-placeholder-val="{{ false }}"><span class="chip chip-soon" style="padding: 0 6px; font-size: 10px">Скоро</span></sc-if>
           <sc-if value="{{m.hasRoute}}" hint-placeholder-val="{{ false }}"><span style="color: var(--lora); font-weight: 600">{{m.route}}</span></sc-if>
           <span>{{m.time}}</span>
           <sc-if value="{{m.out}}" hint-placeholder-val="{{ false }}"><span style="color: var(--accent-text)">{{m.state}}</span></sc-if>

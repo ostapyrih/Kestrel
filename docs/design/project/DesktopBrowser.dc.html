@@ -14,10 +14,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}.hov:hover{background:var(--line)}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-  <div style="flex: none"><dc-import name="DesktopRail" active="browser" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
+<div class="screen desk t-{{theme}}">
 
-  <div style="flex: none"><dc-import name="DesktopListPane" title="Браузер" note="" search="Пошук вузлів" tabs="{{tabs}}" rows="{{rows}}" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
+  <div class="side-card"><dc-import name="DesktopListPane" title="Браузер" note="" search="Пошук вузлів" tabs="{{tabs}}" rows="{{rows}}" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+    <div class="dock-slot"><dc-import name="SectionDock" active="browser" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+  </div>
+  <div class="main-card">
 
   <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
     <header class="glass" style="border-width: 0 0 1px 0; box-shadow: none; padding: 12px 16px; display: flex; align-items: center; gap: 8px">
@@ -42,6 +44,7 @@
       </div>
     </article>
   </main>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>

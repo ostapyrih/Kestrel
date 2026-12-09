@@ -18,7 +18,7 @@
   <div class="body body-sub" style="gap: 12px">
     <h2 class="section-title">Готові налаштування</h2>
     <div class="card list">
-      <sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+      <sc-for list="{{presets}}" as="p" hint-placeholder-count="9">
         <button class="row">
           <span class="check {{p.cls}}"><sc-if value="{{p.picked}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if></span>
           <span class="row-main"><span class="row-title">{{p.name}}</span><span class="row-sub mono">{{p.sub}}</span></span>
@@ -28,14 +28,14 @@
     <h2 class="section-title">Параметри</h2>
     <div class="card" style="padding: 14px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
       <div class="field" style="grid-column: span 2"><label for="f">Частота, МГц</label><input id="f" class="input mono" value="869.525"></div>
-      <div class="field"><label for="bw">Смуга, кГц</label><input id="bw" class="input mono" value="250"></div>
-      <div class="field"><label for="sf">SF</label><input id="sf" class="input mono" value="10"></div>
+      <div class="field"><label for="bw">Смуга, кГц</label><input id="bw" class="input mono" value="125"></div>
+      <div class="field"><label for="sf">SF</label><input id="sf" class="input mono" value="8"></div>
       <div class="field"><label for="cr">CR</label><input id="cr" class="input mono" value="5"></div>
       <div class="field"><label for="tx">Потужність, dBm</label><input id="tx" class="input mono" value="27"></div>
     </div>
     <p class="hint">На 869,4–869,65 МГц у Європі дозволено до 27 dBm. Плата сама обмежить потужність до свого максимуму і покаже, що вийшло.</p>
     <a href="LoraRegs.dc.html" style="font-size: 13px">Правила частот у вашій країні</a>
-    <button class="btn btn-primary btn-block">Зберегти й перепідключити</button>
+    <button class="btn btn-primary btn-block">Зберегти й застосувати</button>
   </div>
   <div style="position: absolute; left: 0; right: 0; top: 0; z-index: 2"><dc-import name="TopBarNav" heading="Канал" back="Lora.dc.html" theme="{{theme}}" hint-size="390px,103px"></dc-import></div>
 </div>
@@ -44,10 +44,15 @@
 class Component extends DCLogic {
   renderVals() {
     const presets = [
-      { name: 'Європа, дальній', sub: '869.525 · 250 кГц · SF10', picked: true },
-      { name: 'Європа, швидкий', sub: '869.525 · 250 кГц · SF7' },
-      { name: 'Європа 868', sub: '868.100 · 125 кГц · SF9 · 14 dBm' },
-      { name: 'США 915', sub: '914.875 · 125 кГц · SF8 · 30 dBm' }
+      { name: 'Європа, стандарт', sub: '869.525 · 125 кГц · SF8 · 27 dBm · 10 %', picked: true },
+      { name: 'Європа, вузький', sub: '869.618 · 62.5 кГц · SF8 · 27 dBm · 10 %' },
+      { name: 'Reticulum, приклад з посібника', sub: '867.200 · 125 кГц · SF8 · 14 dBm · 1 %' },
+      { name: 'Європа, швидкий', sub: '869.525 · 125 кГц · SF7 · 27 dBm' },
+      { name: 'Європа, дальній', sub: '869.525 · 125 кГц · SF10 · 27 dBm' },
+      { name: 'Америка, стандарт', sub: '917.500 · 500 кГц · SF10 · 30 dBm' },
+      { name: 'Америка, дальній', sub: '917.500 · 500 кГц · SF12 · 30 dBm' },
+      { name: 'США, спільнота Reticulum', sub: '914.875 · 125 кГц · SF8' },
+      { name: 'Свої значення', sub: 'частота, смуга, SF, CR, потужність вручну' }
     ];
     return { theme: this.props.theme ?? 'kestrel', presets: presets.map((p) => ({ ...p, picked: !!p.picked, cls: p.picked ? 'on' : '' })) };
   }

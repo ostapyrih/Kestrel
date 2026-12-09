@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: голосове повідомлення в бульбашці</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="t-{{theme}} bubble {{side}}" style="display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 8px 10px; font-family: Inter, system-ui, sans-serif">
+  <button aria-label="{{label}}" style="flex: none; width: 40px; height: 40px; border: 0; border-radius: 20px; display: flex; align-items: center; justify-content: center; background: var(--accent); color: var(--on-accent); cursor: pointer">
+    <sc-if value="{{playing}}" hint-placeholder-val="{{ false }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg></sc-if>
+    <sc-if value="{{paused}}" hint-placeholder-val="{{ true }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"></path></svg></sc-if>
+  </button>
+  <div style="display: flex; flex-direction: column; gap: 3px">
+    <div role="slider" aria-label="Перемотати" aria-valuenow="{{pct}}" style="display: flex; align-items: center; gap: 2px; height: 24px; width: {{wavW}}px; cursor: pointer">
+      <sc-for list="{{bars}}" as="b" hint-placeholder-count="28"><span style="flex: none; width: 3px; height: {{b.h}}px; border-radius: 1.5px; background: {{b.c}}"></span></sc-for>
+    </div>
+    <span class="mono" style="font-size: 12px; color: var(--muted)">{{time}}</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"out":{"editor":"boolean","default":false},"playing":{"editor":"boolean","default":false},"progress":{"editor":"int","default":0},"seconds":{"editor":"int","default":7},"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":260,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    // App: VoiceMessage (app/lib/screens/voice_message.dart). Waveform width grows with the
+    // length (110-190 px); while playing the played part fills and the time counts down.
+    const seconds = this.props.seconds ?? 7;
+    const playing = !!this.props.playing;
+    const progress = Math.max(0, Math.min(100, this.props.progress ?? 0));
+    const wavW = Math.max(110, Math.min(190, 90 + seconds * 6));
+    const n = Math.floor((wavW + 2) / 5);
+    const shape = [8, 14, 20, 12, 18, 22, 10, 16, 20, 14, 8, 18, 22, 16, 12, 20, 18, 10, 14, 22, 16, 8, 12, 18, 20, 14, 10, 16, 22, 12, 18, 8, 14, 20, 16, 10, 18, 12];
+    const left = playing ? Math.round(seconds * (100 - progress) / 100) : seconds;
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      side: this.props.out ? 'out' : 'in',
+      playing,
+      paused: !playing,
+      label: playing ? 'Пауза' : 'Слухати',
+      pct: progress,
+      wavW,
+      bars: shape.slice(0, n).map((h, i) => ({ h, c: (i / n) * 100 < progress ? 'var(--accent-text)' : 'color-mix(in srgb, var(--muted) 55%, transparent)' })),
+      time: Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0')
+    };
+  }
+}
+</script>
+</body>
+</html>

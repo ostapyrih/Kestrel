@@ -14,12 +14,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="lora" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<main style="flex: 1; padding: 28px 36px; display: flex; flex-direction: column; gap: 18px">
+<div class="screen desk t-{{theme}}">
+<div class="side-card">
+  <section style="height: 100%; box-sizing: border-box; padding: 18px 16px 76px; display: flex; flex-direction: column; gap: 2px">
+    <h2 class="h2" style="font-size: 18px">Чути в ефірі</h2>
+    <span class="muted" style="font-size: 13px">Поки нікого не чути</span>
+  </section>
+  <div class="dock-slot"><dc-import name="SectionDock" active="lora" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
+<main style="flex: 1; padding: 26px 32px; display: flex; flex-direction: column; gap: 16px">
   <div style="display: flex; align-items: center; gap: 12px"><h1 class="h1" style="font-size: 26px; flex: 1">LoRa</h1><span class="chip">Плату не підключено</span></div>
-  <div class="card" style="height: 200px"></div><div class="card" style="flex: 1"></div>
+  <div class="card" style="height: 120px"></div><div class="card" style="flex: 1"></div>
 </main>
+</div>
 <a class="scrim" href="DesktopLora.dc.html" aria-label="Закрити"></a>
 <section class="dialog" role="dialog" aria-labelledby="lcn" style="left: 50%; right: auto; width: 560px; transform: translate(-50%, -50%)">
   <h2 id="lcn" class="h2">Підключити плату RNode</h2>

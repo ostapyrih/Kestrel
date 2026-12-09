@@ -107,7 +107,8 @@ Rules for every step:
 
 - [x] Attach sheet: camera and gallery (one photo tile without a camera), file, contact; location and paper message "Скоро"
 - [ ] Location share screen (stub until phase M)
-- [ ] Call screen and voice message recorder (stub until phase V)
+- [x] Voice messages: hold-to-record with slide to cancel and lock, inline player in the bubble
+- [ ] Call screen (stub until phase V)
 - [ ] Paper message (stub until the UI for the LXMF paper format is built)
 
 ## R9. Finish

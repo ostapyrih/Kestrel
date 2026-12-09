@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Kestrel: фото, файл і контакт у чаті</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="./theme.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px">
+  <div style="position: absolute; inset: 0; padding: 120px 14px 160px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px">
+    <dc-import name="MessageBubble" text="Підеш сьогодні до хатинки?" out="{{ false }}" time="13:23" theme="{{theme}}" hint-size="100%,60px"></dc-import>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
+      <a class="bubble out" href="PhotoViewer.dc.html" style="padding: 0; width: 248px; overflow: hidden; text-decoration: none; color: var(--text)">
+        <svg viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" style="display: block; width: 100%; height: 138px" aria-hidden="true"><defs><linearGradient id="skya" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F29A63"></stop><stop offset="1" stop-color="#9DC1EE"></stop></linearGradient></defs><rect width="240" height="130" fill="url(#skya)"></rect><path d="M0 70 C 60 60, 120 40, 240 50 L240 130 L0 130z" fill="#5B6788"></path><path d="M0 95 C 20 80, 35 90, 50 92 C 70 70, 85 80, 100 76 C 115 40, 130 60, 145 70 C 165 60, 180 75, 190 90 C 205 85, 220 80, 240 92 L240 130 L0 130z" fill="#2E5E33"></path></svg>
+        <div style="padding: 8px 13px 10px">Так, виходжу о 5. Звʼязку там нема</div>
+      </a>
+      <div class="meta"><span>13:26</span><span style="color: var(--accent-text)">доставлено</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px">
+      <div class="bubble in" style="display: flex; align-items: center; gap: 12px; width: 236px; box-sizing: border-box">
+        <span style="flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-text); display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5"></path></svg></span>
+        <span style="display: flex; flex-direction: column; min-width: 0"><b style="font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">trail-map.gpx</b><span class="muted" style="font-size: 12px">48 КБ · відкрити</span></span>
+      </div>
+      <div class="meta"><span style="color: var(--lora); font-weight: 600">LoRa</span><span>13:41</span></div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px">
+      <div class="bubble in" style="width: 262px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px">
+        <div style="display: flex; align-items: center; gap: 12px"><span class="avatar" style="width: 44px; height: 44px; background: var(--accent-soft); color: var(--accent-text)">Р</span><span style="display: flex; flex-direction: column"><b style="font-weight: 600">Ретранслятор на хребті</b><span class="mono muted" style="font-size: 12px">c0ff…eeab</span></span></div>
+        <div style="border-top: 1px solid var(--line)"></div>
+        <a href="Chat.dc.html" style="align-self: center; font-weight: 600; font-size: 14px; text-decoration: none">Написати</a>
+        <span>Ретранслятор на хребті дуже допомагає</span>
+      </div>
+      <div class="meta"><span style="color: var(--lora); font-weight: 600">LoRa</span><span>14:18</span></div>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; top: 0; z-index: 2">
+    <dc-import name="ChatTopBar" name-text="Оксана" sub="a3f2…9c1e · в мережі" back="Main.dc.html" contact="ContactSheet.dc.html" call="Call.dc.html" theme="{{theme}}" hint-size="390px,103px"></dc-import>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 74px; z-index: 2; padding: 0 10px">
+    <div class="glass glass-frosted" style="border-radius: 18px; padding: 8px; display: flex; align-items: center; gap: 10px">
+      <span style="flex: none; width: 44px; height: 44px; border-radius: 10px; overflow: hidden"><svg viewBox="0 0 240 130" preserveAspectRatio="xMidYMid slice" style="display: block; width: 100%; height: 44px" aria-hidden="true"><defs><linearGradient id="skyb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F29A63"></stop><stop offset="1" stop-color="#9DC1EE"></stop></linearGradient></defs><rect width="240" height="130" fill="url(#skyb)"></rect><path d="M0 70 C 60 60, 120 40, 240 50 L240 130 L0 130z" fill="#5B6788"></path><path d="M0 95 C 20 80, 35 90, 50 92 C 70 70, 85 80, 100 76 C 115 40, 130 60, 145 70 C 165 60, 180 75, 190 90 C 205 85, 220 80, 240 92 L240 130 L0 130z" fill="#2E5E33"></path></svg></span>
+      <span style="flex: 1; display: flex; flex-direction: column"><b style="font-weight: 600; font-size: 14px">Фото</b><span class="muted" style="font-size: 12px">212 КБ · через LoRa ≈ 3 хв</span></span>
+      <a class="icon-btn" href="Chat.dc.html" aria-label="Прибрати вкладення" style="width: 32px; height: 32px; color: var(--muted); text-decoration: none">×</a>
+    </div>
+  </div>
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; z-index: 2">
+    <dc-import name="Composer" voice-ready="{{ true }}" placeholder="Підпис" attach="AttachSheet.dc.html" voice="VoiceRecord.dc.html" theme="{{theme}}" hint-size="390px,74px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'kestrel' };
+  }
+}
+</script>
+</body>
+</html>

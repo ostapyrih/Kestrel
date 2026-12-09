@@ -14,9 +14,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="settings" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopSettingsNav" active="about" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
+<div class="screen desk t-{{theme}}">
+<div class="side-card"><dc-import name="DesktopSettingsNav" active="about" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+  <div class="dock-slot"><dc-import name="SectionDock" active="settings" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
 <main style="flex: 1; min-width: 0; padding: 28px 40px; display: flex; flex-direction: column; gap: 14px; max-width: 760px; overflow: hidden">
 <h2 class="h1" style="font-size: 24px">Про застосунок</h2>
 <div style="display: flex; align-items: center; gap: 14px"><span style="width: 56px; height: 56px; border-radius: 16px; background: var(--accent); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700">K</span><span class="row-main"><span class="h2">Kestrel 0.17.0</span><span class="muted" style="font-size: 13px">Reticulum 1.6.2 · Windows</span></span></div>
@@ -32,6 +34,7 @@
   <button class="row"><span class="row-main"><span class="row-title">Журнал подій</span><span class="row-sub">Для звіту про помилку</span></span></button>
 </div>
 </main>
+</div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>

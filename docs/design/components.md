@@ -20,7 +20,11 @@ component inline; it imports the mockup component or uses the widget.
 | `MenuCard` | `items: [{label, icon, keys, soon, danger}]`, `w` | `MenuCard(items: [MenuCardItem(…)], width)` | message menu, desktop attach menu |
 | `AttachTile` | `label`, `icon`, `main`, `soon` | `AttachTile(icon, label, main, soon, onTap)` | phone attach sheet |
 | `AddressField` | `address`, `label`, `desktop` | `AddressField(address, onCopy, label, desktop)` | contact sheet, desktop contact pane |
+| `VoiceMessage` | `out`, `playing`, `progress`, `seconds` | `VoiceMessage(file, out)` (in `screens/voice_message.dart`) | voice bubbles, phone + desktop chat |
+| `VoiceRecordingBar` | `desktop`, `locked`, `time`, `w` | `VoiceRecordingBar(controller)` (in `screens/voice_record_widgets.dart`) | composer while recording |
+| `Notice` | `text`, `error` | `NoticeHost` + `showNotice` (in `theme/notices.dart`) | errors and confirmations app-wide |
+| `SectionDock` | `active`, `lora` | `SectionDock(selected, onSelect)` (in `screens/home_shell.dart`) | every desktop section |
 | `StatusChips` | `server` (online / connecting / offline), `lora`, `devices` | `StatusChips()` (in `screens/chats_screen.dart`) | chat list on phone and desktop |
 
-`MessageBubble` and `StatusChips` live next to their screens because they read app state;
+`MessageBubble`, `StatusChips`, `VoiceMessage`, `VoiceRecordingBar` and `SectionDock` live next to their screens because they read app state;
 everything else is model-free and lives in the theme library.
