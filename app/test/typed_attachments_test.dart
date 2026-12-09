@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -69,6 +70,41 @@ void main() {
     expect(received.kind, AttachmentKind.voice);
     expect(encodeFileAttachments([received]), fields);
     expect(playableVoice(received)?.length, 44 + 8000 * 20 * 2);
+  });
+
+  test('a fast link sends voice in Codec2 3200, as Rettui does', () {
+    final file = encodeVoiceAttachment(
+      Uint8List(640),
+      mode: codec2VoiceFastMode,
+    );
+    expect(file.name, 'voice-9.c2');
+    expect(file.bytes.length, 16); // two 160-sample frames of 8 bytes
+    expect(encodeFileAttachments([file]), {
+      LxmfField.audio: [9, file.bytes],
+    });
+  });
+
+  test('a voice preview has its length and a waveform', () {
+    final pcm = ByteData(8000 * 2 * 2); // 2 s: silence, then a tone
+    for (var i = 8000; i < 16000; i++) {
+      pcm.setInt16(i * 2, (math.sin(i / 4) * 12000).round(), Endian.little);
+    }
+    final file = encodeVoiceAttachment(pcm.buffer.asUint8List());
+    final preview = voicePreview(file)!;
+    expect(preview.length, const Duration(seconds: 2));
+    expect(preview.levels, hasLength(voiceBars));
+    expect(preview.levels.first, lessThan(.3));
+    expect(preview.levels.last, greaterThan(.5));
+    expect(
+      voicePreview(
+        MessageAttachment(
+          name: 'voice.wav',
+          bytes: Uint8List(4),
+          kind: AttachmentKind.voice,
+        ),
+      ),
+      isNull,
+    );
   });
 
   test('rejects a voice attachment with no Codec2 mode', () {

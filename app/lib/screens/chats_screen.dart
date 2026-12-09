@@ -937,7 +937,7 @@ class ChatTile extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            chat.lastText ??
+                            _previewText(s, chat.lastText) ??
                                 (chat.peerHash == null
                                     ? ''
                                     : shortAddress(chat.peerHash!)),
@@ -992,3 +992,11 @@ String formatChatTime(Strings s, int ms) {
   if (d.year == now.year) return '${two(d.day)}.${two(d.month)}';
   return '${two(d.day)}.${two(d.month)}.${d.year % 100}';
 }
+
+/// The chat list's last line: a voice message reads as one, not as its
+/// file name.
+String? _previewText(Strings s, String? text) => text == null
+    ? null
+    : RegExp(r'^📎 voice(-[3-9])?\.c2$').hasMatch(text.trim())
+    ? '🎤 ${s.t('attach_voice_title')}'
+    : text;

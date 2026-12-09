@@ -11,7 +11,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../bridge/codec.dart';
 import '../l10n/strings.dart';
+import '../node/node_service.dart' show NodeConnection;
 import '../node/reply_fields.dart';
+import '../node/voice_attachment.dart'
+    show codec2VoiceFastMode, codec2VoiceSendMode;
 import '../node/attachment_fields.dart' show AttachmentFastLinkRequired;
 import '../node/contact_attachment.dart';
 import '../notifications/notification_providers.dart';
@@ -531,6 +534,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final attached = attachment == null
         ? null
         : composerAttachmentLabel(s, attachment);
+    // Over the internet voice goes out clearer; LoRa keeps the small mode.
+    _voice.sendMode =
+        ref.watch(connectionProvider).value == NodeConnection.online
+        ? codec2VoiceFastMode
+        : codec2VoiceSendMode;
     final voiceButton = canAttach
         ? VoiceRecordButton(
             key: const ValueKey('composer-voice'),

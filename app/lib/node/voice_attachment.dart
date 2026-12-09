@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ffi';
 import 'dart:typed_data';
 
@@ -61,16 +62,25 @@ external void _decode(
   Pointer<Uint8> bits,
 );
 
-MessageAttachment encodeVoiceAttachment(Uint8List pcm) {
+/// LXMF audio mode for a fast link (TCP, the internet): Codec2 3200, the
+/// clearest mode and the default of other LXMF clients such as rettui.
+/// Over LoRa voice stays at [codec2VoiceSendMode] (1200).
+const codec2VoiceFastMode = 9;
+
+/// [pcm] as Codec2 in LXMF audio [mode].
+MessageAttachment encodeVoiceAttachment(
+  Uint8List pcm, {
+  int mode = codec2VoiceSendMode,
+}) {
   if (pcm.isEmpty ||
       pcm.length.isOdd ||
       pcm.length > voiceSampleRate * maxVoiceSeconds * 2) {
     throw ArgumentError('invalid PCM recording');
   }
-  final frames = _codecFrames(pcm, codec2VoiceSendMode, encode: true);
+  final frames = _codecFrames(pcm, mode, encode: true);
   if (frames == null) throw StateError('Codec2 could not encode the recording');
   return MessageAttachment(
-    name: 'voice.c2',
+    name: mode == codec2VoiceSendMode ? 'voice.c2' : 'voice-$mode.c2',
     bytes: frames,
     kind: AttachmentKind.voice,
   );
@@ -148,4 +158,40 @@ Uint8List _wav(Uint8List pcm) {
   view.setUint32(40, pcm.length, Endian.little);
   buffer.setAll(44, pcm);
   return buffer;
+}
+
+/// A received or sent voice message ready to show and play: the WAV the
+/// platform player takes, its length and the loudness of [voiceBars] even
+/// slices (0 to 1) for the bubble's waveform.
+typedef VoicePreview = ({Uint8List wav, Duration length, List<double> levels});
+
+/// Bars in a voice message's waveform.
+const voiceBars = 48;
+
+/// Decodes [file] for the bubble; null when it is no Codec2 recording.
+/// Runs off the UI isolate (see `compute`).
+VoicePreview? voicePreview(MessageAttachment file) {
+  final wav = playableVoice(file);
+  if (wav == null) return null;
+  final samples = (wav.length - 44) ~/ 2;
+  final pcm = ByteData.sublistView(wav, 44);
+  final rms = List<double>.filled(voiceBars, 0);
+  for (var bar = 0; bar < voiceBars; bar++) {
+    final start = samples * bar ~/ voiceBars;
+    final end = samples * (bar + 1) ~/ voiceBars;
+    if (end <= start) continue;
+    var sum = 0.0;
+    for (var i = start; i < end; i++) {
+      final v = pcm.getInt16(i * 2, Endian.little) / 32768;
+      sum += v * v;
+    }
+    rms[bar] = math.sqrt(sum / (end - start));
+  }
+  // Scale to the loudest slice so quiet and loud recordings both read.
+  final peak = rms.fold(0.0, math.max);
+  return (
+    wav: wav,
+    length: Duration(microseconds: samples * 1000000 ~/ voiceSampleRate),
+    levels: [for (final v in rms) peak == 0 ? 0 : math.sqrt(v / peak)],
+  );
 }

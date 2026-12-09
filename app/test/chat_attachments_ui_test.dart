@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,10 +12,38 @@ import 'package:kestrel/node/contact_attachment.dart';
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/screens/chat_attachments.dart';
 import 'package:kestrel/screens/chat_screen.dart';
+import 'package:kestrel/screens/voice_message.dart';
+import 'package:kestrel/node/voice_attachment.dart';
 import 'package:kestrel/storage/message_attachment.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fixtures.dart';
+
+class FakePlayback implements VoicePlayback {
+  final positions = StreamController<Duration>.broadcast();
+  final done = StreamController<void>.broadcast();
+  int plays = 0;
+  int pauses = 0;
+  Duration? from;
+
+  @override
+  Stream<Duration> get position => positions.stream;
+
+  @override
+  Stream<void> get completed => done.stream;
+
+  @override
+  Future<void> play(Uint8List wav, {Duration from = Duration.zero}) async {
+    plays++;
+    this.from = from;
+  }
+
+  @override
+  Future<void> pause() async => pauses++;
+
+  @override
+  Future<void> dispose() async {}
+}
 
 void main() {
   final alice = (name: 'Alice', address: 'ab' * 16);
@@ -25,6 +56,7 @@ void main() {
     Widget child, {
     List<MessageAttachment> files = const [],
     Size size = const Size(420, 860),
+    VoicePlayback Function()? playback,
   }) async {
     tester.platformDispatcher.localeTestValue = const Locale('uk');
     tester.platformDispatcher.localesTestValue = [const Locale('uk')];
@@ -38,6 +70,8 @@ void main() {
         overrides: [
           ...fixtureOverrides(conn: NodeConnection.online),
           messageAttachmentsProvider(1).overrideWith((ref) async => files),
+          if (playback != null)
+            voicePlaybackProvider.overrideWithValue(playback),
         ],
         child: KestrelApp(
           home: Scaffold(body: Center(child: child)),
@@ -150,6 +184,57 @@ void main() {
     );
     expect(find.text('map.pdf'), findsOneWidget);
     expect(find.text('1.5 КБ'), findsOneWidget);
+  });
+
+  testWidgets('a voice message plays in its bubble with a waveform', (
+    tester,
+  ) async {
+    final pcm = ByteData(8000 * 3 * 2);
+    for (var i = 0; i < 8000 * 3; i++) {
+      pcm.setInt16(i * 2, (math.sin(i / 4) * 9000).round(), Endian.little);
+    }
+    final voice = encodeVoiceAttachment(pcm.buffer.asUint8List());
+    final player = FakePlayback();
+    await show(
+      tester,
+      frame(text: '📎 voice.c2', out: false),
+      files: [voice],
+      playback: () => player,
+    );
+    // decoding runs on another isolate
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 1)),
+    );
+    await tester.pump();
+    expect(find.text('📎 voice.c2'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('voice-message-waveform')),
+      findsOneWidget,
+    );
+    expect(find.text('0:03'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('voice-play')));
+    await tester.pump();
+    expect(player.plays, 1);
+    expect(find.bySemanticsLabel('Пауза'), findsOneWidget);
+    player.positions.add(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('0:02'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('voice-play')));
+    await tester.pump();
+    expect(player.pauses, 1);
+    expect(find.bySemanticsLabel('Слухати'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('voice-play')));
+    await tester.pump();
+    expect(player.from, const Duration(seconds: 1));
+    player.done.add(null);
+    await tester.pump();
+    expect(find.text('0:03'), findsOneWidget);
+    expect(find.bySemanticsLabel('Слухати'), findsOneWidget);
   });
 
   testWidgets('the contact picker searches by name and address', (

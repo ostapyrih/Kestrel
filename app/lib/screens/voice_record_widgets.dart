@@ -32,7 +32,7 @@ class VoiceRecordButton extends StatefulWidget {
   final double iconSize;
 
   /// Distance to slide toward the start of the field to cancel.
-  static const cancelDistance = 120.0;
+  static const cancelDistance = 200.0;
 
   /// Distance to slide up to lock the recording.
   static const lockDistance = 72.0;

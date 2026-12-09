@@ -94,12 +94,16 @@ enum VoiceRecordState {
 class VoiceRecordController extends ChangeNotifier {
   VoiceRecordController({
     VoiceInput Function()? input,
-    MessageAttachment Function(Uint8List pcm)? encode,
+    MessageAttachment Function(Uint8List pcm, {int mode})? encode,
   }) : _newInput = input ?? RecordVoiceInput.new,
        _encode = encode ?? encodeVoiceAttachment;
 
   final VoiceInput Function() _newInput;
-  final MessageAttachment Function(Uint8List pcm) _encode;
+  final MessageAttachment Function(Uint8List pcm, {int mode}) _encode;
+
+  /// LXMF audio mode [finish] encodes in: clearer on a fast link
+  /// ([codec2VoiceFastMode]), smaller for LoRa ([codec2VoiceSendMode]).
+  int sendMode = codec2VoiceSendMode;
 
   static const _limitBytes = voiceSampleRate * maxVoiceSeconds * 2;
 
@@ -258,7 +262,7 @@ class VoiceRecordController extends ChangeNotifier {
     await _close();
     if (error != null) throw error;
     if (!long || data.isEmpty) return null;
-    return _encode(data);
+    return _encode(data, mode: sendMode);
   }
 
   Future<void> cancel() => _close();

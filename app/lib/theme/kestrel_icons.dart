@@ -65,6 +65,7 @@ abstract final class KIcons {
   );
   static const check = KIconData('M5 12l5 5 9-10', stroke: 3.2);
   static const play = KIconData('M7 4l13 8-13 8z', fill: true);
+  static const pause = KIconData('M6 4h4v16H6zM14 4h4v16h-4z', fill: true);
 
   // attach sheet
   static const place = KIconData(

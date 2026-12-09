@@ -70,11 +70,12 @@ class FakeVoiceInput implements VoiceInput {
   Future<void> dispose() async => disposed = true;
 }
 
-MessageAttachment fakeEncode(Uint8List pcm) => MessageAttachment(
-  name: 'voice.c2',
-  bytes: Uint8List.fromList([pcm.length ~/ 2 ~/ voiceSampleRate]),
-  kind: AttachmentKind.voice,
-);
+MessageAttachment fakeEncode(Uint8List pcm, {int mode = 4}) =>
+    MessageAttachment(
+      name: mode == 4 ? 'voice.c2' : 'voice-$mode.c2',
+      bytes: Uint8List.fromList([pcm.length ~/ 2 ~/ voiceSampleRate]),
+      kind: AttachmentKind.voice,
+    );
 
 void main() {
   group('controller', () {
@@ -295,7 +296,11 @@ void main() {
       await gesture.moveBy(const Offset(-60, 0));
       await tester.pump();
       expect(bar, findsOneWidget);
+      // the old distance no longer cancels: a slip is forgiven
       await gesture.moveBy(const Offset(-80, 0));
+      await tester.pump();
+      expect(bar, findsOneWidget);
+      await gesture.moveBy(const Offset(-70, 0));
       await tester.pump();
       await tester.pump();
       expect(bar, findsNothing);

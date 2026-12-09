@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../l10n/strings.dart';
 import '../node/attachment_fields.dart';
@@ -24,6 +22,7 @@ import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import 'chats_screen.dart' show shortAddress;
 import 'remote_attachment.dart';
+import 'voice_message.dart';
 
 /// What the attach sheet or the desktop attach menu picked.
 enum AttachChoice { camera, gallery, file, contact }
@@ -327,7 +326,14 @@ class MessageBubbleFrame extends ConsumerWidget {
         break;
       }
     }
-    var caption = text;
+    // An attachment sent without a caption carries "📎 name" lines as its
+    // text for clients that show no files; here the file shows itself.
+    final names = {for (final f in files) '📎 ${f.name}'};
+    var caption = text
+        .split('\n')
+        .where((line) => !names.contains(line.trim()))
+        .join('\n')
+        .trim();
     for (final f in files) {
       final contact = f.kind == AttachmentKind.contact
           ? readContactAttachment(f)
@@ -539,17 +545,20 @@ class AttachmentCard extends StatelessWidget {
         ),
       );
     }
-    final voice =
-        file.kind == AttachmentKind.voice &&
-        codec2ModeForVoiceFile(file.name) != null;
+    if (file.kind == AttachmentKind.voice &&
+        codec2ModeForVoiceFile(file.name) != null) {
+      return VoiceMessage(
+        key: ValueKey('voice-message-$messageId'),
+        file: file,
+        out: out,
+      );
+    }
     return _FileRow(
       key: ValueKey('file-card-$messageId-${file.name}'),
-      icon: voice ? KIcons.play : KIcons.file,
-      title: voice ? s.t('attach_voice_title') : file.name,
-      subtitle: voice ? null : formatBytes(s, file.bytes.length),
-      onTap: voice
-          ? () => _playVoice(context, file)
-          : () => saveAttachment(context, file),
+      icon: KIcons.file,
+      title: file.name,
+      subtitle: formatBytes(s, file.bytes.length),
+      onTap: () => saveAttachment(context, file),
     );
   }
 }
@@ -808,53 +817,6 @@ class _PhotoViewerState extends State<PhotoViewer> {
         ),
       ),
     );
-  }
-}
-
-Future<void> _playVoice(BuildContext context, MessageAttachment file) async {
-  final player = AudioPlayer();
-  Directory? temporary;
-  try {
-    final bytes = await compute(playableVoice, file);
-    if (bytes == null) {
-      throw StateError('unsupported Codec2 recording');
-    }
-    if (!context.mounted) return;
-    temporary = await (await getTemporaryDirectory()).createTemp(
-      'kestrel-voice-',
-    );
-    final wav = await File('${temporary.path}/voice.wav').writeAsBytes(bytes);
-    await player.play(DeviceFileSource(wav.path, mimeType: 'audio/wav'));
-    if (!context.mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(Strings.of(ctx).t('attach_voice_title')),
-        content: StreamBuilder<Duration>(
-          stream: player.onPositionChanged,
-          builder: (_, value) {
-            final seconds = value.data?.inSeconds ?? 0;
-            return Text(
-              '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}',
-            );
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
-          ),
-        ],
-      ),
-    );
-  } on Object {
-    if (context.mounted) _showAttachmentError(context);
-  } finally {
-    try {
-      await player.dispose();
-    } finally {
-      if (temporary != null) await temporary.delete(recursive: true);
-    }
   }
 }
 
