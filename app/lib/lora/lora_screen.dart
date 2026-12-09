@@ -327,6 +327,7 @@ Future<bool> showLoraRegs(BuildContext context, {bool enabling = false}) async {
       ('863–870', 'lora_regs_eu_other', 14),
       ('433', 'lora_regs_eu', 10),
       ('902–928', 'lora_regs_us', 30),
+      ('915–928', 'lora_regs_br', 30),
     ];
     return KDialog(
       key: const ValueKey('lora-regs-dialog'),

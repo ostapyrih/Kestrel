@@ -12,8 +12,11 @@ enum LoraKind { ble, usb }
 ///
 /// EU short-range devices (ERC Rec. 70-03 Annex 1, also used in Ukraine):
 /// 869.4-869.65 MHz 500 mW ERP (27 dBm), the rest of 863-870 MHz 25 mW
-/// (14 dBm), 433.05-434.79 MHz 10 mW (10 dBm). US 902-928 MHz: 30 dBm
-/// (FCC 15.247). Anything else: 14 dBm. ERP counts the antenna gain, so an
+/// (14 dBm), 433.05-434.79 MHz 10 mW (10 dBm). 902-928 MHz: 30 dBm
+/// (FCC 15.247 in the US, ISED RSS-247 in Canada; Brazil's ANATEL allows the
+/// same in 902-907.5 and 915-928 MHz). FCC 15.247 gives non-hopping digital
+/// modulation 30 dBm only from 500 kHz of bandwidth, which is why the
+/// Americas presets use 500 kHz. Anything else: 14 dBm. ERP counts the antenna gain, so an
 /// antenna above ~2 dBi needs a lower setting.
 int legalMaxTxPower(int frequency) {
   if (frequency >= 869400000 && frequency <= 869650000) return 27;
@@ -109,7 +112,51 @@ class LoraPreset {
     airtimeLimit: 10,
   );
 
-  static const all = [eu869, eu869Narrow, reticulumEu, faster, longer];
+  /// The Americas: 917.5 MHz, 500 kHz, SF10, CR 4/5, 30 dBm, no duty
+  /// cycle. 500 kHz is the minimum bandwidth FCC 15.247 allows 30 dBm for
+  /// without frequency hopping (Meshtastic's US default became LongTurbo,
+  /// 500 kHz, in 2.8 for this reason); SF10 at 500 kHz reaches about as far
+  /// as the EU default (SF8 at 125 kHz) and is a bit faster. 917.25-917.75
+  /// MHz lies in 915-928 MHz, the band the US, Canada, Mexico, Brazil and
+  /// most of Latin America share, between the LoRaWAN US915 uplink
+  /// (902.3-914.9 MHz) and downlink (923.3-927.5 MHz) channels and away from
+  /// the Meshtastic (906.875, 908.75 MHz) and MeshCore (910.525 MHz) US
+  /// defaults.
+  static const americas = LoraPreset('americas', 917500000, 500000, 10, 5, 30);
+
+  /// Same channel as [americas], slower and longer range (SF12).
+  static const americasLonger = LoraPreset(
+    'americas_longer',
+    917500000,
+    500000,
+    12,
+    5,
+    30,
+  );
+
+  /// The channel US Reticulum communities use (Reticulum wiki, "Popular
+  /// RNode Settings": Portsmouth NH, Olympia WA, Chicago IL): 914.875 MHz,
+  /// 125 kHz, SF8, CR 4/5. Not inside Brazil's bands. Whether 125 kHz
+  /// without hopping may use 30 dBm under FCC 15.247 is disputed.
+  static const usReticulum = LoraPreset(
+    'us_reticulum',
+    914875000,
+    125000,
+    8,
+    5,
+    30,
+  );
+
+  static const all = [
+    eu869,
+    eu869Narrow,
+    reticulumEu,
+    faster,
+    longer,
+    americas,
+    americasLonger,
+    usReticulum,
+  ];
   static const custom = 'custom';
 
   RNodeConfig toConfig() => RNodeConfig(
