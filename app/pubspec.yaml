@@ -71,6 +71,7 @@ dependencies:
   hooks: ^2.2.0
   native_toolchain_c: ^0.19.6
   image_picker: ^1.2.4
+  flutter_soloud: ^5.5.2
 
 dev_dependencies:
   flutter_test:

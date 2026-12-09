@@ -13,4 +13,10 @@ Python scripts using the reference `rns` / `lxmf` packages (pinned in `requireme
 python -m venv tools/.venv
 tools/.venv/bin/pip install -r tools/requirements.txt   # Windows: tools\.venv\Scripts\pip
 tools/.venv/bin/python tools/gen_vectors.py
+# optional: the LXST reference telephone for the call interop test
+tools/.venv/bin/pip install --no-deps -r tools/requirements-lxst.txt
 ```
+
+`it/lxst_peer.py` runs the reference LXST 0.6 `Telephone` with its audio stack
+stubbed, so `packages/reticulum/test/integration/lxst_test.dart` checks call
+signalling, profile negotiation and the frame format against the Python code.

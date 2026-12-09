@@ -200,6 +200,9 @@ jobs:
         run: |
           python -m venv tools/.venv
           tools/.venv/bin/pip install -r tools/requirements.txt
+          # LXST telephony for the call interop test; its audio libraries are
+          # stubbed by tools/it/lxst_peer.py, so skip them
+          tools/.venv/bin/pip install --no-deps -r tools/requirements-lxst.txt
       - run: dart pub get
       - run: dart analyze --fatal-infos
       - name: Regenerate golden vectors and fail on drift
