@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.1.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.0.0...app-v2.1.0) (2026-12-09)
+
+
+### Features
+
+* **app:** Telegram-style desktop dock instead of the side rail ([#180](https://github.com/ostapyrih/Kestrel/issues/180)) ([ba05ada](https://github.com/ostapyrih/Kestrel/commit/ba05adaca9319aa39d85c1e2e9171231ff43196a))
+
+
+### Bug Fixes
+
+* **app:** start the Mac microphone reliably and say why when it can't ([#179](https://github.com/ostapyrih/Kestrel/issues/179)) ([7dcbe48](https://github.com/ostapyrih/Kestrel/commit/7dcbe488dbab0db4f434a9e5ff507cbca970e12b))
+
 ## [2.0.0](https://github.com/ostapyrih/Kestrel/compare/app-v1.4.0...app-v2.0.0) (2026-12-08)
 
 
