@@ -13,8 +13,12 @@ import '../storage/message_attachment.dart';
 abstract interface class VoiceInput {
   Future<bool> hasPermission();
 
-  /// 16-bit little-endian mono PCM at [voiceSampleRate].
-  Future<Stream<Uint8List>> start();
+  /// Ids of the microphones the system offers; empty when there is none.
+  Future<List<String>> devices();
+
+  /// 16-bit little-endian mono PCM at [voiceSampleRate], from [device] or
+  /// the system's default input.
+  Future<Stream<Uint8List>> start({String? device});
   Future<void> stop();
   Future<void> dispose();
 }
@@ -26,11 +30,17 @@ class RecordVoiceInput implements VoiceInput {
   Future<bool> hasPermission() => _recorder.hasPermission();
 
   @override
-  Future<Stream<Uint8List>> start() => _recorder.startStream(
-    const RecordConfig(
+  Future<List<String>> devices() async => [
+    for (final device in await _recorder.listInputDevices()) device.id,
+  ];
+
+  @override
+  Future<Stream<Uint8List>> start({String? device}) => _recorder.startStream(
+    RecordConfig(
       encoder: AudioEncoder.pcm16bits,
       sampleRate: voiceSampleRate,
       numChannels: 1,
+      device: device == null ? null : InputDevice(id: device, label: ''),
     ),
   );
 
@@ -45,6 +55,21 @@ class RecordVoiceInput implements VoiceInput {
 
 class VoicePermissionDenied implements Exception {
   const VoicePermissionDenied();
+}
+
+/// The system has no microphone (a Mac mini, or a MacBook with its lid
+/// closed and nothing plugged in).
+class VoiceNoMicrophone implements Exception {
+  const VoiceNoMicrophone();
+}
+
+/// The microphone is there but would not record.
+class VoiceMicrophoneFailed implements Exception {
+  const VoiceMicrophoneFailed(this.cause);
+  final Object? cause;
+
+  @override
+  String toString() => 'VoiceMicrophoneFailed: $cause';
 }
 
 /// Makes the chat composer's recorder (tests swap the microphone).
@@ -137,7 +162,8 @@ class VoiceRecordController extends ChangeNotifier {
         throw const VoicePermissionDenied();
       }
       if (_input != input) return;
-      final stream = await input.start();
+      final stream = await _open(input);
+      if (stream == null) return;
       if (_input != input) {
         await input.stop();
         return;
@@ -145,24 +171,61 @@ class VoiceRecordController extends ChangeNotifier {
       _subscription = stream.listen(
         _add,
         onError: (Object error) {
-          _error = error;
+          _error = VoiceMicrophoneFailed(error);
           unawaited(_stopInput());
+        },
+        onDone: () {
+          // The system ended the take (the input went away or failed).
+          // What was recorded stays to send; nothing at all is a failure.
+          if (_input != input || _state != VoiceRecordState.recording) return;
+          if (_bytes == 0) _error = const VoiceMicrophoneFailed('no sound');
+          _state = VoiceRecordState.full;
+          notifyListeners();
         },
       );
       _state = VoiceRecordState.recording;
       notifyListeners();
     } on Object {
-      // A cancel meanwhile disposes the input itself (see [_close]).
-      if (_input == input) {
-        _input = null;
-        _reset();
-        notifyListeners();
-        await input.dispose();
-      }
+      // A cancel meanwhile disposes the input itself (see [_close]), and
+      // nobody waits for this recording any more.
+      if (_input != input) return;
+      _input = null;
+      _reset();
+      notifyListeners();
+      await input.dispose();
       rethrow;
     } finally {
       completer.complete();
     }
+  }
+
+  /// Opens the default input, then each other microphone in turn: the
+  /// default can be one that does not record (a virtual device, a closed
+  /// MacBook lid, a headset that just went away). Null after a cancel.
+  Future<Stream<Uint8List>?> _open(VoiceInput input) async {
+    Object failure;
+    try {
+      return await input.start();
+    } on Object catch (e) {
+      failure = e;
+    }
+    List<String> devices;
+    try {
+      devices = await input.devices();
+    } on Object {
+      devices = const [];
+    }
+    if (_input != input) return null;
+    if (devices.isEmpty) throw const VoiceNoMicrophone();
+    for (final device in devices) {
+      if (_input != input) return null;
+      try {
+        return await input.start(device: device);
+      } on Object catch (e) {
+        failure = e;
+      }
+    }
+    throw VoiceMicrophoneFailed(failure);
   }
 
   void lock() {
@@ -231,7 +294,7 @@ class VoiceRecordController extends ChangeNotifier {
     try {
       await input.stop();
     } on Object catch (error) {
-      _error ??= error;
+      _error ??= VoiceMicrophoneFailed(error);
     }
   }
 
