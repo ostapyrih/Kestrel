@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.3.0...app-v2.4.0) (2026-12-09)
+
+
+### Features
+
+* **app:** LoRa presets for the Americas ([#189](https://github.com/ostapyrih/Kestrel/issues/189)) ([a46f9eb](https://github.com/ostapyrih/Kestrel/commit/a46f9ebb06cc2d9eec2fb7fe38d6e757f1ff9b70))
+
 ## [2.3.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.2.0...app-v2.3.0) (2026-12-09)
 
 
