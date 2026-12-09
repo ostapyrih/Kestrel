@@ -15,6 +15,7 @@ import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import '../storage/repo.dart' show shortHash;
+import '../theme/notices.dart';
 
 /// Who you are on the network: name, address, public key and QR, and the
 /// key itself (export, import, new address). Shared by all devices of the
@@ -40,13 +41,12 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
   Future<void> _copy(String v) async {
     await Clipboard.setData(ClipboardData(text: v));
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(Strings.of(context).t('copied'))));
+    showNotice(context, Strings.of(context).t('copied'));
   }
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    showNotice(context, text);
   }
 
   Future<bool> _confirm({

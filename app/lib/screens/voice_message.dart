@@ -13,6 +13,7 @@ import '../node/voice_attachment.dart';
 import '../storage/message_attachment.dart';
 import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_theme.dart';
+import '../theme/notices.dart';
 
 /// Plays a voice message's WAV (replaced in tests).
 abstract interface class VoicePlayback {
@@ -25,31 +26,71 @@ abstract interface class VoicePlayback {
 }
 
 class AudioVoicePlayback implements VoicePlayback {
-  final _player = AudioPlayer();
+  AudioPlayer _player = AudioPlayer();
+  final _positions = StreamController<Duration>.broadcast();
+  final _completed = StreamController<void>.broadcast();
+  final _subscriptions = <StreamSubscription<void>>[];
   Directory? _temporary;
-  String? _path;
   Uint8List? _wav;
 
-  @override
-  Stream<Duration> get position => _player.onPositionChanged;
+  AudioVoicePlayback() {
+    _listen();
+  }
+
+  void _listen() {
+    _subscriptions
+      ..add(_player.onPositionChanged.listen(_positions.add))
+      ..add(_player.onPlayerComplete.listen(_completed.add));
+  }
 
   @override
-  Stream<void> get completed => _player.onPlayerComplete;
+  Stream<Duration> get position => _positions.stream;
+
+  @override
+  Stream<void> get completed => _completed.stream;
 
   @override
   Future<void> play(Uint8List wav, {Duration from = Duration.zero}) async {
+    try {
+      await _start(wav, from);
+    } on Object catch (e) {
+      // A player that failed to open a source can stay stuck (AVPlayer
+      // keeps its failed item): start over once with a fresh one.
+      debugPrint('voice playback failed, retrying: $e');
+      await _reset();
+      await _start(wav, from);
+    }
+  }
+
+  Future<void> _start(Uint8List wav, Duration from) async {
     if (!identical(wav, _wav)) {
       _temporary ??= await (await getTemporaryDirectory()).createTemp(
         'kestrel-voice-',
       );
       final file = await File('${_temporary!.path}/voice.wav')
-          .writeAsBytes(wav);
-      _path = file.path;
+          .writeAsBytes(wav, flush: true);
+      // No MIME override: the .wav extension is enough, and AVFoundation
+      // refuses some overrides on macOS.
+      await _player.setSource(DeviceFileSource(file.path));
       _wav = wav;
-      await _player.setSource(DeviceFileSource(_path!, mimeType: 'audio/wav'));
     }
     if (from > Duration.zero) await _player.seek(from);
     await _player.resume();
+  }
+
+  Future<void> _reset() async {
+    for (final s in _subscriptions) {
+      unawaited(s.cancel());
+    }
+    _subscriptions.clear();
+    _wav = null;
+    try {
+      await _player.dispose();
+    } on Object {
+      // already broken
+    }
+    _player = AudioPlayer();
+    _listen();
   }
 
   @override
@@ -57,9 +98,14 @@ class AudioVoicePlayback implements VoicePlayback {
 
   @override
   Future<void> dispose() async {
+    for (final s in _subscriptions) {
+      unawaited(s.cancel());
+    }
     try {
       await _player.dispose();
     } finally {
+      unawaited(_positions.close());
+      unawaited(_completed.close());
       await _temporary?.delete(recursive: true);
     }
   }
@@ -189,12 +235,15 @@ class _VoiceMessageState extends ConsumerState<VoiceMessage> {
     });
     try {
       await _ensurePlayer().play(preview.wav, from: _position);
-    } on Object {
+    } on Object catch (e) {
+      debugPrint('voice playback failed: $e');
       if (!mounted) return;
       if (identical(_playing, this)) _playing = null;
       setState(() => _isPlaying = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(Strings.of(context).t('attachment_failed'))),
+      showNotice(
+        context,
+        Strings.of(context).t('voice_play_failed'),
+        error: true,
       );
     }
   }

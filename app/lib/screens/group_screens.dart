@@ -13,6 +13,7 @@ import '../theme/kestrel_widgets.dart';
 import '../providers.dart';
 import 'bridge_setup_screen.dart';
 import 'settings_screen.dart' show DeviceNameField;
+import '../theme/notices.dart';
 
 /// Progress of the history backfill on a freshly paired device (null while
 /// no backfill runs). Polled: the runtime starts and stops with the router.
@@ -126,11 +127,9 @@ class _MyDevicesState extends ConsumerState<MyDevicesScreen> {
 
   Future<void> _sync() async {
     final s = Strings.of(context);
-    final messenger = ScaffoldMessenger.of(context);
+    final notice = noticesOf(context);
     await ref.read(nodeProvider).catchUp(force: true);
-    messenger.showSnackBar(
-      SnackBar(content: Text(s.t('group_sync_now_started'))),
-    );
+    notice(s.t('group_sync_now_started'));
   }
 
   @override

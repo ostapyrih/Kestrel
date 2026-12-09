@@ -11,6 +11,7 @@ import 'lora_model.dart';
 import 'lora_providers.dart';
 import 'lora_service.dart';
 import 'lora_strings.dart';
+import '../theme/notices.dart';
 
 String _trim(double v) {
   var s = v.toStringAsFixed(6);
@@ -942,8 +943,7 @@ class _ChannelFormState extends ConsumerState<_ChannelForm> {
     if (next == null) return;
     await ref.read(loraControllerProvider).update(next);
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(lt(context, 'lora_applied'))));
+    showNotice(context, lt(context, 'lora_applied'));
   }
 
   void _pickPreset(LoraSettings s, String id) => setState(() {

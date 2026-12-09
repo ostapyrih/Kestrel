@@ -11,6 +11,7 @@ import 'add_device_screen.dart';
 import 'bridge_widgets.dart';
 import '../theme/kestrel_widgets.dart';
 import 'widgets.dart';
+import '../theme/notices.dart';
 
 /// Settings -> My devices: the device registry of the bridge.
 class DevicesScreen extends ConsumerStatefulWidget {
@@ -37,9 +38,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
 
   void _toast(Object e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(bridgeErrorText(Strings.of(context), e))),
-    );
+    showNotice(context, bridgeErrorText(Strings.of(context), e), error: true);
   }
 
   Future<void> _rename(DeviceRecord d) async {

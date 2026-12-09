@@ -21,6 +21,7 @@ import 'group_screens.dart' show agoText;
 import 'home_shell.dart';
 import 'nodes_map_screen.dart';
 import 'propagation_nodes_screen.dart';
+import '../theme/notices.dart';
 
 /// A filter of the Nodes tab: everything, or one [HeardKind].
 typedef NodesQuery = ({HeardKind? kind, String search});
@@ -116,8 +117,7 @@ Future<void> openHeard(BuildContext context, WidgetRef ref, HeardRow r) async {
         );
       } on Object {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(s.t('nodes_open_failed'))));
+        showNotice(context, s.t('nodes_open_failed'), error: true);
       }
     case HeardKind.page:
       ref
@@ -130,8 +130,7 @@ Future<void> openHeard(BuildContext context, WidgetRef ref, HeardRow r) async {
         MaterialPageRoute<void>(builder: (_) => const PropagationNodesScreen()),
       );
     case HeardKind.hub:
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('nodes_hub_soon'))));
+      showNotice(context, s.t('nodes_hub_soon'), error: true);
   }
 }
 
@@ -394,8 +393,7 @@ class _NodeDetail extends ConsumerWidget {
     Future<void> copy() async {
       await Clipboard.setData(ClipboardData(text: h));
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('nodes_copied'))));
+      showNotice(context, s.t('nodes_copied'));
     }
 
     return ListView(

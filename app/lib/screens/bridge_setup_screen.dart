@@ -9,6 +9,7 @@ import '../l10n/strings.dart';
 import '../theme/kestrel_widgets.dart';
 import '../providers.dart';
 import 'bridge_widgets.dart';
+import '../theme/notices.dart';
 
 /// Camera scanning exists on phones and Macs; Windows and Linux paste the
 /// text.
@@ -90,8 +91,7 @@ class _BridgeSetupScreenState extends ConsumerState<BridgeSetupScreen> {
         // invite QR: configures the bridge address and redeems the token
         await ref.read(bridgeProvider).redeemInvite(text);
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(SnackBar(content: Text(s.t('invite_joined'))));
+          showNotice(context, s.t('invite_joined'));
           Navigator.of(context).pop(true);
         }
         return;

@@ -23,6 +23,7 @@ import '../theme/kestrel_widgets.dart';
 import 'chats_screen.dart' show shortAddress;
 import 'remote_attachment.dart';
 import 'voice_message.dart';
+import '../theme/notices.dart';
 
 /// What the attach sheet or the desktop attach menu picked.
 enum AttachChoice { camera, gallery, file, contact }
@@ -821,7 +822,5 @@ class _PhotoViewerState extends State<PhotoViewer> {
 }
 
 void _showAttachmentError(BuildContext context) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(Strings.of(context).t('attachment_failed'))),
-  );
+  showNotice(context, Strings.of(context).t('attachment_failed'), error: true);
 }

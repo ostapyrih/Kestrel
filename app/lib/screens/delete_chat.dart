@@ -8,6 +8,7 @@ import '../l10n/strings.dart';
 import '../providers.dart';
 import '../storage/repo.dart';
 import 'bridge_widgets.dart';
+import '../theme/notices.dart';
 
 /// Upper bound for the whole delete action (the bridge call has its own,
 /// shorter timeout).
@@ -196,9 +197,7 @@ Future<bool> deleteChatsFlow(
   } on Object catch (e) {
     closeProgress();
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(bridgeErrorText(Strings.of(context), e))),
-      );
+      showNotice(context, bridgeErrorText(Strings.of(context), e), error: true);
     }
     return false;
   }

@@ -10,6 +10,7 @@ import '../providers.dart';
 import 'bridge_widgets.dart';
 import '../theme/kestrel_widgets.dart';
 import 'widgets.dart';
+import '../theme/notices.dart';
 
 /// RRC rooms of account A (read and write through the bridge).
 class RoomsScreen extends ConsumerStatefulWidget {
@@ -103,9 +104,7 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
 
   void _toast(Object e) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(bridgeErrorText(Strings.of(context), e))),
-    );
+    showNotice(context, bridgeErrorText(Strings.of(context), e), error: true);
   }
 
   Future<void> _load() async {

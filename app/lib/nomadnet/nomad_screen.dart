@@ -18,6 +18,7 @@ import 'micron/micron_view.dart';
 import 'nomad_providers.dart';
 import 'nomad_store.dart';
 import 'nomad_strings.dart';
+import '../theme/notices.dart';
 
 /// Human readable size (`12 B`, `3.4 KB`, `1.2 MB`).
 String formatBytes(int n) {
@@ -166,9 +167,7 @@ class _NomadScreenState extends ConsumerState<NomadScreen> {
       );
     } on Object {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(nt(context, 'nn_open_chat_failed'))),
-      );
+      showNotice(context, nt(context, 'nn_open_chat_failed'), error: true);
     }
   }
 

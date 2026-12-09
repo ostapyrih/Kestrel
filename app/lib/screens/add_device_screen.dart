@@ -13,6 +13,7 @@ import '../theme/kestrel_widgets.dart';
 import '../providers.dart';
 import 'bridge_setup_screen.dart';
 import 'bridge_widgets.dart';
+import '../theme/notices.dart';
 
 /// "Add a device". The default on a trusted device is an invite QR that the
 /// new device scans (it joins in one step). "Other options" keeps the older
@@ -209,10 +210,10 @@ class _InvitePaneState extends ConsumerState<InvitePane> {
             icon: const Icon(Icons.copy, size: 16),
             label: Text(s.t('pair_copy_code')),
             onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
+              final notice = noticesOf(context);
               final copied = s.t('copied');
               await Clipboard.setData(ClipboardData(text: inv.text));
-              messenger.showSnackBar(SnackBar(content: Text(copied)));
+              notice(copied);
             },
           ),
         ],
@@ -351,10 +352,10 @@ class _NewDevicePaneState extends ConsumerState<NewDevicePane> {
             icon: const Icon(Icons.copy, size: 16),
             label: Text(s.t('pair_copy_code')),
             onPressed: () async {
-              final messenger = ScaffoldMessenger.of(context);
+              final notice = noticesOf(context);
               final copied = s.t('copied');
               await Clipboard.setData(ClipboardData(text: _code!));
-              messenger.showSnackBar(SnackBar(content: Text(copied)));
+              notice(copied);
             },
           ),
         ],
@@ -436,8 +437,7 @@ class _ApproveDevicePaneState extends ConsumerState<ApproveDevicePane> {
     try {
       await ref.read(bridgeProvider).approveDevice(d, field: choice.field);
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(s.t('pair_added'))));
+      showNotice(context, s.t('pair_added'));
       Navigator.of(context).pop();
     } on Object catch (e) {
       if (mounted) setState(() => _error = bridgeErrorText(s, e));
