@@ -326,16 +326,18 @@ class _NodesScreenState extends ConsumerState<NodesScreen> {
                   ),
           ),
           Expanded(
-            child: _map
-                ? const NodesMapView()
-                : sel == null
-                ? Center(
-                    child: Text(
-                      s.t('nodes_pick'),
-                      style: TextStyle(color: c.muted),
-                    ),
-                  )
-                : _NodeDetail(row: sel),
+            child: DesktopMainCard(
+              child: _map
+                  ? const NodesMapView()
+                  : sel == null
+                  ? Center(
+                      child: Text(
+                        s.t('nodes_pick'),
+                        style: TextStyle(color: c.muted),
+                      ),
+                    )
+                  : _NodeDetail(row: sel),
+            ),
           ),
         ],
       ),

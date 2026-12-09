@@ -76,9 +76,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         ),
         Expanded(
-          child: KeyedSubtree(
-            key: ValueKey('settings-pane-${_area.name}'),
-            child: settingsPage(_area),
+          child: DesktopMainCard(
+            child: KeyedSubtree(
+              key: ValueKey('settings-pane-${_area.name}'),
+              child: settingsPage(_area),
+            ),
           ),
         ),
       ],

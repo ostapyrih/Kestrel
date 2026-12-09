@@ -89,7 +89,15 @@ class UpdateHost extends ConsumerWidget {
               ),
             ),
           ),
-        Expanded(child: child ?? const SizedBox.shrink()),
+        // the banner already sits under the status bar / window buttons:
+        // the app below must not leave that room a second time
+        Expanded(
+          child: MediaQuery.removePadding(
+            context: context,
+            removeTop: true,
+            child: child ?? const SizedBox.shrink(),
+          ),
+        ),
       ],
     );
   }

@@ -42,7 +42,7 @@ Rules for every step:
       on Чати, LoRa dot when a radio is connected; each tab keeps its state, pages opened from
       a tab cover the tab bar (as in the mockups)
 - [x] Desktop: no side rail or logo; each section's left column is a rounded side card
-      (`DesktopSideCard`) with a frosted icon dock floating over its bottom (Ctrl+1…5, ⌘ on
+      (`DesktopSideCard`), the content beside it a matching card (`DesktopMainCard`), with a frosted icon dock floating over its bottom (Ctrl+1…5, ⌘ on
       macOS); sections keep their own list + content panes (chats: list + chat)
 - [x] Notification taps open the Chats section and the chat
 - [x] Nodes section as a placeholder until R6; Pages and Settings buttons leave the chat list
