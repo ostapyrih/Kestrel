@@ -38,7 +38,7 @@ class NodeBackgroundSession implements BackgroundSession {
     final repo = Repo(adb);
     final rnsDir = Directory(p.join(dir.path, 'rns'));
     await rnsDir.create(recursive: true);
-    final secrets = SecureSecretStore();
+    final secrets = platformSecretStore(dir);
     final node = NodeService(
       repo: repo,
       secrets: secrets,

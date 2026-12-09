@@ -89,7 +89,7 @@ Future<void> main() async {
   await rnsDir.create(recursive: true);
   final SecretStore secrets = devDir != null && devDir.isNotEmpty
       ? MemorySecretStore()
-      : SecureSecretStore();
+      : platformSecretStore(dir);
   final node = NodeService(
     repo: repo,
     secrets: secrets,
