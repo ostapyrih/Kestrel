@@ -40,7 +40,7 @@ void main() {
     await FileSecretStore(file).write('k', 'v');
     final mode = (await file.stat()).mode & 0x1ff;
     expect(mode, 0x180); // 0600
-  });
+  }, skip: Platform.isWindows ? 'no POSIX file modes' : false);
 
   test('copies old keychain items once, then never asks again', () async {
     final old = _CountingStore()..data['g'] = 'G';
