@@ -231,7 +231,11 @@ void main() {
   });
 
   test('node enforces the stamp cost: a too cheap stamp is rejected', () async {
+    // A cost-0 stamp is random: it meets the node's minimum (cost minus
+    // flexibility) by chance with probability 2^-minimum. The default node
+    // (13, flex 3) accepted one in ~1000 runs; at 32 that never happens.
     await start(
+      nodeArgs: ['--pn-cost', '32'],
       config: const LxmRouterConfig(
         processInterval: Duration(milliseconds: 200),
         autoSync: false,
