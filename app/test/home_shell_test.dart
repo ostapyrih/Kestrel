@@ -5,6 +5,7 @@ import 'package:kestrel/main.dart';
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/screens/chats_screen.dart';
 import 'package:kestrel/screens/home_shell.dart';
+import 'package:kestrel/theme/kestrel_lists.dart';
 import 'package:kestrel/screens/nodes_screen.dart';
 import 'package:kestrel/screens/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -106,15 +107,26 @@ void main() {
     await show(tester, size: const Size(1280, 800));
     expect(find.byKey(const ValueKey('dock-chats')), findsOneWidget);
     expect(find.byKey(const ValueKey('tab-chats')), findsNothing);
-    // no side rail: the sections take the full width, the dock sits below
+    // no side rail: the sections take the full width; the dock floats
+    // over the bottom of the side card, centred on it
     final chatsLeft = tester.getTopLeft(find.byType(ChatsScreen)).dx;
     expect(chatsLeft, 0);
+    final card = tester.getRect(find.byType(DesktopSideCard).first);
     final dock = tester.getRect(find.byType(SectionDock));
-    expect(tester.getBottomLeft(find.byType(ChatsScreen)).dy, dock.top);
-    expect(dock.bottom, 800);
+    expect(dock.bottom, lessThan(card.bottom));
+    expect(
+      dock.bottom,
+      greaterThan(card.bottom - DesktopSideCard.dockClearance),
+    );
+    expect(dock.left, greaterThanOrEqualTo(card.left));
+    expect(dock.right, lessThanOrEqualTo(card.right));
     expect(
       tester.getCenter(find.byKey(const ValueKey('dock-browser'))).dx,
-      closeTo(640, 1),
+      closeTo(
+        DesktopSideCard.margin +
+            (DesktopListPane.width - DesktopSideCard.margin) / 2,
+        1,
+      ),
     );
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);

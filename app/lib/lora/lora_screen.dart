@@ -118,112 +118,124 @@ class _DesktopLora extends ConsumerWidget {
       ),
       child: child,
     );
-    // the header and the numbers stay put; the heard list and the channel
-    // card fill the window and scroll on their own
+    // the heard list is the section's side card (under the dock), the
+    // header, the numbers and the channel fill the rest of the window
     return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(36, 28, 36, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    lt(context, 'lora_tab'),
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.5,
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DesktopSideCard(
+            child: Builder(
+              builder: (context) => Padding(
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(lt(context, 'lora_heard'), style: _h2),
+                    const SizedBox(height: 4),
+                    Text(
+                      _heardCount(context, heard.length),
+                      key: const ValueKey('lora-heard-count'),
+                      style: TextStyle(color: c.muted, fontSize: 13),
                     ),
-                  ),
-                ),
-                StatusChip(
-                  chip,
-                  key: const ValueKey('lora-pick-device'),
-                  dot: on,
-                  tone: on && view.connected ? ChipTone.lora : ChipTone.plain,
-                  onTap: () => changeLoraDevice(context, view),
-                ),
-                const SizedBox(width: 12),
-                OutlinedButton(
-                  key: const ValueKey('lora-enable'),
-                  onPressed: () => toggleLora(context, view, !s.enabled),
-                  child: Text(
-                    lt(context, s.enabled ? 'lora_disconnect' : 'lora_connect'),
-                  ),
-                ),
-              ],
-            ),
-            if (error != null) ...[
-              const SizedBox(height: 8),
-              _ErrorText(error),
-            ],
-            if (tiles.isNotEmpty) ...[
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  for (final (i, t) in tiles.indexed) ...[
-                    if (i > 0) const SizedBox(width: 12),
-                    Expanded(
-                      child: card(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              t.label,
-                              style: TextStyle(color: c.muted, fontSize: 12.5),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              t.value,
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w600,
-                                color: c.lora,
-                                fontFamily: kestrelMonoFamily,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              t.hint,
-                              style: TextStyle(color: c.muted, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    if (heard.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Expanded(child: _HeardList(heard: heard)),
+                    ],
                   ],
-                ],
+                ),
               ),
-            ],
-            const SizedBox(height: 18),
-            Expanded(
-              child: Row(
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(26, 28, 36, 20),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  SizedBox(
-                    width: DesktopListPane.width,
-                    child: card(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(lt(context, 'lora_heard'), style: _h2),
-                          const SizedBox(height: 4),
-                          Text(
-                            _heardCount(context, heard.length),
-                            key: const ValueKey('lora-heard-count'),
-                            style: TextStyle(color: c.muted, fontSize: 13),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          lt(context, 'lora_tab'),
+                          style: const TextStyle(
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.5,
                           ),
-                          if (heard.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Expanded(child: _HeardList(heard: heard)),
-                          ],
-                        ],
+                        ),
                       ),
-                    ),
+                      StatusChip(
+                        chip,
+                        key: const ValueKey('lora-pick-device'),
+                        dot: on,
+                        tone: on && view.connected
+                            ? ChipTone.lora
+                            : ChipTone.plain,
+                        onTap: () => changeLoraDevice(context, view),
+                      ),
+                      const SizedBox(width: 12),
+                      OutlinedButton(
+                        key: const ValueKey('lora-enable'),
+                        onPressed: () => toggleLora(context, view, !s.enabled),
+                        child: Text(
+                          lt(
+                            context,
+                            s.enabled ? 'lora_disconnect' : 'lora_connect',
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 16),
+                  if (error != null) ...[
+                    const SizedBox(height: 8),
+                    _ErrorText(error),
+                  ],
+                  if (tiles.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        for (final (i, t) in tiles.indexed) ...[
+                          if (i > 0) const SizedBox(width: 12),
+                          Expanded(
+                            child: card(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    t.label,
+                                    style: TextStyle(
+                                      color: c.muted,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    t.value,
+                                    style: TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w600,
+                                      color: c.lora,
+                                      fontFamily: kestrelMonoFamily,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    t.hint,
+                                    style: TextStyle(
+                                      color: c.muted,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 18),
                   Expanded(
                     child: card(
                       child: const SingleChildScrollView(
@@ -234,8 +246,8 @@ class _DesktopLora extends ConsumerWidget {
                 ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -841,7 +853,7 @@ class _HeardList extends StatelessWidget {
     final c = KestrelColors.of(context);
     return ListView.separated(
       key: const ValueKey('lora-heard-list'),
-      padding: EdgeInsets.zero,
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       itemCount: heard.length,
       separatorBuilder: (_, _) =>
           Divider(height: 1, thickness: 1, color: c.line),

@@ -248,12 +248,8 @@ class DesktopListPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = KestrelColors.of(context);
-    return Container(
-      width: width,
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(right: BorderSide(color: c.line)),
-      ),
+    final footer = this.footer;
+    return DesktopSideCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -289,9 +285,75 @@ class DesktopListPane extends StatelessWidget {
               ],
             ),
           ),
-          Expanded(child: child),
-          ?footer,
+          if (footer == null)
+            Expanded(child: child)
+          else ...[
+            // the footer sits above the dock; the list above it needs no room
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: child,
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom,
+              ),
+              child: footer,
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Desktop: the left column of a section (chat list, node list, settings
+/// areas, LoRa heard list) as a rounded card floating on the window, with
+/// the section dock over its bottom (`HomeShell`). The card hands its
+/// children a bottom padding of [dockClearance], so lists that take the
+/// padding from `MediaQuery` scroll their last row clear of the dock.
+class DesktopSideCard extends StatelessWidget {
+  const DesktopSideCard({super.key, required this.child});
+
+  final Widget child;
+
+  /// Gap between the card and the window edges.
+  static const margin = 10.0;
+  static const radius = 22.0;
+
+  /// Room the dock takes at the bottom of the card.
+  static const dockClearance = 76.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = KestrelColors.of(context);
+    final mq = MediaQuery.of(context);
+    final shape = BorderRadius.circular(radius);
+    return SizedBox(
+      width: DesktopListPane.width,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(margin, margin, 0, margin),
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: Border.all(color: c.line),
+            borderRadius: shape,
+          ),
+          child: ClipRRect(
+            borderRadius: shape,
+            child: ColoredBox(
+              color: c.surface,
+              child: MediaQuery(
+                data: mq.copyWith(
+                  padding: mq.padding.copyWith(bottom: dockClearance),
+                ),
+                child: child,
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

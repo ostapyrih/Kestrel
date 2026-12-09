@@ -131,12 +131,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           autofocus: true,
           child: Material(
             color: KestrelColors.of(context).bg,
-            // the sections fill the window above the dock, so their own
-            // bottom bars (the composer) stay clear of it
-            child: Column(
+            // the dock floats over the bottom of the section's side card
+            // (DesktopSideCard), as in Telegram for macOS
+            child: Stack(
               children: [
-                Expanded(child: pages),
-                SectionDock(selected: section, onSelect: go),
+                Positioned.fill(child: pages),
+                Positioned(
+                  left: DesktopSideCard.margin,
+                  width: DesktopListPane.width - DesktopSideCard.margin,
+                  bottom: DesktopSideCard.margin * 2,
+                  child: SectionDock(selected: section, onSelect: go),
+                ),
               ],
             ),
           ),
@@ -239,9 +244,13 @@ class _TabItem extends StatelessWidget {
     required this.badge,
     required this.dot,
     required this.onTap,
+    this.compact = false,
   });
 
   final HomeSection section;
+
+  /// Desktop dock: the icon alone (the name is in the tooltip).
+  final bool compact;
   final (String, String) labels;
   final bool selected;
   final int badge;
@@ -273,31 +282,33 @@ class _TabItem extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     KIcon(_icon(section), size: 22, color: fg),
-                    const SizedBox(height: 3),
-                    Text(
-                      labels.$1,
-                      maxLines: 1,
-                      overflow: TextOverflow.fade,
-                      softWrap: false,
-                      style: TextStyle(
-                        color: fg,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
+                    if (!compact) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        labels.$1,
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
               if (badge > 0)
                 Positioned(
-                  top: 0,
-                  right: 6,
+                  top: compact ? -2 : 0,
+                  right: compact ? 2 : 6,
                   child: CountBadge(badge, small: true),
                 ),
               if (dot)
                 Positioned(
-                  top: 6,
-                  right: 14,
+                  top: compact ? 4 : 6,
+                  right: compact ? 8 : 14,
                   child: Container(
                     key: const ValueKey('lora-dot'),
                     width: 8,
@@ -316,8 +327,9 @@ class _TabItem extends StatelessWidget {
   }
 }
 
-/// Desktop: the phone's glass tab bar as a dock along the bottom of the
-/// window, centred, with the Ctrl/⌘+digit shortcut in each tooltip.
+/// Desktop: a small frosted pill of section icons floating over the bottom
+/// of the section's side card, as in Telegram for macOS; each tooltip names
+/// the section and its Ctrl/⌘+digit shortcut.
 class SectionDock extends ConsumerWidget {
   const SectionDock({
     super.key,
@@ -328,7 +340,7 @@ class SectionDock extends ConsumerWidget {
   final HomeSection selected;
   final ValueChanged<HomeSection> onSelect;
 
-  static const itemWidth = 92.0;
+  static const itemSize = Size(54, 44);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -336,41 +348,36 @@ class SectionDock extends ConsumerWidget {
     final unread = ref.watch(unreadTotalProvider).value ?? 0;
     final loraOn = ref.watch(loraOnProvider);
     final mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-      child: Center(
-        heightFactor: 1,
-        child: GlassSurface(
-          frosted: true,
-          borderRadius: BorderRadius.circular(34),
-          padding: const EdgeInsets.all(6),
-          child: SizedBox(
-            height: 56,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final (i, sec) in HomeSection.values.indexed) ...[
-                  if (i > 0) const SizedBox(width: 2),
-                  Tooltip(
-                    message: '${_labels(s, sec).$2} ($mod${i + 1})',
-                    waitDuration: const Duration(milliseconds: 500),
-                    child: SizedBox(
-                      width: itemWidth,
-                      child: _TabItem(
-                        key: ValueKey('dock-${sec.name}'),
-                        section: sec,
-                        labels: _labels(s, sec),
-                        selected: sec == selected,
-                        badge: sec == HomeSection.chats ? unread : 0,
-                        dot: sec == HomeSection.lora && loraOn,
-                        onTap: () => onSelect(sec),
-                      ),
-                    ),
+    return Center(
+      heightFactor: 1,
+      child: GlassSurface(
+        frosted: true,
+        borderRadius: BorderRadius.circular(28),
+        padding: const EdgeInsets.all(6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, sec) in HomeSection.values.indexed) ...[
+              if (i > 0) const SizedBox(width: 2),
+              Tooltip(
+                message: '${_labels(s, sec).$2} ($mod${i + 1})',
+                waitDuration: const Duration(milliseconds: 500),
+                child: SizedBox.fromSize(
+                  size: itemSize,
+                  child: _TabItem(
+                    key: ValueKey('dock-${sec.name}'),
+                    compact: true,
+                    section: sec,
+                    labels: _labels(s, sec),
+                    selected: sec == selected,
+                    badge: sec == HomeSection.chats ? unread : 0,
+                    dot: sec == HomeSection.lora && loraOn,
+                    onTap: () => onSelect(sec),
                   ),
-                ],
-              ],
-            ),
-          ),
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );

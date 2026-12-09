@@ -10,7 +10,7 @@ Rules for every step:
 
 - Colours come only from the theme tokens (`KestrelColors`), never hex in a screen.
 - Every new string in `app/lib/l10n` (Ukrainian default, English fallback).
-- Phone layout below 900 px, desktop (panes + bottom dock) at 900 px and wider.
+- Phone layout below 900 px, desktop (side card + panes, section dock on the card) at 900 px and wider.
 - Planned features are drawn as stubs: dashed outline + "Скоро" chip, not hidden.
 - Widget tests for new behaviour; existing tests keep passing.
 
@@ -41,8 +41,9 @@ Rules for every step:
 - [x] Phone: bottom glass tab bar Чати / Вузли / Браузер / LoRa / Налаштування, unread badge
       on Чати, LoRa dot when a radio is connected; each tab keeps its state, pages opened from
       a tab cover the tab bar (as in the mockups)
-- [x] Desktop: the phone's glass tab bar as a centred bottom dock (no side rail or logo;
-      Ctrl+1…5, ⌘ on macOS); sections keep their own list + content panes (chats: list + chat)
+- [x] Desktop: no side rail or logo; each section's left column is a rounded side card
+      (`DesktopSideCard`) with a frosted icon dock floating over its bottom (Ctrl+1…5, ⌘ on
+      macOS); sections keep their own list + content panes (chats: list + chat)
 - [x] Notification taps open the Chats section and the chat
 - [x] Nodes section as a placeholder until R6; Pages and Settings buttons leave the chat list
       (they are sections now)

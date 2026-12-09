@@ -69,8 +69,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     return Row(
       children: [
-        SizedBox(
-          width: DesktopListPane.width,
+        DesktopSideCard(
           child: _Nav(
             selected: _area,
             onSelect: (a) => setState(() => _area = a),
@@ -283,66 +282,65 @@ class _Nav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings.of(context);
     final c = KestrelColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(right: BorderSide(color: c.line)),
+    return ListView(
+      padding: EdgeInsets.fromLTRB(
+        10,
+        18,
+        10,
+        18 + MediaQuery.paddingOf(context).bottom,
       ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(10, 18, 10, 18),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
-            child: Text(
-              s.t('settings'),
-              style: TextStyle(
-                color: c.text,
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-              ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
+          child: Text(
+            s.t('settings'),
+            style: TextStyle(
+              color: c.text,
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
             ),
           ),
-          for (final a in SettingsArea.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Material(
-                color: a == selected ? c.accentSoft : Colors.transparent,
+        ),
+        for (final a in SettingsArea.values)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Material(
+              color: a == selected ? c.accentSoft : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                key: ValueKey('nav-${_areaKey(a)}'),
                 borderRadius: BorderRadius.circular(12),
-                child: InkWell(
-                  key: ValueKey('nav-${_areaKey(a)}'),
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => onSelect(a),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          _areaInfo(context, ref, a).icon,
-                          size: 20,
-                          color: a == selected ? c.accentText : c.muted,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            _areaInfo(context, ref, a).title,
-                            style: TextStyle(
-                              color: a == selected ? c.accentText : c.text,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w500,
-                            ),
+                onTap: () => onSelect(a),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _areaInfo(context, ref, a).icon,
+                        size: 20,
+                        color: a == selected ? c.accentText : c.muted,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _areaInfo(context, ref, a).title,
+                          style: TextStyle(
+                            color: a == selected ? c.accentText : c.text,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
