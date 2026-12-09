@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.2.0...app-v2.3.0) (2026-12-09)
+
+
+### Features
+
+* **app:** desktop content pane as a rounded card; banner keeps layout ([#186](https://github.com/ostapyrih/Kestrel/issues/186)) ([06a9293](https://github.com/ostapyrih/Kestrel/commit/06a92937927234c58c678eaa876da22d9cfa6924))
+
+
+### Bug Fixes
+
+* **app:** make the desktop updater survive flaky connections and stop blaming the network ([#187](https://github.com/ostapyrih/Kestrel/issues/187)) ([28fd18a](https://github.com/ostapyrih/Kestrel/commit/28fd18ad32d4c2baf49e67080697f393c2166d70))
+* **app:** one clean notice for errors instead of a snack bar per pane ([#185](https://github.com/ostapyrih/Kestrel/issues/185)) ([21e1fa5](https://github.com/ostapyrih/Kestrel/commit/21e1fa54f3bb277046912c05e00739fd35b4b7b3))
+* **app:** stop repeated macOS keychain prompts after updates ([#184](https://github.com/ostapyrih/Kestrel/issues/184)) ([5ce2d3b](https://github.com/ostapyrih/Kestrel/commit/5ce2d3ba642acf689d0dcb875c47eb71f7bc206a))
+
 ## [2.2.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.1.0...app-v2.2.0) (2026-12-09)
 
 
