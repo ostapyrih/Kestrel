@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:window_manager/legacy.dart' as wm;
 
+import '../platform.dart';
 import '../theme/kestrel_theme.dart';
 
 /// Windows and Linux draw no system title bar: the app paints its own window
@@ -18,9 +19,15 @@ bool useCustomTitleBar = false;
 bool get customTitleBarPlatform => Platform.isWindows || Platform.isLinux;
 
 /// macOS: the window has no title bar of its own (MainFlutterWindow.swift),
-/// only the traffic lights over the app; [WindowFrame] keeps the top strip
-/// free and draggable. Set in `main` with the native window host.
+/// only the traffic lights in the top left corner of the side card
+/// ([macTrafficLightsBand] keeps room for them there); [WindowFrame] makes
+/// the top edge draggable. Set in `main` with the native window host.
 bool useMacTitleBar = false;
+
+/// macOS: the band at the top of the desktop side card that the traffic
+/// lights sit in (the unified title bar centres them about 26 px from the
+/// top of the window, 16 px into the card).
+const macTrafficLightsBand = 30.0;
 
 /// Hides the system title bar (the frame and resizing stay).
 Future<void> hideSystemTitleBar() => wm.windowManager.setTitleBarStyle(
@@ -37,8 +44,10 @@ class WindowFrame extends StatelessWidget {
 
   static const height = 32.0;
 
-  /// The strip under the macOS traffic lights.
-  static const macHeight = 28.0;
+  /// macOS: the draggable strip along the top of the window. Unlike the
+  /// Windows / Linux bar it takes no room: the cards start right under the
+  /// window edge and only the side card leaves [macTrafficLightsBand] free.
+  static const macHeight = 36.0;
 
   @override
   Widget build(BuildContext context) {
@@ -50,13 +59,18 @@ class WindowFrame extends StatelessWidget {
       children: [
         // bars that respect the safe area (TopBarNav, ChatTopBar) start
         // below the window buttons; their background still fills the top
-        MediaQuery(
-          data: mq.copyWith(
-            padding: mq.padding.copyWith(top: height),
-            viewPadding: mq.viewPadding.copyWith(top: height),
+        // (macOS: only the phone layout of a narrow window, which has no
+        // side card for the traffic lights)
+        if (mac && mq.size.width >= wideLayoutBreakpoint)
+          child
+        else
+          MediaQuery(
+            data: mq.copyWith(
+              padding: mq.padding.copyWith(top: height),
+              viewPadding: mq.viewPadding.copyWith(top: height),
+            ),
+            child: child,
           ),
-          child: child,
-        ),
         Positioned(
           top: 0,
           left: 0,

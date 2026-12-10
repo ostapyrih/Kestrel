@@ -17,6 +17,7 @@ import '../group/group_service.dart';
 import '../nomadnet/browser_sync.dart';
 import '../platform.dart';
 import 'attachment_fields.dart';
+import 'location_fields.dart';
 import 'identity_store.dart';
 import 'reaction_fields.dart';
 import 'reply_fields.dart';
@@ -1424,6 +1425,81 @@ class NodeService {
     )).messageId;
   }
 
+  /// Writes [text] to [t]'s peer as a paper message: an `lxm://` link that
+  /// fits one QR code and only the peer can read (LXMF PAPER). It goes into
+  /// the chat (created for a draft) as written to paper; nothing is sent
+  /// over the network. Throws [PaperRecipientUnknown] while the peer's key
+  /// is not known (it never announced) and [PaperTooLong] above one QR code.
+  Future<({String uri, int chatId})> writePaperMessage(
+    ChatTarget t,
+    String text,
+  ) async {
+    if (t.identity != 'B') {
+      throw StateError('paper messages go from our own address');
+    }
+    await ready;
+    final peer = t.peer;
+    final recipient = rns.transport.recallIdentity(fromHex(peer));
+    if (recipient == null) throw const PaperRecipientUnknown();
+    final LxmPaper paper;
+    try {
+      paper = await router.paperMessage(recipient: recipient, content: text);
+    } on StateError {
+      throw const PaperTooLong();
+    }
+    final chatId =
+        t.chatId ?? await repo.findOrCreateChat('B', peer, title: t.name);
+    final hash = toHex(paper.hash);
+    final at = DateTime.now();
+    await repo.insertPaperMessage(
+      chatId: chatId,
+      lxmfHash: hash,
+      text: text,
+      ts: at,
+    );
+    unawaited(
+      _runtime?.publishMessage(
+            hash: hash,
+            peer: peer,
+            peerName: t.name,
+            incoming: false,
+            text: text,
+            tsMs: at.millisecondsSinceEpoch,
+            state: MsgStatus.sent,
+          ) ??
+          Future<void>.value(),
+    );
+    return (uri: paper.uri, chatId: chatId);
+  }
+
+  /// Moves a live location: sends [fix] to [chatId]'s peer as telemetry
+  /// only (no text, like Sideband's updates, which it shows on its map
+  /// without a notification) and updates the location of [messageId], the
+  /// bubble that started the sharing, instead of adding a new one. Updates
+  /// are not retried or sent through a propagation node: the next one
+  /// replaces a lost one.
+  Future<void> sendLocationUpdate(int chatId, int messageId, GeoFix fix) async {
+    await ready;
+    final chat = await repo.chat(chatId);
+    final peer = chat?.peerHash;
+    if (chat == null || chat.accountIdentity != 'B' || peer == null) return;
+    final bytes = encodeTelemetry(fix);
+    await repo.replaceLocation(messageId, bytes);
+    await router.send(
+      destinationHash: fromHex(peer),
+      content: '',
+      fields: {LxmfField.telemetry: bytes},
+      fallback: false,
+    );
+  }
+
+  /// Reads a paper message (`lxm://`, from a QR code or pasted) into its
+  /// chat like any received message.
+  Future<LxmPaperResult> readPaperMessage(String uri) async {
+    await ready;
+    return router.ingestPaperUri(uri);
+  }
+
   /// Sends [files] to [t]'s peer; for a draft (no chat row yet) the row is
   /// created with the message, like [sendToPeer]. Returns chat and message ids.
   Future<({int chatId, int messageId})> sendAttachmentsToPeer(
@@ -1520,6 +1596,8 @@ class NodeService {
   static String _routeName(int method) => switch (method) {
     LxmfMethod.direct => 'direct',
     LxmfMethod.propagated => 'propagated',
+    // paper messages have no route of their own in the database: read in
+    // like a single packet
     _ => 'opportunistic',
   };
 
@@ -1575,10 +1653,28 @@ class NodeService {
         ? readFileAttachments(m.fields)
         : const <MessageAttachment>[];
     final body = m.contentAsString;
+    // a live location update (telemetry only, from Kestrel or Sideband)
+    // moves the newest location bubble of the last [liveLocationWindow]
+    // instead of adding one per update
+    if (body.trim().isEmpty &&
+        m.title.isEmpty &&
+        reply == null &&
+        attachments.length == 1 &&
+        attachments.single.kind == AttachmentKind.location) {
+      final live = await repo.liveLocationMessage(
+        chatId,
+        outgoing: false,
+        since: DateTime.now().subtract(liveLocationWindow),
+      );
+      if (live != null) {
+        await repo.replaceLocation(live, attachments.single.bytes);
+        return;
+      }
+    }
     final text = quotedReplyText(
       quote,
       body.isEmpty && attachments.isNotEmpty
-          ? attachments.map((file) => '📎 ${file.name}').join('\n')
+          ? attachments.map(attachmentFallbackText).join('\n')
           : body,
     );
     final id = await repo.insertIncoming(

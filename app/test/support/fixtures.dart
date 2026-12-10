@@ -12,6 +12,7 @@ import 'package:kestrel/bridge/codec.dart';
 import 'package:kestrel/bridge/vault_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Text, ValueKey;
+import 'package:kestrel/node/location_fields.dart';
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/providers.dart';
 import 'package:kestrel/storage/chat_target.dart';
@@ -122,7 +123,42 @@ class FakeNode extends Fake implements NodeService {
     return (chatId: 1, messageId: 1);
   }
 
-  // ---- propagation ----
+  NodeConnection connectionState = NodeConnection.online;
+
+  @override
+  NodeConnection get connection => connectionState;
+
+  /// Live location updates: (chat, message, latitude).
+  final locationUpdates = <(int, int, double)>[];
+
+  @override
+  Future<void> sendLocationUpdate(int chatId, int messageId, GeoFix fix) async =>
+      locationUpdates.add((chatId, messageId, fix.lat));
+
+  /// Paper messages written and codes read.
+  final papers = <(String, String)>[];
+  final paperReads = <String>[];
+  Object? paperError;
+  LxmPaperResult paperResult = LxmPaperResult.delivered;
+
+  @override
+  Future<({String uri, int chatId})> writePaperMessage(
+    ChatTarget t,
+    String text,
+  ) async {
+    final error = paperError;
+    if (error != null) throw error;
+    papers.add((t.peer, text));
+    return (uri: 'lxm://paper-$text', chatId: t.chatId ?? 7);
+  }
+
+  @override
+  Future<LxmPaperResult> readPaperMessage(String uri) async {
+    paperReads.add(uri);
+    return paperResult;
+  }
+
+    // ---- propagation ----
   PropagationView view = const PropagationView(
     nodes: [],
     active: null,

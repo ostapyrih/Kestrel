@@ -35,13 +35,13 @@ against the Python reference.
   <img src="docs/screenshots/settings.png" width="230" alt="Settings">
 </p>
 
-> **Status: 1.0.** Kestrel is used daily by its author. Bug reports are welcome.
+> **Status: 2.x, beta channel.** Kestrel is used daily by its author. Every release ships as a beta first and becomes stable once tested. Bug reports are welcome.
 
 ## Status at a glance
 
 | | Feature | Notes |
 | :---: | --- | --- |
-| ✅ | One-to-one messages | LXMF, works with Sideband, MeshChatX, NomadNet, rettui; delivery status and route per message |
+| ✅ | One-to-one messages | LXMF, works with Sideband, MeshChatX, NomadNet, rettui; delivery status and route per message; replies, forwarding, deleting a message |
 | ✅ | Offline delivery | propagation node picked automatically or by hand |
 | ✅ | Internet (TCP) | public entry point by default, own server in Settings |
 | ✅ | LoRa radio (RNode) | Bluetooth on phones and macOS, USB on desktop, all radio parameters editable |
@@ -55,11 +55,14 @@ against the Python reference.
 | ✅ | iOS background | with an RNode connected over Bluetooth the app keeps receiving over LoRa; otherwise it checks for mail periodically and notifies (no server push, by design) |
 | ✅ | Nodes | everyone heard on the network: people, pages, mail nodes, room hubs; who is reachable over LoRa, also through another device's radio |
 | ✅ | New design | seven themes, glass chrome, glass tab bar on phones and desktop; planned features already have their place in the layout |
-| ⬜ | Reactions and location | reactions on messages, sharing a location |
+| ✅ | Attachments | photos (camera or gallery), files and contact cards; synced between your devices |
+| ✅ | Reactions | emoji reactions, compatible with other LXMF clients and MeshChatX |
+| ✅ | Voice messages | hold to record; Codec2, small enough for LoRa |
+| 🟡 | Calls | LXST calls with Sideband, MeshChatX and rnphone: Opus on the internet, Codec2 on radio; system call screen on phones. Calls over LoRa still need on-air testing |
+| ✅ | Location | send once or live (15 min to 8 h), compatible with Sideband; "Open in map" |
+| ✅ | Paper messages | an encrypted message as a QR code (LXMF paper) to print, share or scan |
 | ⬜ | Group chats (RRC rooms) | native, without the bridge |
-| ⬜ | Voice | voice messages (Codec2, also over LoRa) and calls over the internet (LXST) |
 | ⬜ | LoRa channel picker | with a map of nearby nodes |
-| ⬜ | Attachments | images and files |
 | ⬜ | Local network discovery | AutoInterface (Wi-Fi without a server) |
 | ⬜ | Closed networks | IFAC |
 
@@ -81,6 +84,11 @@ against the Python reference.
   read state, deletions and browser data in sync, directly over Reticulum and end-to-end encrypted.
   A newly paired device pulls the history from the others. A device without a radio (a desktop) hands a
   message to a paired phone with an RNode when the recipient can only be reached over LoRa.
+- **More than text.** Send photos, files and contacts, reply to or forward a message, react with an emoji,
+  record a voice message (Codec2, small enough for LoRa) and call (Opus on the internet, Codec2 on radio).
+  Share where you are once or live for up to 8 hours, in the same format as Sideband. Write a message on
+  paper: Kestrel turns it into an encrypted QR code that only the recipient can read, to print or pass on
+  any way you like, and reads such codes by scanning or pasting.
 - **Browse NomadNet.** Open pages hosted on NomadNet nodes (Micron markup with tables, images and partials,
   links, forms, file downloads), with bookmarks and history synced across your devices. Nodes heard over
   LoRa are tagged. It works over LoRa too.
@@ -127,6 +135,9 @@ other Reticulum apps). Anyone with that file can read your messages and write as
   signed by the sender. Nodes that carry or store them cannot read them.
 - **Routing.** Reticulum finds paths by itself. Kestrel is a client: it does not forward other people's
   traffic. Proof-of-work stamps on announces, path requests and link requests follow RNS 1.6.
+- **Location.** Kestrel reads your position only when you share it in a chat, and sends it only to that
+  chat, encrypted like any message. Live sharing stops at the time you chose, when you stop it, or when the
+  app closes. Kestrel downloads no map tiles; "Open in map" opens the place in your map app or browser.
 - **Device group.** Each device also has a hidden device key. Devices exchange encrypted sync records over
   LXMF between those keys; one device at a time announces the shared address. Details:
   [docs/device-sync.md](docs/device-sync.md).

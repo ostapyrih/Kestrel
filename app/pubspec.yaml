@@ -73,6 +73,9 @@ dependencies:
   native_toolchain_c: ^0.19.6
   image_picker: ^1.2.4
   flutter_callkit_incoming: ^3.1.6
+  share_plus: ^13.3.1
+  geolocator: ^14.2.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -179,7 +182,7 @@ msix_config:
   identity_name: 26883apaukraine.KestrelMessenger
   publisher: CN=9F0B7D5D-37E2-44C3-A42D-83A2DAF6CD5A
   logo_path: ../assets/icon/kestrel-512.png
-  capabilities: internetClient,internetClientServer,privateNetworkClientServer,microphone
+  capabilities: internetClient,internetClientServer,privateNetworkClientServer,microphone,location
   languages: en-us,uk-ua
   store: true
   # notifications: the same activator the unpackaged app registers

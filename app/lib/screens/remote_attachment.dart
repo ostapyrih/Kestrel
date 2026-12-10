@@ -35,6 +35,7 @@ class _RemoteAttachmentTileState extends ConsumerState<RemoteAttachmentTile> {
     AttachmentKind.photo => Icons.image_outlined,
     AttachmentKind.voice => Icons.mic_none,
     AttachmentKind.contact => Icons.person_outline,
+    AttachmentKind.location => Icons.place_outlined,
     AttachmentKind.file => Icons.insert_drive_file_outlined,
   };
 

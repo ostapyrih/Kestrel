@@ -13,7 +13,7 @@ one `project/*.dc.html` file.
 | Components | Shared by the mockups and the app: `TabBar`, `TopBarNav`, `ChatTopBar`, `MessageBubble`, `Composer`, `ReactionBar`, `MenuCard`, `AttachTile`, `AddressField`, `StatusChips`, `VoiceMessage`, `VoiceRecordingBar`, `Notice`; lists: `SearchField`, `ListRow` (people, pages, mail nodes, hubs, browser nodes, bookmarks, history), `InfoRow` (label and value on a detail card). Desktop parts imported by the desktop screens (edit once): `SectionDock`, `DesktopChatList`, `DesktopChatPane`, `DesktopSettingsNav`, `DesktopListPane` (the 360 px list of Nodes and Browser) |
 | Palette | `ThemeCompare` (all themes side by side), `Palette` (tune colours live) |
 
-Screens of features not built yet (RRC rooms, paper messages, the node map, location) sit
+Screens of features not built yet (RRC rooms, the node map) sit
 in the row of their section like the rest; inside them a dashed outline and a "Скоро" chip
 mark what is still a stub.
 
@@ -21,7 +21,7 @@ Back buttons, rows and tabs are prototype links between the files, so the canvas
 the flows.
 
 Stubs: a dashed outline (`.stub`) and a "Скоро" chip (`.chip-soon`) mark places for
-planned features (location, paper messages, the LoRa node map), so the layout
+planned features (RRC rooms, the LoRa node map), so the layout
 already has room for them.
 
 ## Colours

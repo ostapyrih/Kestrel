@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/node/identity_store.dart';
+import 'package:kestrel/node/location_fields.dart';
 import 'package:kestrel/node/node_service.dart';
 import 'package:kestrel/storage/message_attachment.dart';
 import 'package:kestrel/storage/database.dart';
@@ -270,5 +271,64 @@ void main() {
     expect(attachments.single.bytes, [255, 0, 1]);
     await node.deleteMessage(file);
     expect(await repo.messageAttachments(file.id), isEmpty);
+
+    // Location: Sideband telemetry field both ways.
+    final fix = GeoFix(
+      lat: 50.4501,
+      lon: 30.5234,
+      accuracy: 12,
+      at: DateTime.now(),
+    );
+    await node.sendAttachments(chat, [
+      encodeLocationAttachment(fix),
+    ], caption: locationFallbackText(fix));
+    final loc = await peer.waitFor('received');
+    final where = (loc['telemetry'] as Map)['location'] as Map;
+    expect((where['latitude'] as num).toDouble(), closeTo(50.4501, 1e-6));
+    expect((where['longitude'] as num).toDouble(), closeTo(30.5234, 1e-6));
+    peer.send({
+      'cmd': 'send',
+      'dest_hash': node.addressHex,
+      'content': '',
+      'telemetry': toHex(encodeTelemetry(fix)),
+    });
+    await waitFor(
+      'incoming telemetry becomes a location attachment',
+      () async {
+        for (final row in await repo.messages(chat)) {
+          final a = await repo.messageAttachments(row.id);
+          if (a.any((x) => x.kind == AttachmentKind.location) &&
+              !row.outgoing) {
+            return true;
+          }
+        }
+        return false;
+      },
+    );
+
+    // Paper: Python reads ours, we read Python's.
+    final paper = await node.writePaperMessage(target, 'on paper');
+    expect(paper.uri, startsWith('lxm://'));
+    peer.send({'cmd': 'ingest_paper', 'uri': paper.uri});
+    final fromPaper = await peer.waitFor('received');
+    expect(fromPaper['content'], 'on paper');
+    peer.send({
+      'cmd': 'paper',
+      'dest_hash': node.addressHex,
+      'content': 'paper from python',
+    });
+    final py = await peer.waitFor('paper');
+    expect(
+      await node.readPaperMessage(py['uri'] as String),
+      LxmPaperResult.delivered,
+    );
+    expect(
+      await node.readPaperMessage(py['uri'] as String),
+      LxmPaperResult.duplicate,
+    );
+    expect(
+      (await repo.messages(chat)).any((r) => r.text == 'paper from python'),
+      isTrue,
+    );
   });
 }

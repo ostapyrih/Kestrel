@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:reticulum/reticulum.dart';
 
 import '../storage/message_attachment.dart';
+import 'location_fields.dart';
 import 'voice_attachment.dart';
 
 const maxAttachmentBytes = 1024 * 1024;
@@ -11,6 +12,16 @@ const maxAttachmentsPerMessage = 8;
 
 class AttachmentFastLinkRequired implements Exception {
   const AttachmentFastLinkRequired();
+}
+
+/// A paper message needs the peer's public key, known once it announced.
+class PaperRecipientUnknown implements Exception {
+  const PaperRecipientUnknown();
+}
+
+/// The paper message does not fit one QR code.
+class PaperTooLong implements Exception {
+  const PaperTooLong();
 }
 
 bool _validName(String name) =>
@@ -41,11 +52,19 @@ Map<Object?, Object?> encodeFileAttachments(List<MessageAttachment> files) {
   final voice = files
       .where((file) => file.kind == AttachmentKind.voice)
       .toList();
-  if (photos.length > 1 || voice.length > 1) {
-    throw ArgumentError('only one inline image or voice recording per message');
+  final location = files
+      .where((file) => file.kind == AttachmentKind.location)
+      .toList();
+  if (photos.length > 1 || voice.length > 1 || location.length > 1) {
+    throw ArgumentError(
+      'only one inline image, voice recording or location per message',
+    );
   }
   final regular = files.where(
-    (file) => !photos.contains(file) && !voice.contains(file),
+    (file) =>
+        !photos.contains(file) &&
+        !voice.contains(file) &&
+        !location.contains(file),
   );
   final mode = voice.isEmpty ? null : codec2ModeForVoiceFile(voice.single.name);
   if (voice.isNotEmpty) {
@@ -58,6 +77,7 @@ Map<Object?, Object?> encodeFileAttachments(List<MessageAttachment> files) {
   return {
     if (photos.isNotEmpty) LxmfField.image: ['jpg', photos.single.bytes],
     if (voice.isNotEmpty) LxmfField.audio: [mode, voice.single.bytes],
+    if (location.isNotEmpty) LxmfField.telemetry: location.single.bytes,
     if (regular.isNotEmpty)
       LxmfField.fileAttachments: [
         for (final file in regular) [file.name, file.bytes],
@@ -107,6 +127,10 @@ List<MessageAttachment> readFileAttachments(Map<Object?, Object?> fields) {
       final name = mode == codec2VoiceSendMode ? 'voice.c2' : 'voice-$mode.c2';
       add(name, bytes, AttachmentKind.voice);
     }
+  }
+  final telemetry = fields[LxmfField.telemetry];
+  if (telemetry is Uint8List && decodeTelemetry(telemetry) != null) {
+    add(locationAttachmentName, telemetry, AttachmentKind.location);
   }
   final value = _readList(fields[LxmfField.fileAttachments]) ?? const [];
   for (final entry in value.take(maxAttachmentsPerMessage)) {

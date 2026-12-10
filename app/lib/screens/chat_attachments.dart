@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/strings.dart';
 import '../node/attachment_fields.dart';
 import '../node/contact_attachment.dart';
+import '../node/location_fields.dart';
 import '../node/photo_attachment.dart';
 import '../node/voice_attachment.dart';
 import '../providers.dart';
@@ -21,12 +22,15 @@ import '../theme/kestrel_icons.dart';
 import '../theme/kestrel_theme.dart';
 import '../theme/kestrel_widgets.dart';
 import 'chats_screen.dart' show shortAddress;
+import 'location_share.dart' show LocationCard;
 import 'remote_attachment.dart';
 import 'voice_message.dart';
 import '../theme/notices.dart';
 
 /// What the attach sheet or the desktop attach menu picked.
-enum AttachChoice { camera, gallery, file, contact }
+/// What the "+" menu picked. Location and paper open screens of their own
+/// instead of staging an attachment.
+enum AttachChoice { camera, gallery, file, contact, location, paper }
 
 /// The system camera is offered on phones; desktops pick image files.
 bool get canTakePhoto =>
@@ -346,6 +350,16 @@ class MessageBubbleFrame extends ConsumerWidget {
       if (fallback != null && caption.endsWith(fallback)) {
         caption = caption.substring(0, caption.length - fallback.length).trim();
       }
+      // and the coordinates and map link that go with a location
+      final place = readLocationAttachment(f);
+      if (place != null) {
+        final lines = locationFallbackText(place).split('\n').toSet();
+        caption = caption
+            .split('\n')
+            .where((line) => !lines.contains(line.trim()))
+            .join('\n')
+            .trim();
+      }
     }
     final content = [
       for (final (i, f) in files.indexed)
@@ -546,6 +560,13 @@ class AttachmentCard extends StatelessWidget {
         ),
       );
     }
+    final place = readLocationAttachment(file);
+    if (place != null) {
+      return LocationCard(
+        key: ValueKey('location-card-$messageId'),
+        fix: place,
+      );
+    }
     if (file.kind == AttachmentKind.voice &&
         codec2ModeForVoiceFile(file.name) != null) {
       return VoiceMessage(
@@ -693,6 +714,10 @@ class ComposerAttachmentThumb extends StatelessWidget {
   AttachmentKind.contact => (
     label: s.t('attach_contact'),
     text: readContactAttachment(file)?.name ?? file.name,
+  ),
+  AttachmentKind.location => (
+    label: s.t('attach_location'),
+    text: readLocationAttachment(file)?.coords ?? '',
   ),
   AttachmentKind.voice => (
     label: s.t('attach_voice_title'),

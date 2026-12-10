@@ -6,6 +6,10 @@
 	<string>Bluetooth connects to an RNode LoRa radio.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Kestrel uses the microphone for voice messages and calls.</string>
+	<key>NSLocationUsageDescription</key>
+	<string>Kestrel reads your location only when you share it in a chat.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Kestrel reads your location only when you share it in a chat.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera scans the QR code that pairs another device or sets up the bridge.</string>
 	<key>CFBundleDevelopmentRegion</key>

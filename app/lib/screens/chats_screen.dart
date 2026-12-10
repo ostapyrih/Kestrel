@@ -36,6 +36,15 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
   String _query = '';
   String _forwardQuery = '';
 
+  /// Desktop search field, focused by Ctrl+K / ⌘K.
+  final _searchFocus = FocusNode();
+
+  @override
+  void dispose() {
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
   void _toggle(int id) {
     final sel = {...?_sel};
     if (!sel.remove(id)) sel.add(id);
@@ -290,6 +299,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           )
         : wide
         ? _DesktopListHeader(
+            searchFocus: _searchFocus,
             filter: _filter,
             onFilter: (f) => setState(() => _filter = f),
             onQuery: (q) => setState(() => _query = q),
@@ -347,6 +357,10 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       bindings: {
         const SingleActivator(LogicalKeyboardKey.keyN, control: true): _newChat,
         const SingleActivator(LogicalKeyboardKey.keyN, meta: true): _newChat,
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _searchFocus.requestFocus,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            _searchFocus.requestFocus,
       },
       child: Row(
         children: [
@@ -512,6 +526,7 @@ class _ChatsHeader extends ConsumerWidget {
 /// (DesktopChatList.dc.html).
 class _DesktopListHeader extends StatelessWidget {
   const _DesktopListHeader({
+    required this.searchFocus,
     required this.filter,
     required this.onFilter,
     required this.onQuery,
@@ -519,6 +534,7 @@ class _DesktopListHeader extends StatelessWidget {
     required this.onRooms,
   });
 
+  final FocusNode searchFocus;
   final ChatFilter filter;
   final ValueChanged<ChatFilter> onFilter;
   final ValueChanged<String> onQuery;
@@ -558,7 +574,7 @@ class _DesktopListHeader extends StatelessWidget {
               RoundIconButton(
                 key: const ValueKey('new-chat'),
                 kicon: KIcons.plus,
-                tooltip: '${s.t('new_chat')} (Ctrl+N)',
+                tooltip: '${s.t('new_chat')} (${shortcutLabel('N')})',
                 filled: true,
                 size: 34,
                 iconSize: 18,
@@ -569,7 +585,8 @@ class _DesktopListHeader extends StatelessWidget {
           const SizedBox(height: 12),
           SearchField(
             key: const ValueKey('chat-search-field'),
-            hint: '${s.t('search_chats')} (Ctrl+K)',
+            hint: '${s.t('search_chats')} (${shortcutLabel('K')})',
+            focusNode: searchFocus,
             dense: true,
             onChanged: onQuery,
           ),
