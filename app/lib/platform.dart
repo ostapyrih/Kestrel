@@ -8,6 +8,10 @@ const double wideLayoutBreakpoint = 900;
 bool get isDesktop =>
     Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
+/// A keyboard shortcut as the platform writes it: `⌘K` on macOS, `Ctrl+K`
+/// elsewhere.
+String shortcutLabel(String key) => Platform.isMacOS ? '⌘$key' : 'Ctrl+$key';
+
 /// Installed from a store (Snap Store, Flathub, Microsoft Store): the store
 /// updates the app, so its own updater stays off.
 bool get storeManaged => storeManagedFor(

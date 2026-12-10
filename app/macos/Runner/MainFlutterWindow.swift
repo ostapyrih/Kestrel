@@ -11,6 +11,11 @@ class MainFlutterWindow: NSWindow {
     self.styleMask.insert(.fullSizeContentView)
     self.titlebarAppearsTransparent = true
     self.titleVisibility = .hidden
+    // An empty unified toolbar makes the title bar taller, which lowers the
+    // traffic lights into the top left corner of the side card instead of
+    // its rounded edge (DesktopSideCard keeps a band free for them).
+    self.toolbar = NSToolbar(identifier: "kestrel")
+    self.toolbarStyle = .unified
 
     // Start about the size of a new Safari window: wide enough for the
     // desktop layout, not full screen.

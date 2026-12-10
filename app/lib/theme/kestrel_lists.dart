@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../desktop/window_frame.dart' show useMacTitleBar, macTrafficLightsBand;
 import 'kestrel_icons.dart';
 import 'kestrel_theme.dart';
 
@@ -338,7 +339,13 @@ class DesktopSideCard extends StatelessWidget {
           data: mq.copyWith(
             padding: mq.padding.copyWith(bottom: dockClearance),
           ),
-          child: child,
+          // macOS: the traffic lights sit in this band of the card
+          child: useMacTitleBar
+              ? Padding(
+                  padding: const EdgeInsets.only(top: macTrafficLightsBand),
+                  child: child,
+                )
+              : child,
         ),
       ),
     );
