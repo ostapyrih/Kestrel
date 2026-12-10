@@ -193,8 +193,15 @@ void main() {
       final g = LxmStamper.generatePnSync(tid, 8);
       expect(g.value, greaterThanOrEqualTo(8));
       expect(LxmStamper.validatePnSync(g.stamp, 8, tid), isNotNull);
-      expect(LxmStamper.validatePnSync(g.stamp, 8, sha256([9])), isNull,
-          reason: 'bound to the transient id');
+      // An 8-bit stamp meets 8 bits for about 1 in 256 other ids by
+      // chance, so one fixed other id fails a run now and then; across
+      // eight ids every one passing (1 in 2^64) would mean it is not bound.
+      final others = [for (var i = 0; i < 8; i++) sha256([9, i])];
+      expect(
+        others.where((o) => LxmStamper.validatePnSync(g.stamp, 8, o) == null),
+        isNotEmpty,
+        reason: 'bound to the transient id',
+      );
       // 1000 rounds, not 3000 like message stamps
       expect(LxmStamper.workblock(tid, expandRounds: 1000).length, 256000);
     });
