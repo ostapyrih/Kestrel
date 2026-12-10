@@ -479,6 +479,8 @@ class UpdateService {
           clearError: true,
         ),
       );
+      // macOS hands out the sandbox's Caches folder before it exists
+      await tempDir.create(recursive: true);
       final dir = await tempDir.createTemp('kestrel-update');
       file = File(p.join(dir.path, asset.name));
       final dest = file;
