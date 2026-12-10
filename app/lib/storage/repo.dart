@@ -1523,6 +1523,37 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
 
   /// Fires the id of a message whose attachment bytes were just fetched from
   /// a sibling (the chat shows the file instead of its placeholder).
+  /// The newest message in [chatId] ([outgoing] or received) that carries
+  /// a location, sent after [since]: the bubble a live location updates.
+  Future<int?> liveLocationMessage(
+    int chatId, {
+    required bool outgoing,
+    required DateTime since,
+  }) async {
+    final r = await _db.rawQuery(
+      'SELECT m.id FROM messages m JOIN message_attachments a '
+      'ON a.message_id = m.id '
+      "WHERE m.chat_id = ? AND m.direction = ? AND a.kind = 'location' "
+      'AND m.ts >= ? ORDER BY m.ts DESC, m.id DESC LIMIT 1',
+      [chatId, outgoing ? 'out' : 'in', since.millisecondsSinceEpoch],
+    );
+    return r.isEmpty ? null : r.first['id']! as int;
+  }
+
+  /// A live location moved: the location of [messageId] becomes [bytes]
+  /// (packed telemetry) and its bubble redraws.
+  Future<void> replaceLocation(int messageId, Uint8List bytes) async {
+    final n = await _db.update(
+      'message_attachments',
+      {'bytes': bytes},
+      where: "message_id = ? AND kind = 'location'",
+      whereArgs: [messageId],
+    );
+    if (n == 0) return;
+    _attachmentsFetched.add(messageId);
+    adb.notify();
+  }
+
   Stream<int> get attachmentsFetched => _attachmentsFetched.stream;
   final _attachmentsFetched = StreamController<int>.broadcast();
 
@@ -1918,6 +1949,46 @@ LEFT JOIN group_legacy_devices l ON l.device_id = c.device_id''';
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  /// A message written to paper ([NodeService.writePaperMessage]): stored
+  /// as sent, with no route and no outbox row (nothing goes over the
+  /// network); its delivery log says "paper".
+  Future<int> insertPaperMessage({
+    required int chatId,
+    required String lxmfHash,
+    required String text,
+    required DateTime ts,
+  }) async {
+    final acc = await accountId('B');
+    final now = ts.millisecondsSinceEpoch;
+    late int mid;
+    await _db.transaction((t) async {
+      mid = await t.insert('messages', {
+        'account_id': acc,
+        'chat_id': chatId,
+        'direction': 'out',
+        'lxmf_hash': lxmfHash,
+        'text': text,
+        'ts': now,
+        'sender_identity': 'B',
+        'transport': 'none',
+        'status': MsgStatus.sent,
+      });
+      await t.update(
+        'chats',
+        {'last_ts': now},
+        where: 'id = ?',
+        whereArgs: [chatId],
+      );
+      await t.insert('delivery_log', {
+        'message_id': mid,
+        'stage': 'paper',
+        'ts': now,
+      });
+    });
+    adb.notify();
+    return mid;
   }
 
   Future<void> outboxDone(String lxmfHash) async {

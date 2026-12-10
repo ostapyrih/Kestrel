@@ -35,6 +35,8 @@ import 'chat_attachments.dart';
 import 'chats_screen.dart' show formatChatTime, shortAddress;
 import 'delete_chat.dart';
 import 'home_shell.dart' show HomeSection, homeSectionProvider;
+import 'location_share.dart';
+import 'paper_message.dart';
 import 'propagation_widgets.dart';
 import 'vault_widgets.dart';
 import 'voice_record_widgets.dart';
@@ -71,6 +73,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         AttachChoice.gallery => () => pickChatPhoto(camera: false),
         AttachChoice.file => pickChatFile,
         AttachChoice.contact => _pickContact,
+        AttachChoice.location || AttachChoice.paper => () async => null,
       };
       final file = await pick();
       if (mounted && file != null) setState(() => _attachment = file);
@@ -276,6 +279,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
     if (mounted) _adopt(sent.chatId);
   }
+
+  ChatTarget _target(String peer, String title) =>
+      ChatTarget(chatId: _chatId, identity: 'B', peer: peer, name: title);
+
+  /// The paper message screen, starting from the composer's text.
+  Future<void> _openPaper(String peer, String title) => openPaperMessage(
+    context,
+    target: _target(peer, title),
+    name: title,
+    text: _text.text.trim(),
+    onCreated: _adopt,
+  );
+
+  /// The location screen (sheet on phones, dialog on desktop).
+  Future<void> _openLocation(String peer, String title) => openLocationShare(
+    context,
+    target: _target(peer, title),
+    name: title,
+    onCreated: _adopt,
+  );
 
   /// A draft got its chat row with the first message: from now on this
   /// screen shows that chat.
@@ -575,6 +598,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         direct &&
         _reply == null &&
         forward == null;
+    // location and paper go from our own address to a direct chat
+    final canShare = !remote && identity == 'B' && direct;
     final attachment = _attachment;
     final attached = attachment == null
         ? null
@@ -625,9 +650,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       onAttach: () async {
         if (_voice.active) return;
         final picked = desktop
-            ? await showAttachMenu(context, enabled: canAttach)
-            : await showAttachSheet(context, enabled: canAttach);
-        if (mounted && picked != null) await _chooseAttachment(picked);
+            ? await showAttachMenu(
+                context,
+                enabled: canAttach,
+                location: canShare,
+                paper: canShare,
+              )
+            : await showAttachSheet(
+                context,
+                enabled: canAttach,
+                location: canShare,
+                paper: canShare,
+              );
+        if (!mounted || picked == null) return;
+        switch (picked) {
+          case AttachChoice.paper:
+            await _openPaper(peer!, title);
+          case AttachChoice.location:
+            await _openLocation(peer!, title);
+          default:
+            await _chooseAttachment(picked);
+        }
       },
     );
 
@@ -740,12 +783,14 @@ String _hm(int ms) {
 }
 
 /// "+" in the composer (AttachSheet.dc.html): camera and gallery (phones;
-/// one "photo" tile where there is no camera), file and contact; location
-/// and paper messages are still stubs. Disabled tiles are stubs too.
+/// one "photo" tile where there is no camera), file, contact, location and
+/// paper message. Tiles that do not apply to this chat show "Скоро".
 Future<AttachChoice?> showAttachSheet(
   BuildContext context, {
   bool enabled = false,
   bool camera = true,
+  bool location = false,
+  bool paper = false,
 }) => showModalBottomSheet<AttachChoice>(
   context: context,
   showDragHandle: true,
@@ -758,12 +803,13 @@ Future<AttachChoice?> showAttachSheet(
       String label,
       AttachChoice choice, {
       bool main = false,
+      bool? on,
     }) => AttachTile(
       key: ValueKey('attach-$key'),
       icon: icon,
       label: label,
       main: main,
-      soon: !enabled,
+      soon: !(on ?? enabled),
       onTap: () => Navigator.pop(ctx, choice),
     );
     final items = [
@@ -791,8 +837,20 @@ Future<AttachChoice?> showAttachSheet(
         s.t('attach_contact'),
         AttachChoice.contact,
       ),
-      AttachTile(icon: KIcons.place, label: s.t('attach_location'), soon: true),
-      AttachTile(icon: KIcons.paper, label: s.t('attach_paper'), soon: true),
+      tile(
+        'location',
+        KIcons.place,
+        s.t('attach_location'),
+        AttachChoice.location,
+        on: location,
+      ),
+      tile(
+        'paper',
+        KIcons.paper,
+        s.t('attach_paper'),
+        AttachChoice.paper,
+        on: paper,
+      ),
     ];
     return SafeArea(
       child: Padding(
@@ -837,6 +895,8 @@ Future<AttachChoice?> showAttachSheet(
 Future<AttachChoice?> showAttachMenu(
   BuildContext context, {
   bool enabled = false,
+  bool location = false,
+  bool paper = false,
 }) {
   final s = Strings.of(context);
   final box = context.findRenderObject() as RenderBox?;
@@ -881,13 +941,17 @@ Future<AttachChoice?> showAttachMenu(
                   ),
                   MenuCardItem(
                     s.t('attach_location'),
+                    key: const ValueKey('attach-location'),
                     icon: KIcons.place,
-                    soon: true,
+                    soon: !location,
+                    onTap: () => Navigator.pop(ctx, AttachChoice.location),
                   ),
                   MenuCardItem(
                     s.t('attach_paper'),
+                    key: const ValueKey('attach-paper'),
                     icon: KIcons.paper,
-                    soon: true,
+                    soon: !paper,
+                    onTap: () => Navigator.pop(ctx, AttachChoice.paper),
                   ),
                 ],
               ),
@@ -1182,7 +1246,7 @@ Future<void> showMessageMenu(
           MenuCardItem(
             s.t('copy_text'),
             key: const ValueKey('msg-menu-copy'),
-            keys: desktop ? 'Ctrl+C' : null,
+            keys: desktop ? shortcutLabel('C') : null,
             onTap: () => pop('copy'),
           ),
           MenuCardItem(
@@ -1908,9 +1972,15 @@ class _ContactSheetState extends ConsumerState<ContactSheet>
                 trailing: const SizedBox.shrink(),
               ),
               KestrelRow(
+                key: const ValueKey('contact-paper'),
                 title: s.t('contact_paper'),
                 subtitle: s.t('contact_paper_hint'),
-                trailing: const SoonChip(),
+                trailing: paperable(chat)
+                    ? const SizedBox.shrink()
+                    : const SoonChip(),
+                onTap: paperable(chat)
+                    ? () => openPaperForChat(context, chat)
+                    : null,
               ),
               if (!chat.isRemote)
                 KestrelRow(
@@ -2075,9 +2145,15 @@ class _ContactPaneState extends ConsumerState<ContactPane>
                 onTap: () => showQr(address),
               ),
               KestrelRow(
+                key: const ValueKey('contact-paper'),
                 title: s.t('contact_paper_short'),
                 subtitle: s.t('contact_paper_sub'),
-                trailing: const SoonChip(),
+                trailing: paperable(chat)
+                    ? const SizedBox.shrink()
+                    : const SoonChip(),
+                onTap: paperable(chat)
+                    ? () => openPaperForChat(context, chat)
+                    : null,
               ),
               if (!chat.isRemote)
                 KestrelRow(

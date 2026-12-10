@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 
-enum AttachmentKind { file, photo, contact, voice }
+/// What an attachment is. A location travels as LXMF telemetry (Sideband's
+/// field 0x02), not as a file.
+enum AttachmentKind { file, photo, contact, voice, location }
 
 /// A message attachment independent of its picker, recorder or wire format.
 final class MessageAttachment {

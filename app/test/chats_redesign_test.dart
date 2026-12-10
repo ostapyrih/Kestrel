@@ -129,7 +129,11 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('composer-attach')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('attach-sheet')), findsOneWidget);
-      expect(find.text('Скоро'), findsNWidgets(2));
+      // location and paper are no longer "Soon" in a direct chat
+      expect(find.text('Скоро'), findsNothing);
+      for (final k in ['attach-location', 'attach-paper']) {
+        expect(find.byKey(ValueKey(k)), findsOneWidget);
+      }
       expect(find.text('Голосове'), findsNothing);
     });
 

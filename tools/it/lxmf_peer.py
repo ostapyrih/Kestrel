@@ -32,6 +32,7 @@ require and announce), ``--enforce-stamps``.
 
 import argparse
 import hashlib
+import struct
 import json
 import os
 import socket
@@ -178,6 +179,25 @@ class Peer:
         if reply_to is not None:
             info["reply_to"] = reply_to.hex()
             info["reply_quote"] = message.fields.get(0x31, b"").decode("utf-8")
+        telemetry = message.fields.get(LXMF.FIELD_TELEMETRY)
+        if telemetry is not None:
+            # Sideband's Telemeter (sideband/sense.py): {SID_TIME: unix
+            # time, SID_LOCATION: [lat, lon, alt, speed, bearing, accuracy
+            # as packed big-endian ints, last update]}
+            t = umsgpack.unpackb(telemetry)
+            loc = t.get(0x02)
+            info["telemetry"] = {
+                "time": t.get(0x01),
+                "location": None if loc is None else {
+                    "latitude": struct.unpack("!i", loc[0])[0] / 1e6,
+                    "longitude": struct.unpack("!i", loc[1])[0] / 1e6,
+                    "altitude": struct.unpack("!i", loc[2])[0] / 1e2,
+                    "speed": struct.unpack("!I", loc[3])[0] / 1e2,
+                    "bearing": struct.unpack("!i", loc[4])[0] / 1e2,
+                    "accuracy": struct.unpack("!H", loc[5])[0] / 1e2,
+                    "last_update": loc[6],
+                },
+            }
         custom = message.fields.get(LXMF.FIELD_CUSTOM_TYPE)
         if custom == b"ratspeak.chat.v2":
             info["ratspeak_chat"] = message.fields[LXMF.FIELD_CUSTOM_DATA].hex()
@@ -243,6 +263,8 @@ class Peer:
                     fields[0x30] = bytes.fromhex(c["reply_to"])
                 if "reply_quote" in c:
                     fields[0x31] = c["reply_quote"].encode("utf-8")
+            if "telemetry" in c:
+                fields[LXMF.FIELD_TELEMETRY] = bytes.fromhex(c["telemetry"])
             if "files" in c:
                 fields[LXMF.FIELD_FILE_ATTACHMENTS] = [
                     [item["name"], bytes.fromhex(item["bytes"])]
@@ -257,6 +279,20 @@ class Peer:
             lxm.register_failed_callback(lambda m: emit("failed", hash=m.hash.hex(), state=STATE_NAMES.get(m.state)))
             self.router.handle_outbound(lxm)
             emit("queued", hash=lxm.hash.hex(), method=lxm.method, content_sha256=hashlib.sha256(content.encode()).hexdigest())
+        elif cmd == "paper":
+            # A paper message (lxm://) to dest_hash, as Sideband writes it.
+            dest_hash = bytes.fromhex(c["dest_hash"])
+            ident = RNS.Identity.recall(dest_hash)
+            if ident is None:
+                raise ValueError("unknown destination, no announce received")
+            d = RNS.Destination(ident, RNS.Destination.OUT, RNS.Destination.SINGLE, "lxmf", "delivery")
+            lxm = LXMF.LXMessage(d, self.dest, c["content"], "", desired_method=LXMF.LXMessage.PAPER)
+            uri = lxm.as_uri()
+            emit("paper", hash=lxm.hash.hex(), uri=uri)
+        elif cmd == "ingest_paper":
+            # Reads a paper message; a delivered one also emits "received".
+            ok = self.router.ingest_lxm_uri(c["uri"])
+            emit("paper_ingested", ok=bool(ok))
         elif cmd == "ensure":
             # Learn a destination: wait for its announce or request the path.
             h = bytes.fromhex(c["dest_hash"])
