@@ -107,6 +107,14 @@ Int16List _sine(int samples) => Int16List.fromList([
 Future<T> _until<T>(Stream<T> s, bool Function(T) f) =>
     s.firstWhere(f).timeout(const Duration(seconds: 10));
 
+/// Ends a call still ringing so nothing touches the databases after the
+/// test closed them.
+Future<void> _settle(CallService a, CallService b) async {
+  await Future<void>.delayed(const Duration(milliseconds: 200));
+  await a.hangup();
+  await Future<void>.delayed(const Duration(milliseconds: 300));
+}
+
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -310,12 +318,14 @@ void main() {
     expect(await ca.call('00' * 16), CallStartError.unknownKey);
     await ca.call(addrB);
     expect(await ca.call(addrB), CallStartError.busy);
+    await _settle(ca, cb);
   });
 
   test('a refused microphone is shown and the call still connects', () async {
     audioA.permission = false;
     await ca.call(addrB);
     expect(ca.view!.noMicrophone, isTrue);
+    await _settle(ca, cb);
   });
 
   group('profiles', () {

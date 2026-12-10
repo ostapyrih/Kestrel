@@ -177,8 +177,23 @@ class CallService {
   static String lxmfAddressOf(Identity identity) =>
       toHex(Destination.hashFor(identity, 'lxmf', ['delivery']));
 
+  /// The direct chat with [peerHash]; null when there is none or the
+  /// database is gone (the app is shutting down).
+  Future<int?> _chatFor(String peerHash) async {
+    try {
+      return await repo.findChatId('B', peerHash);
+    } on Object {
+      return null;
+    }
+  }
+
   Future<String> _nameFor(String peerHash) async {
-    final p = await repo.peer(peerHash);
+    final PeerRow? p;
+    try {
+      p = await repo.peer(peerHash);
+    } on Object {
+      return shortHash(peerHash);
+    }
     final n = p?.displayName?.trim();
     return (n == null || n.isEmpty) ? shortHash(peerHash) : n;
   }
@@ -204,7 +219,7 @@ class CallService {
         phase: CallPhase.dialing,
         peerHash: peerHash,
         name: name ?? await _nameFor(peerHash),
-        chatId: chatId ?? await repo.findChatId('B', peerHash),
+        chatId: chatId ?? await _chatFor(peerHash),
         outgoing: true,
       ),
     );
@@ -252,7 +267,7 @@ class CallService {
         phase: CallPhase.incoming,
         peerHash: hash,
         name: await _nameFor(hash),
-        chatId: await repo.findChatId('B', hash),
+        chatId: await _chatFor(hash),
         outgoing: false,
         profile: c.profile,
         viaLora: lora,
