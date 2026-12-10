@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.5.1](https://github.com/ostapyrih/Kestrel/compare/app-v2.5.0...app-v2.5.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **app:** call keyboard, new chats, contact chats, Mac window and updater ([#196](https://github.com/ostapyrih/Kestrel/issues/196)) ([3450de3](https://github.com/ostapyrih/Kestrel/commit/3450de384b1a0345d87aad42031ed176a9cdae87))
+
 ## [2.5.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.4.0...app-v2.5.0) (2026-12-10)
 
 
