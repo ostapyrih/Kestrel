@@ -76,6 +76,8 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     final license = await rootBundle.loadString('native/codec2/COPYING');
     yield LicenseEntryWithLineBreaks(['Codec 2'], license);
+    final opus = await rootBundle.loadString('native/opus/COPYING');
+    yield LicenseEntryWithLineBreaks(['Opus'], opus);
   });
   // native X25519/Ed25519; pure Dart stays if libsodium does not load
   final nativeCrypto = await SodiumCurves.install();

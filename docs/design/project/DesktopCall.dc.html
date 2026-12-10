@@ -50,11 +50,11 @@ class Component extends DCLogic {
     return {
       theme: this.props.theme ?? 'kestrel',
       status: {
-        talking: '0:42 · інтернет · Codec2 3200',
-        muted: '0:42 · інтернет · Codec2 3200',
+        talking: '0:42 · інтернет · Opus 16k',
+        muted: '0:42 · інтернет · Opus 16k',
         lora: '1:07 · LoRa · Codec2 700C',
-        incoming: 'Вхідний дзвінок · інтернет · Codec2 3200',
-        calling: 'Дзвоню… · інтернет · Codec2 3200',
+        incoming: 'Вхідний дзвінок · інтернет · Opus 16k',
+        calling: 'Дзвоню… · інтернет · Opus 16k',
         ended: 'Дзвінок завершено'
       }[st],
       incoming: st === 'incoming',

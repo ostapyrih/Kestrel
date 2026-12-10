@@ -5,11 +5,14 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/call/call_audio.dart';
+import 'package:kestrel/call/call_codec.dart';
 import 'package:kestrel/call/call_profile.dart';
 import 'package:kestrel/call/call_screen.dart';
 import 'package:kestrel/call/call_service.dart';
 import 'package:kestrel/call/lxst_codec2.dart';
 import 'package:kestrel/call/system_call_ui.dart';
+import 'package:kestrel/call/lxst_opus.dart';
+import 'package:kestrel/call/resample.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
 import 'package:reticulum/reticulum.dart';
@@ -99,10 +102,19 @@ class FakeSystemUi implements SystemCallUi {
       log.add('muted $muted');
 }
 
-Int16List _sine(int samples) => Int16List.fromList([
-  for (var i = 0; i < samples; i++)
-    (math.sin(2 * math.pi * 440 * i / callSampleRate) * 8000).round(),
-]);
+Int16List _sine(int samples, {int rate = callAudioRate, double hz = 440}) =>
+    Int16List.fromList([
+      for (var i = 0; i < samples; i++)
+        (math.sin(2 * math.pi * hz * i / rate) * 8000).round(),
+    ]);
+
+double _rms(Int16List pcm) {
+  var sum = 0.0;
+  for (final s in pcm) {
+    sum += s * s;
+  }
+  return math.sqrt(sum / pcm.length);
+}
 
 Future<T> _until<T>(Stream<T> s, bool Function(T) f) =>
     s.firstWhere(f).timeout(const Duration(seconds: 10));
@@ -198,7 +210,7 @@ void main() {
     await b.stop();
   });
 
-  test('a call rings, connects and carries Codec2 voice both ways', () async {
+  test('a call rings, connects and carries Opus voice both ways', () async {
     final ringingB = _until(cb.views, (v) => v?.phase == CallPhase.incoming);
     final ringingA = _until(ca.views, (v) => v?.phase == CallPhase.ringing);
     expect(await ca.call(addrB, name: 'Bo'), isNull);
@@ -214,29 +226,30 @@ void main() {
     final upA = _until(ca.views, (v) => v?.phase == CallPhase.established);
     await cb.answer();
     final v = await upA;
-    // fast link: Codec2 3200 with 200 ms frames, two frames of buffer
-    expect(v!.codec2Rate, 3200);
+    // fast link: Opus 16k with 60 ms frames, five frames of buffer
+    expect(v!.profile, LxstProfile.qualityHigh);
+    expect(v.codecLabel, 'Opus 16k');
     await Future<void>.delayed(const Duration(milliseconds: 100));
-    expect(audioA.bufferMs, 400);
+    expect(audioA.bufferMs, 300);
     expect(audioA.mic, isNotNull);
     expect(audioB.mic, isNotNull);
 
-    // 400 ms of A's voice = two 200 ms frames at B
-    audioA.mic!(_sine(3200));
+    // 400 ms of A's voice = six whole 60 ms frames at B
+    audioA.mic!(_sine(19200));
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(audioB.played.length, 2);
-    expect(audioB.played.first.length, 1600);
+    expect(audioB.played.length, 6);
+    expect(audioB.played.first.length, 2880);
 
-    audioB.mic!(_sine(1600));
+    audioB.mic!(_sine(2880));
     await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(audioA.played.length, 1);
 
     // muted: nothing goes out
     ca.toggleMute();
     expect(ca.view!.muted, isTrue);
-    audioA.mic!(_sine(3200));
+    audioA.mic!(_sine(19200));
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(audioB.played.length, 2);
+    expect(audioB.played.length, 6);
 
     final endB = _until(cb.views, (v) => v?.phase == CallPhase.idle);
     await ca.hangup();
@@ -301,6 +314,32 @@ void main() {
     expect(uiB.log.last, 'ended true');
   });
 
+  test('switching to Codec2 mid-call carries Codec2 voice', () async {
+    final upA = _until(ca.views, (v) => v?.phase == CallPhase.established);
+    await ca.call(addrB);
+    await _until(cb.views, (v) => v?.phase == CallPhase.incoming);
+    await cb.answer();
+    await upA;
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    final switchedB = _until(
+      cb.views,
+      (v) => v?.profile == LxstProfile.bandwidthLow,
+    );
+    await pa.switchProfile(LxstProfile.bandwidthLow);
+    await switchedB;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(ca.view!.codecLabel, 'Codec2 3200');
+
+    // 400 ms = two 200 ms Codec2 frames, played at 48 kHz
+    audioA.mic!(_sine(19200));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(audioB.played.length, 2);
+    expect(audioB.played.first.length, 9600);
+    audioB.mic!(_sine(9600));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(audioA.played.length, 1);
+  });
+
   test('declining plays the busy tone to the caller', () async {
     final ringingB = _until(cb.views, (v) => v?.phase == CallPhase.incoming);
     final ringingA = _until(ca.views, (v) => v?.phase == CallPhase.ringing);
@@ -329,10 +368,27 @@ void main() {
   });
 
   group('profiles', () {
-    test('Codec2 by link speed, never above what the caller asked', () {
-      expect(chooseCallProfile(null, null), LxstProfile.bandwidthLow);
+    test('Opus on the internet, Codec2 on radio, never above the ask', () {
+      expect(chooseCallProfile(null, null), LxstProfile.qualityHigh);
+      // the Python default (Opus 8k) and Opus up to 32k are taken
       expect(
         chooseCallProfile(null, LxstProfile.qualityMedium),
+        LxstProfile.qualityMedium,
+      );
+      expect(
+        chooseCallProfile(null, LxstProfile.latencyLow),
+        LxstProfile.latencyLow,
+      );
+      expect(
+        chooseCallProfile(null, LxstProfile.qualityMax),
+        LxstProfile.qualityMax,
+      );
+      expect(
+        chooseCallProfile(null, LxstProfile.streamHigh),
+        LxstProfile.qualityHigh,
+      );
+      expect(
+        chooseCallProfile(null, LxstProfile.bandwidthLow),
         LxstProfile.bandwidthLow,
       );
       expect(
@@ -345,8 +401,16 @@ void main() {
         chooseCallProfile(slow, LxstProfile.bandwidthLow),
         LxstProfile.bandwidthUltraLow,
       );
+      expect(
+        chooseCallProfile(slow, LxstProfile.qualityMedium),
+        LxstProfile.bandwidthUltraLow,
+      );
       final mid = MemoryInterface('mid', bitrate: 50000);
       expect(chooseCallProfile(mid, null), LxstProfile.bandwidthVeryLow);
+      expect(
+        chooseCallProfile(mid, LxstProfile.qualityHigh),
+        LxstProfile.bandwidthVeryLow,
+      );
     });
   });
 
@@ -361,6 +425,60 @@ void main() {
       enc.close();
       rx.close();
     }
+  });
+
+  test('Opus round trip in every Opus profile, at the Python size cap', () {
+    for (final p in LxstProfile.all) {
+      if (LxstProfile.codec2Rate(p) != null) continue;
+      final enc = CallEncoder(p);
+      final dec = CallDecoder();
+      final frameMs = LxstProfile.frameMs(p);
+      final cap = opusMaxBytes(opusSettings(p)!.bitrate, frameMs);
+      final input = _sine(callAudioRate);
+      final out = <int>[];
+      for (
+        var i = 0;
+        i + enc.frameSamples <= input.length;
+        i += enc.frameSamples
+      ) {
+        final (codec, payload) = enc.encode(
+          Int16List.sublistView(input, i, i + enc.frameSamples),
+        )!;
+        expect(codec, LxstCodec.opus);
+        expect(payload.length, lessThanOrEqualTo(cap), reason: '$p');
+        final pcm = dec.decode(LxstFrame(codec, payload))!;
+        expect(pcm.length, enc.frameSamples, reason: '$p');
+        out.addAll(pcm);
+      }
+      // the tone comes through (past the codec's start-up)
+      final tail = Int16List.fromList(out.sublist(out.length ~/ 2));
+      expect(_rms(tail), greaterThan(_rms(input) * 0.4), reason: '$p');
+      enc.close();
+      dec.close();
+    }
+  });
+
+  test('resampling keeps speech-band tones and drops what aliases', () {
+    final down = Decimator(6);
+    final up = Interpolator(6);
+    // 1 kHz passes down to 8 kHz and back
+    final tone = _sine(48000, hz: 1000);
+    final low = down.process(tone);
+    expect(low.length, 8000);
+    expect(_rms(Int16List.sublistView(low, 100)), closeTo(_rms(tone), 300));
+    final back = up.process(low);
+    expect(back.length, 48000);
+    expect(_rms(Int16List.sublistView(back, 1000)), closeTo(_rms(tone), 400));
+    // 10 kHz would fold to 2 kHz: it is filtered out
+    final high = Decimator(6).process(_sine(48000, hz: 10000));
+    expect(_rms(Int16List.sublistView(high, 100)), lessThan(100));
+    // chunked input gives the same result
+    final d2 = Decimator(6);
+    final parts = [
+      ...d2.process(Int16List.sublistView(tone, 0, 1234)),
+      ...d2.process(Int16List.sublistView(tone, 1234)),
+    ];
+    expect(parts, low);
   });
 
   test('tones and durations', () {

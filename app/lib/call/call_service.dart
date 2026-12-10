@@ -6,7 +6,7 @@ import 'package:reticulum/reticulum.dart';
 import '../storage/repo.dart';
 import 'call_audio.dart';
 import 'call_profile.dart';
-import 'lxst_codec2.dart';
+import 'call_codec.dart';
 import 'system_call_ui.dart';
 
 /// What the call screen shows.
@@ -18,7 +18,7 @@ class CallView {
     required this.outgoing,
     this.chatId,
     this.establishedAt,
-    this.profile = LxstProfile.bandwidthLow,
+    this.profile = LxstProfile.qualityHigh,
     this.viaLora = false,
     this.muted = false,
     this.speaker = false,
@@ -50,8 +50,11 @@ class CallView {
 
   bool get active => phase != CallPhase.idle;
 
-  /// Codec2 bit rate of the call (700 = 700C).
-  int get codec2Rate => LxstProfile.codec2Rate(profile) ?? 3200;
+  /// Codec2 bit rate of the call (700 = 700C), null for Opus.
+  int? get codec2Rate => LxstProfile.codec2Rate(profile);
+
+  /// The codec as the call screen shows it (`Opus 16k`, `Codec2 700C`).
+  String get codecLabel => callCodecLabel(profile);
 
   CallView copyWith({
     CallPhase? phase,
@@ -89,8 +92,8 @@ enum CallStartError {
   unknownKey,
 }
 
-/// Runs calls on the node's [Telephone]: tones, microphone, Codec2 and
-/// playback, and the state the call screen shows.
+/// Runs calls on the node's [Telephone]: tones, microphone, Opus or Codec2
+/// and playback, and the state the call screen shows.
 class CallService {
   CallService({
     required this.repo,
@@ -144,11 +147,11 @@ class CallService {
   Stream<CallView?> get views => _views.stream;
 
   CallAudio? _audio;
-  Codec2Stream? _encoder;
-  final _decoder = Codec2Receiver();
+  CallEncoder? _encoder;
+  final _decoder = CallDecoder();
   final List<int> _micBuffer = [];
   Timer? _linger;
-  DateTime? _lastOpusComplaint;
+  DateTime? _lastRawComplaint;
 
   void _set(CallView? v) {
     _view = v;
@@ -311,9 +314,11 @@ class CallService {
         await system?.connected(sid, outgoing: true);
       }
       await _startMedia(c.profile);
-    } else if (wasEstablished && _encoder?.rate != v.codec2Rate) {
+    } else if (wasEstablished && _encoder?.profile != c.profile) {
+      // the profile switched mid-call
       _encoder?.close();
-      _encoder = Codec2Stream(_view!.codec2Rate);
+      _encoder = CallEncoder(c.profile);
+      _micBuffer.clear();
     }
   }
 
@@ -323,7 +328,7 @@ class CallService {
     if (audio == null || v == null) return;
     await audio.tone(CallTone.none);
     _encoder?.close();
-    _encoder = Codec2Stream(LxstProfile.codec2Rate(profile) ?? 3200);
+    _encoder = CallEncoder(profile);
     _micBuffer.clear();
     try {
       audio.startPlayback(
@@ -354,35 +359,32 @@ class CallService {
     if (v == null || enc == null || phone == null) return;
     if (v.phase != CallPhase.established) return;
     _micBuffer.addAll(pcm);
-    final frameSamples =
-        callSampleRate * LxstProfile.frameMs(v.profile) ~/ 1000;
+    final frameSamples = enc.frameSamples;
     while (_micBuffer.length >= frameSamples) {
       final chunk = Int16List.fromList(_micBuffer.sublist(0, frameSamples));
       _micBuffer.removeRange(0, frameSamples);
       // muted: nothing on the air (the other side hears silence)
       if (_view?.muted ?? v.muted) continue;
-      unawaited(phone.sendFrame(LxstCodec.codec2, enc.encode(chunk)));
+      final frame = enc.encode(chunk);
+      if (frame != null) unawaited(phone.sendFrame(frame.$1, frame.$2));
     }
   }
 
   void _onFrame(LxstFrame f) {
-    if (f.codec == LxstCodec.codec2) {
-      final pcm = _decoder.decode(f.payload);
+    if (f.codec == LxstCodec.codec2 || f.codec == LxstCodec.opus) {
+      final pcm = _decoder.decode(f);
       if (pcm != null) _audio?.play(pcm);
       return;
     }
-    // Opus or raw: ask the other side to switch to our Codec2 profile
+    // raw audio: ask the other side to switch to our profile
     final now = DateTime.now();
-    final last = _lastOpusComplaint;
+    final last = _lastRawComplaint;
     final phone = _phone;
     final c = phone?.call;
     if (phone == null || c == null) return;
     if (last == null || now.difference(last) > const Duration(seconds: 3)) {
-      _lastOpusComplaint = now;
-      final p = LxstProfile.codec2Rate(c.profile) != null
-          ? c.profile
-          : LxstProfile.bandwidthLow;
-      unawaited(phone.switchProfile(p, force: true));
+      _lastRawComplaint = now;
+      unawaited(phone.switchProfile(c.profile, force: true));
     }
   }
 

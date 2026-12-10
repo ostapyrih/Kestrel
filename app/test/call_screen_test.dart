@@ -44,10 +44,7 @@ void main() {
       ),
     );
     expect(find.text('Оксана'), findsOneWidget);
-    expect(
-      find.textContaining(' · Codec2 3200'),
-      findsOneWidget,
-    );
+    expect(find.textContaining(' · Opus 16k'), findsOneWidget);
     expect(find.byKey(const ValueKey('call-answer')), findsOneWidget);
     expect(find.byKey(const ValueKey('call-decline')), findsOneWidget);
     expect(find.byKey(const ValueKey('call-hangup')), findsNothing);
