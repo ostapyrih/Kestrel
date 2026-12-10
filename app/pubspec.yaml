@@ -67,6 +67,7 @@ dependencies:
   image: ^4.13.1
   record: ^7.2.0
   audioplayers: ^6.8.1
+  flutter_soloud: ^5.5.2
   code_assets: ^2.2.0
   hooks: ^2.2.0
   native_toolchain_c: ^0.19.6
@@ -184,3 +185,11 @@ msix_config:
     clsid: 6f1b7a3e-5d1e-4b7e-9a57-2c3d0f6e8a41
     arguments: "-ToastActivated"
     display_name: Kestrel
+
+# flutter_soloud plays voice messages from memory on desktop. Kestrel only
+# plays WAV, so build it without the Xiph codecs: no prebuilt libraries are
+# downloaded at build time.
+hooks:
+  user_defines:
+    flutter_soloud:
+      no_xiph_libs: true
