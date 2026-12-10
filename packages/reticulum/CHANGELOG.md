@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.2+3
+
+- **LXST telephony:** `Telephone` runs the `lxst.telephony` destination of an identity and places
+  and takes calls over a link: ringing, busy / rejected, profile and mode negotiation, ring and
+  answer timeouts, audio frames (`{1: codec byte + payload}`) in both directions. Audio capture and
+  codecs stay with the app. Wire-compatible with LXST 0.6 (`Primitives/Telephony.py`), tested
+  against the reference telephone both ways.
+
 ## 1.6.2+2
 
 - **Radio airtime:** while an internet interface is online, path requests and path-less packets

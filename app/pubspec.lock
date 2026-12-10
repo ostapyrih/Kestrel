@@ -1089,7 +1089,7 @@ packages:
       path: "../packages/reticulum"
       relative: true
     source: path
-    version: "1.6.2+2"
+    version: "1.6.2+3"
   riverpod:
     dependency: transitive
     description:

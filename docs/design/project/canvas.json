@@ -406,7 +406,7 @@
    "y": 1224,
    "w": 390,
    "h": 844,
-   "title": "Дзвінок (скоро)",
+   "title": "Дзвінок",
    "page": "main",
    "is_interactive": true,
    "radius": 44
@@ -507,7 +507,7 @@
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Комп: дзвінок (скоро)",
+   "title": "Комп: дзвінок",
    "page": "desktop",
    "is_interactive": true
   },

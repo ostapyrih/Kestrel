@@ -33,6 +33,8 @@ it.
 - **LXMF:** messages, the `LxmRouter` (opportunistic, direct, via propagation node, inbox sync,
   stamps, delivery states).
 - **NomadNet:** client for pages and files on NomadNet nodes.
+- **LXST:** `Telephone`, the call signalling of LXST 0.6 (`lxst.telephony`): dial, ring, answer,
+  decline, profile negotiation and audio frames. Bring your own audio and codecs.
 
 ```dart
 import 'package:reticulum/reticulum.dart';

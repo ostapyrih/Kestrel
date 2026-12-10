@@ -5,7 +5,7 @@ description: >-
   with the Python reference implementation.
 # The version follows the Python RNS release this package implements; our own
 # fixes between RNS releases are build numbers (1.6.2+1, 1.6.2+2, ...).
-version: 1.6.2+2
+version: 1.6.2+3
 repository: https://github.com/ostapyrih/Kestrel/tree/main/packages/reticulum
 issue_tracker: https://github.com/ostapyrih/Kestrel/issues
 topics:

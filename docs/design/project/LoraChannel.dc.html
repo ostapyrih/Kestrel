@@ -52,6 +52,8 @@ class Component extends DCLogic {
       { name: 'Америка, стандарт', sub: '917.500 · 500 кГц · SF10 · 30 dBm' },
       { name: 'Америка, дальній', sub: '917.500 · 500 кГц · SF12 · 30 dBm' },
       { name: 'США, спільнота Reticulum', sub: '914.875 · 125 кГц · SF8' },
+      { name: 'Європа, дзвінки', sub: '869.850 · 250 кГц · SF7 · 7 dBm' },
+      { name: 'Америка, дзвінки', sub: '920.000 · 500 кГц · SF7 · 30 dBm' },
       { name: 'Свої значення', sub: 'частота, смуга, SF, CR, потужність вручну' }
     ];
     return { theme: this.props.theme ?? 'kestrel', presets: presets.map((p) => ({ ...p, picked: !!p.picked, cls: p.picked ? 'on' : '' })) };

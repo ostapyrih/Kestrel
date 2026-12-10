@@ -376,7 +376,7 @@ void main() {
       tester.platformDispatcher.localesTestValue = [locale];
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      tester.view.physicalSize = const Size(840, 3000);
+      tester.view.physicalSize = const Size(840, 3800);
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.resetPhysicalSize);
       final fake = FakeLora(settings: settings, kinds: kinds);

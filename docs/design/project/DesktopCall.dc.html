@@ -14,27 +14,59 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 1440px; height: 900px; display: flex">
-<div style="flex: none"><dc-import name="DesktopRail" active="chats" theme="{{theme}}" hint-size="84px,900px"></dc-import></div>
-<div style="flex: none"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,900px"></dc-import></div>
-<main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; position: relative">
-  <span class="chip chip-soon" style="position: absolute; top: 20px; left: 20px">Скоро: дзвінки LXST</span>
-  <span class="avatar" style="width: 120px; height: 120px; border-radius: 60px; font-size: 44px; background: var(--accent-soft); color: var(--accent-text)">О</span>
+<div class="screen desk t-{{theme}}">
+<div class="side-card"><dc-import name="DesktopChatList" selected="Оксана" theme="{{theme}}" hint-size="360px,878px"></dc-import>
+  <div class="dock-slot"><dc-import name="SectionDock" active="chats" theme="{{theme}}" hint-size="296px,56px"></dc-import></div>
+</div>
+<div class="main-card">
+<main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px">
+  <span class="avatar" style="width: 120px; height: 120px; border-radius: 60px; font-size: 44px; background: {{avatarBg}}; color: {{avatarFg}}">О</span>
   <h2 class="h1" style="font-size: 28px">Оксана</h2>
-  <span class="muted">0:42 · інтернет · Opus · якість добра</span>
+  <span class="muted">{{status}}</span>
+  <sc-if value="{{incoming}}" hint-placeholder-val="{{ false }}">
   <div style="display: flex; gap: 14px; margin-top: 18px">
-    <button class="btn" style="width: 120px">Мікрофон</button>
-    <button class="btn" style="width: 120px">Динамік</button>
-    <a class="btn" href="Desktop.dc.html" style="width: 120px; text-decoration: none; box-sizing: border-box; background: var(--danger); color: #FFFFFF; border-color: transparent">Завершити</a>
+    <a class="btn" href="Desktop.dc.html" style="width: 140px; text-decoration: none; box-sizing: border-box; background: var(--danger); color: #FFFFFF; border-color: transparent">Відхилити</a>
+    <a class="btn" href="DesktopCall.dc.html" style="width: 140px; text-decoration: none; box-sizing: border-box; background: #3FA56B; color: #FFFFFF; border-color: transparent">Відповісти</a>
   </div>
-  <p class="hint" style="max-width: 420px; text-align: center; margin-top: 10px">Живі дзвінки лише через швидке зʼєднання. Через LoRa будуть голосові повідомлення.</p>
+  </sc-if>
+  <sc-if value="{{talking}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; gap: 14px; margin-top: 18px">
+    <button class="btn" style="width: 140px; background: {{micBg}}; color: {{micFg}}">Мікрофон</button>
+    <a class="btn" href="Desktop.dc.html" style="width: 140px; text-decoration: none; box-sizing: border-box">Чат</a>
+    <a class="btn" href="Desktop.dc.html" style="width: 140px; text-decoration: none; box-sizing: border-box; background: var(--danger); color: #FFFFFF; border-color: transparent">Завершити</a>
+  </div>
+  </sc-if>
+  <p class="hint" style="max-width: 420px; text-align: center; margin-top: 10px">{{hint}}</p>
 </main>
 </div>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":1440,"height":900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"state":{"editor":"enum","options":["talking","incoming","calling","lora","muted","ended"],"default":"talking"},"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
   renderVals() {
-    return { theme: this.props.theme ?? 'kestrel' };
+    const st = this.props.state ?? 'talking';
+    const lora = st === 'lora';
+    const muted = st === 'muted';
+    return {
+      theme: this.props.theme ?? 'kestrel',
+      status: {
+        talking: '0:42 · інтернет · Codec2 3200',
+        muted: '0:42 · інтернет · Codec2 3200',
+        lora: '1:07 · LoRa · Codec2 700C',
+        incoming: 'Вхідний дзвінок · інтернет · Codec2 3200',
+        calling: 'Дзвоню… · інтернет · Codec2 3200',
+        ended: 'Дзвінок завершено'
+      }[st],
+      incoming: st === 'incoming',
+      talking: st !== 'incoming' && st !== 'ended',
+      micBg: muted ? 'var(--accent-soft)' : '',
+      micFg: muted ? 'var(--accent-text)' : '',
+      avatarBg: lora ? 'var(--lora-soft)' : 'var(--accent-soft)',
+      avatarFg: lora ? 'var(--lora)' : 'var(--accent-text)',
+      hint: lora
+        ? 'Дзвінок через LoRa: Codec2 700C, звук як у рації і з затримкою. Для дзвінків увімкніть на RNode пресет «Дзвінки».'
+        : 'Дзвінок наскрізно зашифрований Reticulum.'
+    };
   }
 }
 </script>

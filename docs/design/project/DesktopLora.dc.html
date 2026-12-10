@@ -89,7 +89,7 @@ class Component extends DCLogic {
         { label: 'Шум', value: '−112 dBm', sub: 'канал вільний' },
         { label: 'Батарея', value: '78 %', sub: '≈ 9 год' }
       ],
-      presets: ['Європа, стандарт', 'Європа, вузький', 'Reticulum, приклад з посібника', 'Європа, швидкий', 'Європа, дальній', 'Америка, стандарт', 'Америка, дальній', 'США, спільнота Reticulum', 'Свої значення'].map((name, i) => ({ name, on: i === 0 ? 'true' : 'false', bg: i === 0 ? 'var(--accent-soft)' : 'transparent', fg: i === 0 ? 'var(--accent-text)' : 'var(--text)', bd: i === 0 ? 'var(--accent)' : 'var(--line)' })),
+      presets: ['Європа, стандарт', 'Європа, вузький', 'Reticulum, приклад з посібника', 'Європа, швидкий', 'Європа, дальній', 'Америка, стандарт', 'Америка, дальній', 'США, спільнота Reticulum', 'Європа, дзвінки', 'Америка, дзвінки', 'Свої значення'].map((name, i) => ({ name, on: i === 0 ? 'true' : 'false', bg: i === 0 ? 'var(--accent-soft)' : 'transparent', fg: i === 0 ? 'var(--accent-text)' : 'var(--text)', bd: i === 0 ? 'var(--accent)' : 'var(--line)' })),
       peers: peers.map((p) => ({ ...p, init: p.name[0] }))
     };
   }
