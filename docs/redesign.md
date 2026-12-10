@@ -64,11 +64,11 @@ Rules for every step:
       LoRa tag, MeshChatX tag; server / LoRa / devices chips; multi-select and delete dialog.
       Кімнати explains that rooms come with R7 (bridge rooms stay one tap away)
 - [x] Chat: bubbles in the new colours, status and route line, day chips, glass top bar
-      and composer, "+" button (attach sheet with stubs), mic and call buttons (stubs)
+      and composer, "+" button (attach sheet), mic and call buttons; replies and forwarding
 - [x] Message sheet / desktop context menu: copy text and hash, delivery facts and log;
-      reactions row as a stub until phase M
+      reactions row and picker (phase M)
 - [x] Contact sheet / desktop contact pane: address, copy, QR, rename, mute, delete;
-      paper message as a stub
+      paper message
 - [x] New chat: address field, paste, QR scan (phones, macOS), heard nearby with hops
 - [x] Desktop: chat list pane + chat pane + contact pane (from 1240 px)
 
@@ -105,11 +105,11 @@ Rules for every step:
 
 ## R8. Stubs for planned features
 
-- [x] Attach sheet: camera and gallery (one photo tile without a camera), file, contact; location and paper message "Скоро"
-- [ ] Location share screen (stub until phase M)
+- [x] Attach sheet: camera and gallery (one photo tile without a camera), file, contact, location, paper message
+- [x] Location share screen (phone page with a sheet, desktop dialog; send once or live)
 - [x] Voice messages: hold-to-record with slide to cancel and lock, inline player in the bubble
-- [ ] Call screen (stub until phase V)
-- [ ] Paper message (stub until the UI for the LXMF paper format is built)
+- [x] Call screen (phase V; system call screen on phones)
+- [x] Paper message: write a QR code, copy or share it; read one by scanning or pasting
 
 ## R9. Finish
 
