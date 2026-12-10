@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -38,6 +39,9 @@ class AudioVoicePlayback implements VoicePlayback {
   }
 
   void _listen() {
+    // The default (release) drops the source when it ends: a second play
+    // then did nothing.
+    unawaited(_player.setReleaseMode(ReleaseMode.stop));
     _subscriptions
       ..add(_player.onPositionChanged.listen(_positions.add))
       ..add(_player.onPlayerComplete.listen(_completed.add));
@@ -74,7 +78,7 @@ class AudioVoicePlayback implements VoicePlayback {
       await _player.setSource(DeviceFileSource(file.path));
       _wav = wav;
     }
-    if (from > Duration.zero) await _player.seek(from);
+    await _player.seek(from);
     await _player.resume();
   }
 
@@ -111,8 +115,120 @@ class AudioVoicePlayback implements VoicePlayback {
   }
 }
 
+/// Desktop: SoLoud plays the WAV from memory. The platform players need a
+/// file and failed on macOS (AVPlayer refused the item).
+class SoloudVoicePlayback implements VoicePlayback {
+  static Future<SoLoud>? _engine;
+  static int _users = 0;
+
+  static Future<SoLoud> _start() {
+    final e = _engine;
+    // a call that started the engine also shuts it down
+    if (e != null && SoLoud.instance.isInitialized) return e;
+    return _engine = () async {
+      final soloud = SoLoud.instance;
+      if (!soloud.isInitialized) await soloud.init();
+      return soloud;
+    }();
+  }
+
+  final _positions = StreamController<Duration>.broadcast();
+  final _completed = StreamController<void>.broadcast();
+  AudioSource? _source;
+  Uint8List? _wav;
+  SoundHandle? _handle;
+  StreamSubscription<void>? _finished;
+  Timer? _ticker;
+  bool _using = false;
+
+  @override
+  Stream<Duration> get position => _positions.stream;
+
+  @override
+  Stream<void> get completed => _completed.stream;
+
+  @override
+  Future<void> play(Uint8List wav, {Duration from = Duration.zero}) async {
+    if (!_using) {
+      _using = true;
+      _users++;
+    }
+    final soloud = await _start();
+    if (!identical(wav, _wav)) {
+      await _drop(soloud);
+      final source = _source = await soloud.loadMem(
+        'voice-${identityHashCode(wav)}.wav',
+        wav,
+      );
+      _wav = wav;
+      _finished = source.allInstancesFinished.listen((_) {
+        _ticker?.cancel();
+        _handle = null;
+        if (!_completed.isClosed) _completed.add(null);
+      });
+    }
+    var handle = _handle;
+    if (handle == null || !soloud.getIsValidVoiceHandle(handle)) {
+      handle = _handle = soloud.play(_source!, paused: true);
+    }
+    soloud
+      ..seek(handle, from)
+      ..setPause(handle, false);
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      final h = _handle;
+      if (h == null || !soloud.getIsValidVoiceHandle(h)) return;
+      if (!_positions.isClosed) _positions.add(soloud.getPosition(h));
+    });
+  }
+
+  @override
+  Future<void> pause() async {
+    _ticker?.cancel();
+    final handle = _handle;
+    final soloud = SoLoud.instance;
+    if (handle != null &&
+        soloud.isInitialized &&
+        soloud.getIsValidVoiceHandle(handle)) {
+      soloud.setPause(handle, true);
+    }
+  }
+
+  Future<void> _drop(SoLoud soloud) async {
+    _ticker?.cancel();
+    await _finished?.cancel();
+    _finished = null;
+    final source = _source;
+    _source = null;
+    _handle = null;
+    _wav = null;
+    if (source != null && soloud.isInitialized) {
+      await soloud.disposeSource(source);
+    }
+  }
+
+  @override
+  Future<void> dispose() async {
+    try {
+      if (SoLoud.instance.isInitialized) await _drop(SoLoud.instance);
+    } finally {
+      unawaited(_positions.close());
+      unawaited(_completed.close());
+      if (_using && --_users == 0) {
+        // Nothing to play: free the audio output (and, on iOS, the session
+        // the recorder needs).
+        final engine = _engine;
+        _engine = null;
+        if (engine != null) (await engine).deinit();
+      }
+    }
+  }
+}
+
 final voicePlaybackProvider = Provider<VoicePlayback Function()>(
-  (_) => AudioVoicePlayback.new,
+  (_) => Platform.isMacOS || Platform.isWindows || Platform.isLinux
+      ? SoloudVoicePlayback.new
+      : AudioVoicePlayback.new,
 );
 
 /// The one voice message playing now: starting another pauses it.

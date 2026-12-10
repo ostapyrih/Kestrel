@@ -67,11 +67,11 @@ dependencies:
   image: ^4.13.1
   record: ^7.2.0
   audioplayers: ^6.8.1
+  flutter_soloud: ^5.5.2
   code_assets: ^2.2.0
   hooks: ^2.2.0
   native_toolchain_c: ^0.19.6
   image_picker: ^1.2.4
-  flutter_soloud: ^5.5.2
   flutter_callkit_incoming: ^3.1.6
 
 dev_dependencies:
@@ -188,8 +188,9 @@ msix_config:
     arguments: "-ToastActivated"
     display_name: Kestrel
 
-# Calls play raw PCM: SoLoud needs no Opus/Ogg/Vorbis/FLAC decoders, and the
-# build then downloads no prebuilt Xiph libraries.
+# flutter_soloud plays voice messages and call audio as raw PCM or WAV, so
+# build it without the Xiph codecs: no prebuilt libraries are downloaded at
+# build time.
 hooks:
   user_defines:
     flutter_soloud:

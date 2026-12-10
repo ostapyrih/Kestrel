@@ -180,25 +180,25 @@ class CallService {
   static String lxmfAddressOf(Identity identity) =>
       toHex(Destination.hashFor(identity, 'lxmf', ['delivery']));
 
-  // The database may be closing (the app shuts down while a call comes
-  // in): the call still rings with the short address and no chat.
-  Future<String> _nameFor(String peerHash) async {
-    try {
-      final p = await repo.peer(peerHash);
-      final n = p?.displayName?.trim();
-      if (n != null && n.isNotEmpty) return n;
-    } on Object {
-      // no database
-    }
-    return shortHash(peerHash);
-  }
-
+  /// The direct chat with [peerHash]; null when there is none or the
+  /// database is gone (the app is shutting down).
   Future<int?> _chatFor(String peerHash) async {
     try {
       return await repo.findChatId('B', peerHash);
     } on Object {
       return null;
     }
+  }
+
+  Future<String> _nameFor(String peerHash) async {
+    final PeerRow? p;
+    try {
+      p = await repo.peer(peerHash);
+    } on Object {
+      return shortHash(peerHash);
+    }
+    final n = p?.displayName?.trim();
+    return (n == null || n.isEmpty) ? shortHash(peerHash) : n;
   }
 
   // ------------------------------------------------------------------ dial
