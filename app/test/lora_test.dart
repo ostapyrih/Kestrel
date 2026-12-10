@@ -190,6 +190,7 @@ void main() {
     test('legal max power by frequency', () {
       expect(legalMaxTxPower(869525000), 27);
       expect(legalMaxTxPower(869618000), 27);
+      expect(legalMaxTxPower(869850000), 7);
       expect(legalMaxTxPower(868300000), 14);
       expect(legalMaxTxPower(867200000), 14);
       expect(legalMaxTxPower(433775000), 10);

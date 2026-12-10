@@ -56,6 +56,13 @@ abstract final class KIcons {
     'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2'
     'A16 16 0 0 1 3 6a2 2 0 0 1 2-2',
   );
+  static const micOff = KIconData(
+    'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z'
+    'M5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16',
+  );
+  static const speaker = KIconData(
+    'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12',
+  );
   static const info = KIconData(
     'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 11v6M12 7.5v.5',
   );

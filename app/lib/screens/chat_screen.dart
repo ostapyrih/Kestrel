@@ -9,6 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../call/call_providers.dart';
+import '../call/call_service.dart';
+import '../call/call_strings.dart';
 import '../bridge/codec.dart';
 import '../l10n/strings.dart';
 import '../node/node_service.dart' show NodeConnection;
@@ -219,6 +222,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   late final _voice = ref.read(voiceRecorderProvider)();
 
   /// A voice message from the mic: sent on its own, the typed text stays.
+  Future<void> _call(ChatRow chat, String title) async {
+    final err = await ref
+        .read(callServiceProvider)
+        .call(chat.peerHash!, name: title, chatId: chat.id);
+    if (!mounted || err == null) return;
+    showNotice(
+      context,
+      ct(context, switch (err) {
+        CallStartError.busy => 'call_busy',
+        CallStartError.unknownKey => 'call_unknown_key',
+      }),
+      error: true,
+    );
+  }
+
   Future<void> _sendVoice(Future<MessageAttachment?> recording) async {
     final MessageAttachment? voice;
     try {
@@ -423,6 +441,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ? IdentityBadge(identity)
         : null;
 
+    // LXST calls go to the peer of a direct LXMF chat of our own address
+    final canCall =
+        !remote &&
+        identity == 'B' &&
+        chat?.kind == 'lxmf' &&
+        chat?.peerHash != null;
     final topBar = ChatTopBar(
       title: title,
       subtitle: peer == null ? null : shortAddress(peer),
@@ -434,9 +458,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           key: const ValueKey('chat-call'),
           frosted: true,
           kicon: KIcons.call,
-          tooltip: s.t('call_soon'),
-          onPressed: null,
-          stub: true,
+          tooltip: ct(context, 'call'),
+          onPressed: canCall ? () => _call(chat!, title) : null,
           iconSize: 18,
         ),
         if (desktop && chat?.peerHash != null)

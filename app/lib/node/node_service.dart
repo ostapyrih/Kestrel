@@ -7,6 +7,7 @@ import 'package:reticulum/reticulum.dart';
 
 import '../bridge/bridge_connection.dart';
 import '../bridge/bridge_service.dart';
+import '../call/call_profile.dart';
 import '../storage/chat_target.dart';
 import '../storage/database.dart';
 import '../storage/message_attachment.dart';
@@ -201,6 +202,14 @@ class NodeService {
 
   Reticulum? _rns;
   LxmRouter? _router;
+  Telephone? _telephone;
+  final _telephones = StreamController<Telephone?>.broadcast();
+
+  /// The LXST phone of G (`lxst.telephony`); null before start.
+  Telephone? get telephone => _telephone;
+
+  /// A new phone after every identity change.
+  Stream<Telephone?> get telephoneChanges => _telephones.stream;
   RnsInterface? _iface;
   Identity? _identity;
   StreamSubscription<InterfaceState>? _ifaceSub;
@@ -356,6 +365,13 @@ class NodeService {
       config: routerConfig,
       store: SqliteLxmStore(repo),
     );
+    _telephone = Telephone(
+      _rns!.transport,
+      id,
+      chooseProfile: (link, requested) =>
+          chooseCallProfile(link.attachedInterface, requested),
+    );
+    _telephones.add(_telephone);
     // group-wide monotonic announce time (shared via the group state)
     _router!.destination.announceTimebase = AnnounceTimebase(
       lastEmitted: group.state.timebase,
@@ -395,11 +411,16 @@ class NodeService {
     final r = _router;
     if (r == null) return;
     r.silent = !on;
+    _telephone?.destination.silent = !on;
     r.destination.ratchetRotationAllowed = on;
     r.inboxSyncEnabled = on;
   }
 
   Future<void> _stopRouter() async {
+    final phone = _telephone;
+    _telephone = null;
+    await phone?.close();
+    if (!_telephones.isClosed) _telephones.add(null);
     for (final s in _routerSubs) {
       await s.cancel();
     }
@@ -458,6 +479,11 @@ class NodeService {
         rt.sync.rememberSiblings();
       } else {
         await router.announce();
+      }
+      final phone = _telephone;
+      if (phone != null && !phone.destination.silent) {
+        // Python phones (Sideband, MeshChatX, rnphone) find us by this
+        unawaited(phone.announce().catchError((Object _) => false));
       }
     } on Object {
       // announce is best effort
@@ -1740,8 +1766,11 @@ class NodeService {
     _peerFlush = null;
     await _flushPeers().catchError((Object _) {});
     await _stopRuntime();
+    await _telephone?.close();
+    _telephone = null;
     await _router?.stop();
     await _rns?.stop();
+    await _telephones.close();
     await _connection.close();
     await _groupLeft.close();
   }

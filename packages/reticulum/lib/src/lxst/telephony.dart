@@ -318,10 +318,11 @@ class Telephone {
     return true;
   }
 
-  /// Asks both sides to switch to [profile] during a call.
-  Future<void> switchProfile(int profile) async {
+  /// Asks both sides to switch to [profile] during a call; [force] signals
+  /// it even when it is the current one (the other side sends another codec).
+  Future<void> switchProfile(int profile, {bool force = false}) async {
     final c = _call;
-    if (c == null || c.profile == profile) return;
+    if (c == null || (c.profile == profile && !force)) return;
     c.profile = profile;
     _emit();
     if (c.phase == CallPhase.established ||

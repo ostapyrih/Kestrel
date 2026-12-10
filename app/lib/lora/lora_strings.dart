@@ -77,6 +77,10 @@ const _uk = <String, String>{
       'Reticulum EU 867,2 МГц · 1 % (приклад із документації)',
   'lora_preset_faster': 'Швидше (869,525 МГц, SF7, коротша дальність)',
   'lora_preset_longer': 'Далі (869,525 МГц, SF10, повільніше)',
+  'lora_preset_eu_calls':
+      'Дзвінки EU (869,85 МГц, 250 кГц, SF7, 7 дБм, без ліміту ефіру)',
+  'lora_preset_us_calls':
+      'Дзвінки Америка (920 МГц, 500 кГц, SF7, 30 дБм)',
   'lora_preset_custom': 'Свої значення',
   'lora_preset_source': 'Типово: під-діапазон EU 869,4–869,65 МГц, де дозволено 10 % ефіру (як у Meshtastic EU_868): 869,525 МГц, 125 кГц, SF8, CR 4/5, 7 дБм, ліміт ефіру 10 %.',
   'lora_duty': 'Ліміт ефіру (duty cycle), % за годину',
@@ -151,6 +155,8 @@ const _uk = <String, String>{
   'lora_pname_americas': 'Америка, стандарт',
   'lora_pname_americas_longer': 'Америка, дальній',
   'lora_pname_us_reticulum': 'США, спільнота Reticulum',
+  'lora_pname_eu_calls': 'Європа, дзвінки',
+  'lora_pname_us_calls': 'Америка, дзвінки',
   'lora_pname_custom': 'Свої значення',
   'lora_tab': 'LoRa',
   'lora_channel': 'Канал',
@@ -227,6 +233,9 @@ const _en = <String, String>{
   'lora_preset_reticulum_eu': 'Reticulum EU 867.2 MHz · 1 % (manual example)',
   'lora_preset_faster': 'Faster (869.525 MHz, SF7, shorter range)',
   'lora_preset_longer': 'Longer range (869.525 MHz, SF10, slower)',
+  'lora_preset_eu_calls':
+      'Calls EU (869.85 MHz, 250 kHz, SF7, 7 dBm, no airtime limit)',
+  'lora_preset_us_calls': 'Calls Americas (920 MHz, 500 kHz, SF7, 30 dBm)',
   'lora_preset_custom': 'Custom',
   'lora_preset_source': 'Default: the EU 869.4-869.65 MHz sub-band, where 10 % airtime is allowed (as in Meshtastic EU_868): 869.525 MHz, 125 kHz, SF8, CR 4/5, 7 dBm, 10 % airtime limit.',
   'lora_duty': 'Airtime limit (duty cycle), % per hour',
@@ -300,6 +309,8 @@ const _en = <String, String>{
   'lora_pname_americas': 'Americas, standard',
   'lora_pname_americas_longer': 'Americas, long range',
   'lora_pname_us_reticulum': 'USA, Reticulum community',
+  'lora_pname_eu_calls': 'Europe, calls',
+  'lora_pname_us_calls': 'Americas, calls',
   'lora_pname_custom': 'Custom',
   'lora_tab': 'LoRa',
   'lora_channel': 'Channel',

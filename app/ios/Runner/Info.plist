@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Kestrel uses the microphone to record voice messages.</string>
+	<string>Kestrel uses the microphone for voice messages and calls.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>While an RNode is connected, Kestrel keeps running in the background like a navigation app, so LoRa and internet messages arrive at once. Your location is not read or shared.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
@@ -63,6 +63,7 @@
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>bluetooth-central</string>
 		<string>fetch</string>
 		<string>location</string>

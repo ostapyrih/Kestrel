@@ -5,7 +5,12 @@ import 'package:reticulum/reticulum.dart';
 
 /// In-memory [RnsInterface] pair for tests without sockets or Python.
 class MemoryInterface implements RnsInterface {
-  MemoryInterface(this.name, {this.hwMtu = 500, this.autoconfigureMtu = false});
+  MemoryInterface(
+    this.name, {
+    this.hwMtu = 500,
+    this.autoconfigureMtu = false,
+    this.bitrate = 10 * 1000 * 1000,
+  });
 
   /// Two connected interfaces. [mtu] > 500 enables MTU discovery.
   static (MemoryInterface, MemoryInterface) pair({int mtu = 500}) {
@@ -23,7 +28,7 @@ class MemoryInterface implements RnsInterface {
   @override
   final bool autoconfigureMtu;
   @override
-  int get bitrate => 10 * 1000 * 1000;
+  final int bitrate;
 
   MemoryInterface? _peer;
   final _rx = StreamController<Uint8List>.broadcast();
