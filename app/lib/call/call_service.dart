@@ -180,10 +180,25 @@ class CallService {
   static String lxmfAddressOf(Identity identity) =>
       toHex(Destination.hashFor(identity, 'lxmf', ['delivery']));
 
+  // The database may be closing (the app shuts down while a call comes
+  // in): the call still rings with the short address and no chat.
   Future<String> _nameFor(String peerHash) async {
-    final p = await repo.peer(peerHash);
-    final n = p?.displayName?.trim();
-    return (n == null || n.isEmpty) ? shortHash(peerHash) : n;
+    try {
+      final p = await repo.peer(peerHash);
+      final n = p?.displayName?.trim();
+      if (n != null && n.isNotEmpty) return n;
+    } on Object {
+      // no database
+    }
+    return shortHash(peerHash);
+  }
+
+  Future<int?> _chatFor(String peerHash) async {
+    try {
+      return await repo.findChatId('B', peerHash);
+    } on Object {
+      return null;
+    }
   }
 
   // ------------------------------------------------------------------ dial
@@ -207,7 +222,7 @@ class CallService {
         phase: CallPhase.dialing,
         peerHash: peerHash,
         name: name ?? await _nameFor(peerHash),
-        chatId: chatId ?? await repo.findChatId('B', peerHash),
+        chatId: chatId ?? await _chatFor(peerHash),
         outgoing: true,
       ),
     );
@@ -255,7 +270,7 @@ class CallService {
         phase: CallPhase.incoming,
         peerHash: hash,
         name: await _nameFor(hash),
-        chatId: await repo.findChatId('B', hash),
+        chatId: await _chatFor(hash),
         outgoing: false,
         profile: c.profile,
         viaLora: lora,
