@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.5.1...app-v2.6.0) (2026-12-10)
+
+
+### Features
+
+* **app:** location sharing, paper messages, Mac traffic lights ([#198](https://github.com/ostapyrih/Kestrel/issues/198)) ([8f9e8da](https://github.com/ostapyrih/Kestrel/commit/8f9e8dae6a36fc36bf78d0b030b112664819f702))
+
 ## [2.5.1](https://github.com/ostapyrih/Kestrel/compare/app-v2.5.0...app-v2.5.1) (2026-12-10)
 
 
