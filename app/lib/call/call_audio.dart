@@ -76,6 +76,10 @@ class PlatformCallAudio implements CallAudio {
   bool _speaker = false;
   bool _opened = false;
 
+  /// This call started SoLoud (else desktop voice playback did, and keeps
+  /// it).
+  bool _ownsEngine = false;
+
   static bool get _phone => Platform.isAndroid || Platform.isIOS;
 
   @override
@@ -87,6 +91,7 @@ class PlatformCallAudio implements CallAudio {
     _opened = true;
     final s = SoLoud.instance;
     if (!s.isInitialized) {
+      _ownsEngine = true;
       await s.init(
         sampleRate: 48000,
         bufferSize: 1024,
@@ -247,8 +252,9 @@ class PlatformCallAudio implements CallAudio {
       if (h != null) await s.stop(h);
       final src = _stream;
       if (src != null) await s.disposeSource(src);
-      s.deinit();
+      if (_ownsEngine) s.deinit();
     }
+    _ownsEngine = false;
     _stream = null;
     _streamHandle = null;
     _tone = CallTone.none;
