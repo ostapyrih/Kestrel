@@ -14,36 +14,72 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <style>body{margin:0}</style>
 </helmet>
-<div class="screen t-{{theme}}" style="width: 390px; height: 844px; display: flex; flex-direction: column; align-items: center; padding: 140px 24px 60px 24px; box-sizing: border-box; gap: 14px">
-  <span class="chip chip-soon">Скоро: дзвінки LXST</span>
-  <span class="avatar" style="width: 112px; height: 112px; border-radius: 56px; font-size: 42px; margin-top: 20px">О</span>
-  <h1 class="h1" style="font-size: 28px">Оксана</h1>
-  <span class="muted">0:42 · інтернет · Opus</span>
-  <span class="chip"><span class="dot" style="color: var(--accent)"></span>Якість добра</span>
+<div class="screen t-{{theme}}" style="width: 390px; height: 844px; display: flex; flex-direction: column; align-items: center; padding: 140px 24px 44px 24px; box-sizing: border-box; gap: 10px">
+  <span class="avatar" style="width: 112px; height: 112px; border-radius: 56px; font-size: 42px; margin-top: 20px; background: {{avatarBg}}; color: {{avatarFg}}">О</span>
+  <h1 class="h1" style="font-size: 28px; margin-top: 4px">Оксана</h1>
+  <span class="muted">{{status}}</span>
+  <sc-if value="{{noMic}}" hint-placeholder-val="{{ false }}"><span class="chip" style="color: var(--danger)">Немає доступу до мікрофона: вас не чути</span></sc-if>
   <div style="flex: 1"></div>
+  <sc-if value="{{talking}}" hint-placeholder-val="{{ true }}">
   <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; width: 100%">
     <sc-for list="{{btns}}" as="b" hint-placeholder-count="3">
       <button style="display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: var(--text)">
-        <span class="glass" style="width: 64px; height: 64px; border-radius: 32px; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.icon}}"></path></svg></span>
+        <span class="glass" style="width: 64px; height: 64px; border-radius: 32px; display: flex; align-items: center; justify-content: center; background: {{b.bg}}; color: {{b.fg}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.icon}}"></path></svg></span>
         <span style="font-size: 12px">{{b.label}}</span>
       </button>
     </sc-for>
   </div>
-  <a href="Chat.dc.html" aria-label="Завершити" style="width: 72px; height: 72px; border-radius: 36px; background: var(--danger); color: #FFFFFF; display: flex; align-items: center; justify-content: center; margin-top: 10px">
+  </sc-if>
+  <sc-if value="{{incoming}}" hint-placeholder-val="{{ false }}">
+  <div style="display: flex; justify-content: space-evenly; width: 100%; margin-top: 10px">
+    <a href="Chat.dc.html" aria-label="Відхилити" style="width: 72px; height: 72px; border-radius: 36px; background: var(--danger); color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(135deg)"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>
+    </a>
+    <a href="Call.dc.html" aria-label="Відповісти" style="width: 72px; height: 72px; border-radius: 36px; background: #3FA56B; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>
+    </a>
+  </div>
+  </sc-if>
+  <sc-if value="{{hangup}}" hint-placeholder-val="{{ true }}">
+  <a href="Chat.dc.html" aria-label="Завершити" style="width: 72px; height: 72px; border-radius: 36px; background: var(--danger); color: #FFFFFF; display: flex; align-items: center; justify-content: center; margin-top: 14px">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(135deg)"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>
   </a>
-  <p class="hint" style="text-align: center; font-size: 12px">Живі дзвінки лише через швидке зʼєднання. Через LoRa будуть голосові повідомлення.</p>
+  </sc-if>
+  <p class="hint" style="text-align: center; font-size: 12px; margin-top: 10px">{{hint}}</p>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"$preview":{"width":390,"height":844}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["kestrel","light","dusk","moss","graphite","ocean","paper"],"default":"kestrel"},"state":{"editor":"enum","options":["talking","incoming","calling","lora","muted","ended"],"default":"talking"},"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
   renderVals() {
+    const st = this.props.state ?? 'talking';
+    const lora = st === 'lora';
+    const muted = st === 'muted';
+    const status = {
+      talking: '0:42 · інтернет · Codec2 3200',
+      muted: '0:42 · інтернет · Codec2 3200',
+      lora: '1:07 · LoRa · Codec2 700C',
+      incoming: 'Вхідний дзвінок',
+      calling: 'Дзвоню…',
+      ended: 'Дзвінок завершено'
+    }[st];
+    const on = (x) => x ? 'var(--accent-soft)' : 'transparent';
+    const onFg = (x) => x ? 'var(--accent-text)' : 'var(--text)';
     return {
       theme: this.props.theme ?? 'kestrel',
+      status,
+      noMic: false,
+      talking: st === 'talking' || st === 'lora' || st === 'muted' || st === 'calling',
+      incoming: st === 'incoming',
+      hangup: st !== 'incoming' && st !== 'ended',
+      avatarBg: lora ? 'var(--lora-soft)' : 'var(--surface-2)',
+      avatarFg: lora ? 'var(--lora)' : 'var(--text)',
+      hint: lora
+        ? 'Дзвінок через LoRa: Codec2 700C, звук як у рації і з затримкою. Для дзвінків увімкніть на RNode пресет «Дзвінки».'
+        : 'Дзвінок наскрізно зашифрований Reticulum.',
       btns: [
-        { label: 'Мікрофон', icon: 'M9 3h6v11H9zM5 11a7 7 0 0 0 14 0M12 18v3' },
-        { label: 'Динамік', icon: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12' },
-        { label: 'Чат', icon: 'M4 5h16v11H9l-5 4z' }
+        { label: 'Мікрофон', bg: on(muted), fg: onFg(muted), icon: muted ? 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3M4 4l16 16' : 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3' },
+        { label: 'Динамік', bg: on(false), fg: onFg(false), icon: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12' },
+        { label: 'Чат', bg: on(false), fg: onFg(false), icon: 'M4 5h16v11H9l-5 4z' }
       ]
     };
   }

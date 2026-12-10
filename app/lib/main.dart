@@ -18,6 +18,10 @@ import 'package:path_provider/path_provider.dart';
 import 'bridge/bridge_connection.dart';
 import 'crypto/sodium_curves.dart';
 import 'bridge/bridge_service.dart';
+import 'call/call_providers.dart';
+import 'call/call_screen.dart';
+import 'call/call_strings.dart';
+import 'notifications/notification_models.dart';
 import 'l10n/strings.dart';
 import 'lora/ble_link.dart' show enableBleBackground;
 import 'lora/ios_keep_alive.dart';
@@ -300,6 +304,30 @@ Future<void> main() async {
     nav.popUntil((r) => r.isFirst);
     nav.push(MaterialPageRoute<void>(builder: (_) => ChatScreen(chatId: id)));
   };
+  appOpenChat = openChat;
+  // the phone rings from the start, whatever screen is open; away from
+  // the app an incoming call also shows as a notification of its chat
+  container.read(callServiceProvider).views.listen((v) {
+    final chat = v?.chatId;
+    if (v == null || chat == null) return;
+    // phones ring in the system call screen (CallKit / Telecom)
+    if (container.read(callServiceProvider).system != null) return;
+    if (v.phase == CallPhase.incoming && !focus.appActive) {
+      unawaited(
+        sink
+            .show(
+              NotificationRequest(
+                chatId: chat,
+                title: v.name,
+                body: ctFor(deviceLang(), 'call_notify_title'),
+                sound: true,
+                count: 1,
+              ),
+            )
+            .catchError((Object _) {}),
+      );
+    }
+  });
   runApp(
     UncontrolledProviderScope(container: container, child: const KestrelApp()),
   );
@@ -309,6 +337,9 @@ Future<void> main() async {
     );
   }
 }
+
+/// Opens a chat the way a notification tap does (set in `main`).
+void Function(int chatId)? appOpenChat;
 
 /// The root navigator (notification taps navigate through it).
 final appNavigatorKey = GlobalKey<NavigatorState>();
@@ -332,7 +363,12 @@ class KestrelApp extends ConsumerWidget {
           navigatorKey: appNavigatorKey,
           child: UpdateHost(
             navigatorKey: appNavigatorKey,
-            child: NoticeHost(child: child),
+            child: NoticeHost(
+              child: CallHost(
+                onOpenChat: (id) => appOpenChat?.call(id),
+                child: child!,
+              ),
+            ),
           ),
         ),
       ),

@@ -324,6 +324,7 @@ Future<bool> showLoraRegs(BuildContext context, {bool enabling = false}) async {
     final c = KestrelColors.of(ctx);
     final rows = [
       ('869.4–869.65', 'lora_regs_eu_10', 27),
+      ('869.7–870', 'lora_regs_eu_calls', 7),
       ('863–870', 'lora_regs_eu_other', 14),
       ('433', 'lora_regs_eu', 10),
       ('902–928', 'lora_regs_us', 30),

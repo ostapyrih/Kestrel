@@ -121,11 +121,16 @@ class SoloudVoicePlayback implements VoicePlayback {
   static Future<SoLoud>? _engine;
   static int _users = 0;
 
-  static Future<SoLoud> _start() => _engine ??= () async {
-    final soloud = SoLoud.instance;
-    if (!soloud.isInitialized) await soloud.init();
-    return soloud;
-  }();
+  static Future<SoLoud> _start() {
+    final e = _engine;
+    // a call that started the engine also shuts it down
+    if (e != null && SoLoud.instance.isInitialized) return e;
+    return _engine = () async {
+      final soloud = SoLoud.instance;
+      if (!soloud.isInitialized) await soloud.init();
+      return soloud;
+    }();
+  }
 
   final _positions = StreamController<Duration>.broadcast();
   final _completed = StreamController<void>.broadcast();

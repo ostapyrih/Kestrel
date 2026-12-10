@@ -35,6 +35,7 @@ export 'src/lxmf/lxm_propagation.dart';
 export 'src/lxmf/lxm_router.dart';
 export 'src/lxmf/lxm_stamper.dart';
 export 'src/lxmf/lxm_store.dart';
+export 'src/lxst/telephony.dart';
 export 'src/msgpack/msgpack.dart';
 export 'src/nomadnet/nomad_client.dart';
 export 'src/nomadnet/nomad_node.dart';

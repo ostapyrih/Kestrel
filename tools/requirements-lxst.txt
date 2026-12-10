@@ -1,0 +1,6 @@
+# LXST reference telephone for packages/reticulum/test/integration/lxst_test.dart.
+# Installed with --no-deps: tools/it/lxst_peer.py stubs the audio stack.
+lxst==0.6.2
+numpy==2.5.5
+cffi==2.1.1
+pycparser==3.12

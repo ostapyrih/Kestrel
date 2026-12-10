@@ -11,7 +11,8 @@ enum LoraKind { ble, usb }
 /// 17 dBm, boards with a PA up to 28-30 dBm) and reports the value it uses.
 ///
 /// EU short-range devices (ERC Rec. 70-03 Annex 1, also used in Ukraine):
-/// 869.4-869.65 MHz 500 mW ERP (27 dBm), the rest of 863-870 MHz 25 mW
+/// 869.4-869.65 MHz 500 mW ERP (27 dBm), 869.7-870 MHz 5 mW (7 dBm, no
+/// duty cycle limit), the rest of 863-870 MHz 25 mW
 /// (14 dBm), 433.05-434.79 MHz 10 mW (10 dBm). 902-928 MHz: 30 dBm
 /// (FCC 15.247 in the US, ISED RSS-247 in Canada; Brazil's ANATEL allows the
 /// same in 902-907.5 and 915-928 MHz). FCC 15.247 gives non-hopping digital
@@ -20,6 +21,8 @@ enum LoraKind { ble, usb }
 /// antenna above ~2 dBi needs a lower setting.
 int legalMaxTxPower(int frequency) {
   if (frequency >= 869400000 && frequency <= 869650000) return 27;
+  // 869.7-870 MHz: 5 mW ERP, no duty cycle limit (ERC Rec. 70-03 Annex 1)
+  if (frequency >= 869700000 && frequency <= 870000000) return 7;
   if (frequency >= 863000000 && frequency <= 870000000) return 14;
   if (frequency >= 433050000 && frequency <= 434790000) return 10;
   if (frequency >= 902000000 && frequency <= 928000000) return 30;
@@ -147,6 +150,22 @@ class LoraPreset {
     30,
   );
 
+  /// Voice calls in the EU. A call sends a Codec2 700C frame every 400 ms
+  /// each way (about 115 bytes on air), far more than the 10 % duty cycle of
+  /// the 869.4-869.65 MHz sub-band allows. 869.7-870 MHz has no duty cycle
+  /// limit at 5 mW ERP (7 dBm), and a 250 kHz channel at 869.85 MHz fits
+  /// inside it: 869.85 MHz, 250 kHz, SF7, CR 4/5 (about 11 kbit/s, ~100 ms
+  /// per frame, so both directions use about half of the air). Short range:
+  /// a few kilometres line of sight. All radios of a call need this preset.
+  static const euCalls = LoraPreset('eu_calls', 869850000, 250000, 7, 5, 7);
+
+  /// Voice calls in the Americas: 920.0 MHz, 500 kHz, SF7, CR 4/5 (about
+  /// 22 kbit/s, ~50 ms per frame), 30 dBm, no duty cycle limit (FCC 15.247
+  /// digital modulation needs at least 500 kHz). 919.75-920.25 MHz stays
+  /// inside 915-928 MHz, which Brazil also allows, and clear of LoRaWAN
+  /// US915 downlinks (923.3 MHz and up).
+  static const usCalls = LoraPreset('us_calls', 920000000, 500000, 7, 5, 30);
+
   static const all = [
     eu869,
     eu869Narrow,
@@ -156,6 +175,8 @@ class LoraPreset {
     americas,
     americasLonger,
     usReticulum,
+    euCalls,
+    usCalls,
   ];
   static const custom = 'custom';
 
