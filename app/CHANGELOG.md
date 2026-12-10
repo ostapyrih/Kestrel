@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.5.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.4.0...app-v2.5.0) (2026-12-10)
+
+
+### Features
+
+* **app:** Opus for calls on the internet ([#195](https://github.com/ostapyrih/Kestrel/issues/195)) ([c460417](https://github.com/ostapyrih/Kestrel/commit/c4604173ac1b2672156284a908ff0b630a3c8dc1))
+* live LXST calls with Codec2 and LoRa call presets ([#193](https://github.com/ostapyrih/Kestrel/issues/193)) ([9a68b60](https://github.com/ostapyrih/Kestrel/commit/9a68b60f277ace00db99798f160dc472cad8dd77))
+
+
+### Bug Fixes
+
+* **app:** voice messages play again and seek; desktop plays from memory ([#192](https://github.com/ostapyrih/Kestrel/issues/192)) ([51ab5d2](https://github.com/ostapyrih/Kestrel/commit/51ab5d20aef6f01dad6a87df6af2ddf65e5a00bd))
+
 ## [2.4.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.3.0...app-v2.4.0) (2026-12-09)
 
 
