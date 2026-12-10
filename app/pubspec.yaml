@@ -119,6 +119,7 @@ flutter:
   # which fixed-width page layouts (ASCII art, colour maps) depend on.
   assets:
     - native/codec2/COPYING
+    - native/opus/COPYING
     - assets/fonts/OFL.txt
     - assets/fonts/inter/LICENSE.txt
     - assets/tray/

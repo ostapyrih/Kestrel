@@ -15,7 +15,7 @@ import 'call_service.dart';
 import 'call_strings.dart';
 
 /// The status line under the name: phase or duration, route and codec
-/// (`0:42 · інтернет · Codec2 3200`).
+/// (`0:42 · інтернет · Opus 16k`).
 String callStatus(BuildContext context, CallView v, DateTime now) {
   final head = switch (v.phase) {
     CallPhase.dialing => ct(context, 'call_dialing'),
@@ -35,8 +35,7 @@ String callStatus(BuildContext context, CallView v, DateTime now) {
   };
   if (v.phase == CallPhase.idle || v.phase == CallPhase.dialing) return head;
   final route = ct(context, v.viaLora ? 'call_lora' : 'call_internet');
-  final rate = v.codec2Rate == 700 ? '700C' : '${v.codec2Rate}';
-  return '$head · $route · Codec2 $rate';
+  return '$head · $route · ${v.codecLabel}';
 }
 
 /// `m:ss`, or `h:mm:ss` past an hour.

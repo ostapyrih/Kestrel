@@ -7,6 +7,7 @@ import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:record/record.dart';
 
 import 'lxst_codec2.dart';
+import 'lxst_opus.dart';
 
 /// The tone a call plays before or after the talking.
 enum CallTone {
@@ -23,7 +24,7 @@ enum CallTone {
   busy,
 }
 
-/// Microphone and speaker of a call: 16-bit mono PCM at [callSampleRate].
+/// Microphone and speaker of a call: 16-bit mono PCM at [callAudioRate].
 abstract class CallAudio {
   /// Asks for the microphone; false when the user refused.
   Future<bool> hasPermission();
@@ -99,7 +100,7 @@ class PlatformCallAudio implements CallAudio {
 
   RecordConfig _config(bool speaker) => RecordConfig(
     encoder: AudioEncoder.pcm16bits,
-    sampleRate: callSampleRate,
+    sampleRate: callAudioRate,
     numChannels: 1,
     echoCancel: true,
     noiseSuppress: true,
@@ -190,7 +191,7 @@ class PlatformCallAudio implements CallAudio {
       maxBufferSizeDuration: const Duration(minutes: 10),
       bufferingType: BufferingType.released,
       bufferingTimeNeeds: bufferMs / 1000,
-      sampleRate: callSampleRate,
+      sampleRate: callAudioRate,
       channels: Channels.mono,
       format: BufferType.s16le,
     );
