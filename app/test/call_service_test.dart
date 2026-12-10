@@ -9,6 +9,7 @@ import 'package:kestrel/call/call_profile.dart';
 import 'package:kestrel/call/call_screen.dart';
 import 'package:kestrel/call/call_service.dart';
 import 'package:kestrel/call/lxst_codec2.dart';
+import 'package:kestrel/call/system_call_ui.dart';
 import 'package:kestrel/storage/database.dart';
 import 'package:kestrel/storage/repo.dart';
 import 'package:reticulum/reticulum.dart';
@@ -52,6 +53,52 @@ class FakeAudio implements CallAudio {
   Future<void> close() async => closed = true;
 }
 
+class FakeSystemUi implements SystemCallUi {
+  final log = <String>[];
+  final _events = StreamController<SystemCallEvent>.broadcast();
+  bool rings = false;
+  bool session = false;
+  String? id;
+
+  void emit(SystemCallEvent e) => _events.add(e);
+
+  @override
+  bool get ringsItself => rings;
+  @override
+  bool get ownsAudioSession => session;
+  @override
+  Stream<SystemCallEvent> get events => _events.stream;
+  @override
+  Future<void> incoming({
+    required String id,
+    required String name,
+    required String handle,
+    required Duration ringTime,
+  }) async {
+    this.id = id;
+    log.add('incoming $name $handle');
+  }
+
+  @override
+  Future<void> outgoing({
+    required String id,
+    required String name,
+    required String handle,
+  }) async {
+    this.id = id;
+    log.add('outgoing $name $handle');
+  }
+
+  @override
+  Future<void> connected(String id, {required bool outgoing}) async =>
+      log.add('connected ${id == this.id} $outgoing');
+  @override
+  Future<void> ended(String id) async => log.add('ended ${id == this.id}');
+  @override
+  Future<void> muted(String id, {required bool muted}) async =>
+      log.add('muted $muted');
+}
+
 Int16List _sine(int samples) => Int16List.fromList([
   for (var i = 0; i < samples; i++)
     (math.sin(2 * math.pi * 440 * i / callSampleRate) * 8000).round(),
@@ -67,6 +114,7 @@ void main() {
   late Telephone pa, pb;
   late CallService ca, cb;
   late FakeAudio audioA, audioB;
+  late FakeSystemUi uiA, uiB;
   late String addrB;
 
   Future<Repo> repo() async {
@@ -104,11 +152,15 @@ void main() {
     );
     audioA = FakeAudio();
     audioB = FakeAudio();
+    uiA = FakeSystemUi();
+    uiB = FakeSystemUi();
     ca = CallService(
       repo: await repo(),
       telephone: () => pa,
       telephoneChanges: const Stream.empty(),
       audio: () => audioA,
+      system: uiA,
+      sessionWait: const Duration(milliseconds: 500),
       endedLinger: const Duration(milliseconds: 50),
     );
     cb = CallService(
@@ -116,6 +168,8 @@ void main() {
       telephone: () => pb,
       telephoneChanges: const Stream.empty(),
       audio: () => audioB,
+      system: uiB,
+      sessionWait: const Duration(milliseconds: 500),
       endedLinger: const Duration(milliseconds: 50),
     );
     // A knows B's LXMF key (from an announce) and B's phone path
@@ -186,6 +240,57 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(ca.view, isNull);
     expect(cb.view, isNull);
+  });
+
+  test('CallKit / Telecom: the system screen rings, answers, mutes and '
+      'hangs up', () async {
+    uiB
+      ..rings = true
+      ..session = true;
+    final ringingB = _until(cb.views, (v) => v?.phase == CallPhase.incoming);
+    await ca.call(addrB, name: 'Bo');
+    expect(uiA.log, ['outgoing Bo $addrB']);
+    await ringingB;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(uiB.log.single, startsWith('incoming '));
+    expect(uiB.id, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-')));
+    // the system plays the ringtone, not the app
+    expect(audioB.tones, isNot(contains(CallTone.ringing)));
+
+    // answered on the lock screen
+    final upA = _until(ca.views, (v) => v?.phase == CallPhase.established);
+    final upB = _until(cb.views, (v) => v?.phase == CallPhase.established);
+    uiB.emit(SystemCallAnswered(uiB.id!));
+    await upA;
+    await upB;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(uiB.log, contains('connected true false'));
+    expect(uiA.log, contains('connected true true'));
+    // iOS: the microphone waits for CallKit's audio session
+    expect(audioB.mic, isNull);
+    uiB.emit(const SystemCallAudioSession(active: true));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(audioB.mic, isNotNull);
+
+    // a second answer (CallKit echoes the in-app answer) is ignored
+    uiB.emit(SystemCallAnswered(uiB.id!));
+    // events for another call are ignored
+    uiB.emit(const SystemCallEnded('00000000-0000-4000-8000-000000000000'));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(cb.view!.phase, CallPhase.established);
+
+    uiB.emit(SystemCallMuted(uiB.id!, muted: true));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(cb.view!.muted, isTrue);
+    ca.toggleMute();
+    expect(uiA.log, contains('muted true'));
+
+    final endA = _until(ca.views, (v) => v?.phase == CallPhase.idle);
+    uiB.emit(SystemCallEnded(uiB.id!));
+    expect((await endA)!.ended, CallEndReason.remoteHangup);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(uiA.log.last, 'ended true');
+    expect(uiB.log.last, 'ended true');
   });
 
   test('declining plays the busy tone to the caller', () async {

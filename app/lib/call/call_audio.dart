@@ -58,6 +58,12 @@ abstract class CallAudio {
 /// [CallAudio] with `record` for the microphone (with the platform's echo
 /// canceller) and SoLoud for playback.
 class PlatformCallAudio implements CallAudio {
+  /// [systemSession]: iOS CallKit owns the audio session (category, mode,
+  /// activation); the recorder must leave it alone.
+  PlatformCallAudio({this.systemSession = false});
+
+  final bool systemSession;
+
   final _recorder = AudioRecorder();
   StreamSubscription<Uint8List>? _mic;
   void Function(Int16List)? _onMic;
@@ -119,6 +125,10 @@ class PlatformCallAudio implements CallAudio {
     _onMic = onMic;
     _speaker = speaker;
     await _mic?.cancel();
+    if (systemSession && Platform.isIOS) {
+      await _recorder.ios?.manageAudioSession(false);
+      if (speaker) await _route(true);
+    }
     final stream = await _recorder.startStream(_config(speaker));
     _mic = stream.listen(_chunk);
   }
@@ -150,6 +160,11 @@ class PlatformCallAudio implements CallAudio {
   Future<void> setSpeaker(bool on) async {
     if (on == _speaker) return;
     _speaker = on;
+    if (systemSession && Platform.isIOS) {
+      // CallKit's session: change the route, keep the voice-chat mode
+      await _route(on);
+      return;
+    }
     final cb = _onMic;
     // the route belongs to the recording session: restart it
     if (cb != null && _phone) {
@@ -158,6 +173,14 @@ class PlatformCallAudio implements CallAudio {
       await startMic(speaker: on, onMic: cb);
     }
   }
+
+  Future<void> _route(bool speaker) async =>
+      _recorder.ios?.setAudioSessionCategory(
+        options: [
+          IosAudioCategoryOptions.allowBluetooth,
+          if (speaker) IosAudioCategoryOptions.defaultToSpeaker,
+        ],
+      );
 
   @override
   void startPlayback({required int bufferMs}) {

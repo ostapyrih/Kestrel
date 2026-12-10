@@ -7,6 +7,7 @@ import '../storage/repo.dart';
 import 'call_audio.dart';
 import 'call_profile.dart';
 import 'lxst_codec2.dart';
+import 'system_call_ui.dart';
 
 /// What the call screen shows.
 class CallView {
@@ -96,14 +97,37 @@ class CallService {
     required Telephone? Function() telephone,
     required Stream<Telephone?> telephoneChanges,
     CallAudio Function()? audio,
+    this.system,
     this.endedLinger = const Duration(seconds: 2),
-  }) : _audioFactory = audio ?? PlatformCallAudio.new {
+    this.ringTime = const Duration(seconds: 60),
+    this.sessionWait = const Duration(seconds: 3),
+  }) : _audioFactory =
+           audio ??
+           (() => PlatformCallAudio(
+             systemSession: system?.ownsAudioSession ?? false,
+           )) {
     _attach(telephone());
     _phoneSub = telephoneChanges.listen(_attach);
+    _systemSub = system?.events.listen(_onSystem);
   }
 
   final Repo repo;
   final CallAudio Function() _audioFactory;
+
+  /// The phone's own call screen (CallKit, Telecom); null on desktops.
+  final SystemCallUi? system;
+
+  /// How long the system screen rings an incoming call.
+  final Duration ringTime;
+
+  /// iOS: how long the microphone waits for CallKit's audio session.
+  final Duration sessionWait;
+  StreamSubscription<SystemCallEvent>? _systemSub;
+
+  /// The call's id in [system].
+  String? _systemId;
+  Completer<void>? _session;
+  bool _answering = false;
 
   /// How long the "call ended" screen stays.
   final Duration endedLinger;
@@ -192,6 +216,13 @@ class CallService {
     } on Object {
       // no speaker: the call still carries our voice
     }
+    final ui = system;
+    final v = _view;
+    if (ui != null && v != null) {
+      final sid = _systemId = newCallUuid();
+      _session = Completer<void>();
+      await ui.outgoing(id: sid, name: v.name, handle: peerHash);
+    }
     await phone.dial(id, profile: chooseProfileFor(phone, id));
     return null;
   }
@@ -227,9 +258,22 @@ class CallService {
         viaLora: lora,
       );
       _set(v);
+      _answering = false;
+      final ui = system;
+      if (ui != null) {
+        final sid = _systemId = newCallUuid();
+        _session = Completer<void>();
+        await ui.incoming(
+          id: sid,
+          name: v.name,
+          handle: hash,
+          ringTime: ringTime,
+        );
+      }
       try {
         await _audio?.open();
-        await _audio?.tone(CallTone.ringing);
+        // the system screen rings with the phone's own ringtone
+        if (!(ui?.ringsItself ?? false)) await _audio?.tone(CallTone.ringing);
       } on Object {
         // no speaker
       }
@@ -247,6 +291,10 @@ class CallService {
     if (c.phase == CallPhase.ringing) {
       await _audio?.tone(CallTone.ringback);
     } else if (c.phase == CallPhase.established && !wasEstablished) {
+      final sid = _systemId;
+      if (v.outgoing && sid != null) {
+        await system?.connected(sid, outgoing: true);
+      }
       await _startMedia(c.profile);
     } else if (wasEstablished && _encoder?.rate != v.codec2Rate) {
       _encoder?.close();
@@ -271,8 +319,14 @@ class CallService {
       // no speaker
     }
     if (v.noMicrophone) return;
+    final session = _session;
+    if ((system?.ownsAudioSession ?? false) && session != null) {
+      // iOS: CallKit activates the session after the answer/start action
+      await session.future.timeout(sessionWait, onTimeout: () {});
+      if (!identical(_audio, audio)) return;
+    }
     try {
-      await audio.startMic(speaker: v.speaker, onMic: _onMic);
+      await audio.startMic(speaker: _view?.speaker ?? v.speaker, onMic: _onMic);
     } on Object {
       _set(_view?.copyWith(noMicrophone: true));
     }
@@ -291,7 +345,7 @@ class CallService {
       final chunk = Int16List.fromList(_micBuffer.sublist(0, frameSamples));
       _micBuffer.removeRange(0, frameSamples);
       // muted: nothing on the air (the other side hears silence)
-      if (v.muted) continue;
+      if (_view?.muted ?? v.muted) continue;
       unawaited(phone.sendFrame(LxstCodec.codec2, enc.encode(chunk)));
     }
   }
@@ -323,6 +377,11 @@ class CallService {
     final v = _view;
     final audio = _audio;
     _audio = null;
+    final sid = _systemId;
+    _systemId = null;
+    _session = null;
+    _answering = false;
+    if (sid != null) unawaited(system?.ended(sid));
     _encoder?.close();
     _encoder = null;
     _decoder.close();
@@ -356,6 +415,12 @@ class CallService {
     final phone = _phone;
     final v = _view;
     if (phone == null || v == null || v.phase != CallPhase.incoming) return;
+    if (_answering) return;
+    _answering = true;
+    final sid = _systemId;
+    // answered here or in the system screen: the system shows the call as
+    // ongoing (iOS: CallKit answers, which activates the audio session)
+    if (sid != null) unawaited(system?.connected(sid, outgoing: false));
     await _audio?.tone(CallTone.none);
     final audio = _audio;
     if (audio != null && !await audio.hasPermission()) {
@@ -379,6 +444,29 @@ class CallService {
     final v = _view;
     if (v == null || !v.active) return;
     _set(v.copyWith(muted: !v.muted));
+    final sid = _systemId;
+    if (sid != null) unawaited(system?.muted(sid, muted: !v.muted));
+  }
+
+  void _onSystem(SystemCallEvent e) {
+    if (e is SystemCallAudioSession) {
+      final s = _session;
+      if (e.active && s != null && !s.isCompleted) s.complete();
+      return;
+    }
+    if (e.id != _systemId) return;
+    final v = _view;
+    if (v == null || !v.active) return;
+    switch (e) {
+      case SystemCallAnswered():
+        unawaited(answer());
+      case SystemCallEnded():
+        unawaited(hangup());
+      case SystemCallMuted(:final muted):
+        if (muted != v.muted) _set(v.copyWith(muted: muted));
+      case SystemCallAudioSession():
+        break;
+    }
   }
 
   Future<void> toggleSpeaker() async {
@@ -396,6 +484,7 @@ class CallService {
   Future<void> close() async {
     await hangup();
     _linger?.cancel();
+    await _systemSub?.cancel();
     await _phoneSub.cancel();
     for (final s in _subs) {
       await s.cancel();

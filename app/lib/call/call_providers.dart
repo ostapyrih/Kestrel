@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers.dart';
 import 'call_service.dart';
+import 'system_call_ui.dart';
 
 /// Calls on the node's LXST phone. Read once at start (HomeShell) so
 /// incoming calls ring from the first moment.
@@ -11,6 +12,8 @@ final callServiceProvider = Provider<CallService>((ref) {
     repo: ref.watch(repoProvider),
     telephone: () => node.telephone,
     telephoneChanges: node.telephoneChanges,
+    // CallKit / Telecom: rings on the lock screen, shows in the call list
+    system: platformSystemCallUi(),
   );
   ref.onDispose(s.close);
   return s;

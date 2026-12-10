@@ -310,6 +310,8 @@ Future<void> main() async {
   container.read(callServiceProvider).views.listen((v) {
     final chat = v?.chatId;
     if (v == null || chat == null) return;
+    // phones ring in the system call screen (CallKit / Telecom)
+    if (container.read(callServiceProvider).system != null) return;
     if (v.phase == CallPhase.incoming && !focus.appActive) {
       unawaited(
         sink

@@ -43,6 +43,9 @@ const _uk = <String, String>{
       'Для дзвінків увімкніть на RNode пресет «Дзвінки».',
   'call_hint_internet': 'Дзвінок наскрізно зашифрований Reticulum.',
   'call_notify_title': 'Вхідний дзвінок',
+  'call_missed': 'Пропущений дзвінок',
+  'call_ongoing': 'Дзвінок Kestrel',
+  'call_perm_notify': 'Дозвольте сповіщення, щоб бачити вхідні дзвінки на заблокованому екрані.',
 };
 
 const _en = <String, String>{
@@ -72,4 +75,8 @@ const _en = <String, String>{
       'For calls, set the RNode to the "Calls" preset.',
   'call_hint_internet': 'The call is end-to-end encrypted by Reticulum.',
   'call_notify_title': 'Incoming call',
+  'call_missed': 'Missed call',
+  'call_ongoing': 'Kestrel call',
+  'call_perm_notify':
+      'Allow notifications to see incoming calls on the lock screen.',
 };
