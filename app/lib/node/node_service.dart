@@ -1424,6 +1424,38 @@ class NodeService {
     )).messageId;
   }
 
+  /// Sends [files] to [t]'s peer; for a draft (no chat row yet) the row is
+  /// created with the message, like [sendToPeer]. Returns chat and message ids.
+  Future<({int chatId, int messageId})> sendAttachmentsToPeer(
+    ChatTarget t,
+    List<MessageAttachment> files, {
+    String caption = '',
+  }) async {
+    final id = t.chatId;
+    if (id != null) {
+      final messageId = await sendAttachments(id, files, caption: caption);
+      return (chatId: id, messageId: messageId);
+    }
+    if (t.identity != 'B') {
+      throw StateError('attachments to a new chat need our own address');
+    }
+    final attachments = List<MessageAttachment>.of(files);
+    await ready;
+    if (_current != NodeConnection.online &&
+        attachments.any((file) => file.kind == AttachmentKind.photo)) {
+      throw const AttachmentFastLinkRequired();
+    }
+    return _sendB(
+      peer: t.peer,
+      title: t.name,
+      text: caption.trim().isEmpty
+          ? attachments.map((file) => '📎 ${file.name}').join('\n')
+          : caption,
+      fields: encodeFileAttachments(attachments),
+      attachments: attachments,
+    );
+  }
+
   /// Fetches the bytes of attachment [position] of message [messageId]
   /// from the device of the group that has them. False when no sibling is
   /// online or none had them.

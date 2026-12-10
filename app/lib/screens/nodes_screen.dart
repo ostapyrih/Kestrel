@@ -99,22 +99,7 @@ Future<void> openHeard(BuildContext context, WidgetRef ref, HeardRow r) async {
       try {
         final target = await node.openChat(r.hash);
         if (!context.mounted) return;
-        if (MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint) {
-          // desktop: the chat opens in the Chats pane, not over the shell
-          ref.read(selectedChatProvider.notifier).select(target.chatId);
-          ref
-              .read(draftChatProvider.notifier)
-              .open(target.isDraft ? target : null);
-          ref.read(homeSectionProvider.notifier).select(HomeSection.chats);
-          return;
-        }
-        await Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => target.isDraft
-                ? ChatScreen(draft: target)
-                : ChatScreen(chatId: target.chatId),
-          ),
-        );
+        await openChatTarget(context, ref, target);
       } on Object {
         if (!context.mounted) return;
         showNotice(context, s.t('nodes_open_failed'), error: true);

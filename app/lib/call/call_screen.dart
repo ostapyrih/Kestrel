@@ -465,9 +465,18 @@ class CallHost extends ConsumerWidget {
       desktop: wide,
       onOpenChat: onOpenChat,
     );
+    if (!wide) {
+      // the phone panel covers the app: the chat composer under it lets go
+      // of the keyboard, which would hide the buttons and could not be closed
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => FocusManager.instance.primaryFocus?.unfocus(),
+      );
+    }
     return Stack(
       children: [
-        Positioned.fill(child: child),
+        Positioned.fill(
+          child: ExcludeFocus(excluding: !wide, child: child),
+        ),
         if (wide)
           Positioned(
             left: DesktopListPane.width,
