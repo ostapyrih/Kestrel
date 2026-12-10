@@ -103,6 +103,25 @@ class FakeNode extends Fake implements NodeService {
     return (chatId: 1, messageId: 1);
   }
 
+  final draftAttachments = <(String, List<MessageAttachment>, String)>[];
+
+  @override
+  Future<({int chatId, int messageId})> sendAttachmentsToPeer(
+    ChatTarget t,
+    List<MessageAttachment> files, {
+    String caption = '',
+  }) async {
+    final id = t.chatId;
+    if (id != null) {
+      return (
+        chatId: id,
+        messageId: await sendAttachments(id, files, caption: caption),
+      );
+    }
+    draftAttachments.add((t.peer, files, caption));
+    return (chatId: 1, messageId: 1);
+  }
+
   // ---- propagation ----
   PropagationView view = const PropagationView(
     nodes: [],

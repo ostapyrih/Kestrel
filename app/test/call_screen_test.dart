@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kestrel/call/call_providers.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kestrel/call/call_screen.dart';
 import 'package:kestrel/call/call_service.dart';
@@ -99,5 +102,40 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('call-hangup')), findsNothing);
+  });
+
+  testWidgets('a phone call closes the keyboard of the chat under it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetPhysicalSize);
+    final views = StreamController<CallView?>();
+    addTearDown(views.close);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...fixtureOverrides(conn: NodeConnection.online),
+          callViewProvider.overrideWith((ref) => views.stream),
+        ],
+        child: KestrelApp(
+          home: Scaffold(body: TextField(focusNode: focus, autofocus: true)),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(focus.hasFocus, isTrue);
+    views.add(talking);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('call-panel')), findsOneWidget);
+    expect(focus.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+    // the composer under the panel cannot take the keyboard back
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasFocus, isFalse);
   });
 }

@@ -105,11 +105,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .read(nodeProvider)
         .openChat(contact.address, name: contact.name);
     if (!mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatScreen(chatId: target.chatId, draft: target),
-      ),
-    );
+    await openChatTarget(context, ref, target);
   }
 
   bool _sending = false;
@@ -221,11 +217,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   late final _voice = ref.read(voiceRecorderProvider)();
 
-  /// A voice message from the mic: sent on its own, the typed text stays.
-  Future<void> _call(ChatRow chat, String title) async {
+  /// Calls [peer] over LXST; [chatId] is null while the chat is a draft.
+  Future<void> _call(String peer, String title, int? chatId) async {
     final err = await ref
         .read(callServiceProvider)
-        .call(chat.peerHash!, name: title, chatId: chat.id);
+        .call(peer, name: title, chatId: chatId);
     if (!mounted || err == null) return;
     showNotice(
       context,
@@ -237,6 +233,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
+  /// A voice message from the mic: sent on its own, the typed text stays.
   Future<void> _sendVoice(Future<MessageAttachment?> recording) async {
     final MessageAttachment? voice;
     try {
@@ -253,13 +250,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
       return;
     }
-    final id = _chatId;
-    if (voice == null || id == null || !mounted) return;
+    if (voice == null || !mounted) return;
     try {
-      await ref.read(nodeProvider).sendAttachments(id, [voice]);
+      await _sendFiles([voice]);
     } on Object catch (e) {
       if (mounted) _showSendError(e);
     }
+  }
+
+  /// Sends [files] to this chat; a draft becomes a stored chat with them.
+  Future<void> _sendFiles(
+    List<MessageAttachment> files, {
+    String caption = '',
+  }) async {
+    final node = ref.read(nodeProvider);
+    final id = _chatId;
+    if (id != null) {
+      await node.sendAttachments(id, files, caption: caption);
+      return;
+    }
+    final sent = await node.sendAttachmentsToPeer(
+      widget.draft!,
+      files,
+      caption: caption,
+    );
+    if (mounted) _adopt(sent.chatId);
+  }
+
+  /// A draft got its chat row with the first message: from now on this
+  /// screen shows that chat.
+  void _adopt(int chatId) {
+    if (_chatId != null) return;
+    setState(() => _chatId = chatId);
+    final d = widget.draft;
+    if (d != null) _drafts.set(d.draftKey, '');
+    _track(chatId);
+    widget.onCreated?.call(chatId);
   }
 
   void _showSendError(Object e) {
@@ -291,10 +317,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       final node = ref.read(nodeProvider);
       final id = _chatId;
-      if (id != null && attachment != null) {
+      if (attachment != null) {
         final contact = readContactAttachment(attachment);
-        await node.sendAttachments(
-          id,
+        await _sendFiles(
           [attachment],
           caption: contact == null
               ? text
@@ -314,10 +339,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         final d = widget.draft!;
         final sent = await node.sendToPeer(d, body);
         if (!mounted) return;
-        _chatId = sent.chatId;
-        _drafts.set(d.draftKey, '');
-        _track(sent.chatId);
-        widget.onCreated?.call(sent.chatId);
+        _adopt(sent.chatId);
       }
       if (!mounted) return;
       if (_text.text == original) _text.clear();
@@ -441,12 +463,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         ? IdentityBadge(identity)
         : null;
 
+    // a draft to a peer of our own address becomes a direct LXMF chat with
+    // its first message, so it gets the same composer and call button
+    final ownDraft =
+        id == null && widget.draft != null && widget.draft!.identity == 'B';
+    final direct = ownDraft || (chat?.kind == 'lxmf' && chat?.peerHash != null);
     // LXST calls go to the peer of a direct LXMF chat of our own address
-    final canCall =
-        !remote &&
-        identity == 'B' &&
-        chat?.kind == 'lxmf' &&
-        chat?.peerHash != null;
+    final canCall = !remote && identity == 'B' && direct;
     final topBar = ChatTopBar(
       title: title,
       subtitle: peer == null ? null : shortAddress(peer),
@@ -459,7 +482,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           frosted: true,
           kicon: KIcons.call,
           tooltip: ct(context, 'call'),
-          onPressed: canCall ? () => _call(chat!, title) : null,
+          onPressed: canCall ? () => _call(peer!, title, chat?.id) : null,
           iconSize: 18,
         ),
         if (desktop && chat?.peerHash != null)
@@ -548,10 +571,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final canAttach =
         !remote &&
-        (identity == 'B' || (isA && bridgeAttachments)) &&
-        chat?.kind == 'lxmf' &&
-        chat?.peerHash != null &&
-        id != null &&
+        (identity == 'B' || (isA && bridgeAttachments && id != null)) &&
+        direct &&
         _reply == null &&
         forward == null;
     final attachment = _attachment;
@@ -663,6 +684,29 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
     );
   }
+}
+
+/// Opens [target] the way the layout shows chats: on desktop in the Chats
+/// pane (a route pushed over the shell would have no way back), on phones as
+/// a page over the current screen.
+Future<void> openChatTarget(
+  BuildContext context,
+  WidgetRef ref,
+  ChatTarget target,
+) async {
+  if (MediaQuery.sizeOf(context).width >= wideLayoutBreakpoint) {
+    ref.read(selectedChatProvider.notifier).select(target.chatId);
+    ref.read(draftChatProvider.notifier).open(target.isDraft ? target : null);
+    ref.read(homeSectionProvider.notifier).select(HomeSection.chats);
+    return;
+  }
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => target.isDraft
+          ? ChatScreen(draft: target)
+          : ChatScreen(chatId: target.chatId),
+    ),
+  );
 }
 
 /// From this width on (desktop) the contact opens as a pane beside the chat.

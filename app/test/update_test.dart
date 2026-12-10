@@ -307,6 +307,7 @@ void main() {
       bool tamperSums = false,
       bool omitSig = false,
       int dropDownloads = 0,
+      Directory? tempDir,
     }) async {
       var drops = dropDownloads;
       final installed = <File>[];
@@ -325,7 +326,7 @@ void main() {
       final service = UpdateService(
         currentVersion: _v('0.5.0'),
         platform: UpdatePlatform.windows,
-        tempDir: tmp,
+        tempDir: tempDir ?? tmp,
         publicKeyB64: pubB64,
         installer: _FakeInstaller(installed),
         exitApp: () {},
@@ -385,6 +386,17 @@ void main() {
 
     test('verified update is installed', () async {
       final t = await make();
+      await t.service.checkNow();
+      await t.service.install();
+      expect(t.installed.single.path, endsWith(asset));
+      expect(t.service.state.status, UpdateStatus.installing);
+    });
+
+    test('a cache folder that does not exist yet is created', () async {
+      // the macOS sandbox: Library/Caches/<bundle id> before its first use
+      final t = await make(
+        tempDir: Directory('${tmp.path}/Caches/com.ostapyrih.kestrel'),
+      );
       await t.service.checkNow();
       await t.service.install();
       expect(t.installed.single.path, endsWith(asset));

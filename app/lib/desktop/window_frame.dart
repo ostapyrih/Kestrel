@@ -13,8 +13,14 @@ import '../theme/kestrel_theme.dart';
 /// window host is in use (tests keep the plain window).
 bool useCustomTitleBar = false;
 
-/// Whether this platform gets the custom title bar (macOS keeps its own).
+/// Whether this platform gets the custom title bar with window buttons
+/// (macOS keeps its traffic lights, see [useMacTitleBar]).
 bool get customTitleBarPlatform => Platform.isWindows || Platform.isLinux;
+
+/// macOS: the window has no title bar of its own (MainFlutterWindow.swift),
+/// only the traffic lights over the app; [WindowFrame] keeps the top strip
+/// free and draggable. Set in `main` with the native window host.
+bool useMacTitleBar = false;
 
 /// Hides the system title bar (the frame and resizing stay).
 Future<void> hideSystemTitleBar() => wm.windowManager.setTitleBarStyle(
@@ -31,9 +37,14 @@ class WindowFrame extends StatelessWidget {
 
   static const height = 32.0;
 
+  /// The strip under the macOS traffic lights.
+  static const macHeight = 28.0;
+
   @override
   Widget build(BuildContext context) {
-    if (!useCustomTitleBar) return child;
+    if (!useCustomTitleBar && !useMacTitleBar) return child;
+    final mac = !useCustomTitleBar;
+    final height = mac ? macHeight : WindowFrame.height;
     final mq = MediaQuery.of(context);
     return Stack(
       children: [
@@ -49,7 +60,7 @@ class WindowFrame extends StatelessWidget {
         Positioned(
           top: 0,
           left: 0,
-          right: WindowButtons.width,
+          right: mac ? 0 : WindowButtons.width,
           height: height,
           // translucent: clicks still reach what is under the strip; only a
           // drag moves the window
@@ -58,7 +69,7 @@ class WindowFrame extends StatelessWidget {
             onPanStart: (_) => wm.windowManager.startDragging(),
           ),
         ),
-        const Positioned(top: 0, right: 0, child: WindowButtons()),
+        if (!mac) const Positioned(top: 0, right: 0, child: WindowButtons()),
       ],
     );
   }

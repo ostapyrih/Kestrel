@@ -146,9 +146,19 @@ void main() {
       addTearDown(a.stop);
       final d1 = await a
           .createDestination(await Identity.generate(), 'kestrel', ['st']);
-      final d2 = await a
-          .createDestination(await Identity.generate(), 'kestrel', ['st']);
       final s1 = (await a.transport.ensureStamp(d1))!;
+      // a value-8 stamp also passes for about 1 in 256 other destinations:
+      // take one it does not fit, so the check below is not left to chance
+      late Destination d2;
+      do {
+        d2 = await a
+            .createDestination(await Identity.generate(), 'kestrel', ['st']);
+      } while (Stamps.isValid(
+        s1,
+        stamped.announceStampValue,
+        Stamps.destinationMaterial(
+            d2.hash, d2.identity!.publicKey, d2.nameHash),
+      ));
       expect(await a.transport.importStamp(d2, s1), isFalse);
       expect(await a.transport.importStamp(d2, Uint8List(14)), isFalse);
       expect(await a.transport.importStamp(d2, [1, 2]), isFalse);

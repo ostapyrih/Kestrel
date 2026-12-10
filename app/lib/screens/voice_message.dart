@@ -68,9 +68,10 @@ class AudioVoicePlayback implements VoicePlayback {
 
   Future<void> _start(Uint8List wav, Duration from) async {
     if (!identical(wav, _wav)) {
-      _temporary ??= await (await getTemporaryDirectory()).createTemp(
-        'kestrel-voice-',
-      );
+      // macOS hands out the sandbox's Caches folder before it exists
+      _temporary ??= await (await getTemporaryDirectory())
+          .create(recursive: true)
+          .then((dir) => dir.createTemp('kestrel-voice-'));
       final file = await File('${_temporary!.path}/voice.wav')
           .writeAsBytes(wav, flush: true);
       // No MIME override: the .wav extension is enough, and AVFoundation

@@ -240,6 +240,8 @@ Future<void> main() async {
   if (isDesktop) {
     // Windows / Linux: the app draws its own window buttons (WindowFrame)
     useCustomTitleBar = customTitleBarPlatform;
+    // macOS: no grey title bar, the traffic lights sit over the app
+    useMacTitleBar = Platform.isMacOS;
     // exits the platform asks for (Cmd+Q, session end) close the database too
     AppLifecycleListener(
       onExitRequested: () async {
