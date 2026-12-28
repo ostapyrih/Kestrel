@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support · Kestrel</title>
+  <link rel="icon" href="../kestrel-1024.png">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="../"><img width="42" height="42" src="../kestrel-1024.png" alt="">Kestrel</a>
+  <nav aria-label="Main">
+    <a href="../#features">Features</a>
+    <a href="../#download">Download</a>
+    <a href="../support/">Support</a>
+    <a href="https://github.com/ostapyrih/Kestrel">GitHub ↗</a>
+  </nav>
+</header>
+<main id="main">
+<a class="back" href="../">←  Back to Kestrel</a>
+<strong>HELP &amp; CONTACT</strong>
+<h1>How can we help?</h1>
+<p class="intro">Find help with setup, report a problem, or contact the Kestrel project.</p>
+<div class="grid help">
+  <article>
+    <strong>01 / DOCUMENTATION</strong>
+    <h2>Get started</h2>
+    <p>Read the installation and setup guide to create your identity, connect to Reticulum, and send your first message.</p>
+    <a class="button" href="https://github.com/ostapyrih/Kestrel#getting-started">Read the guide ↗</a>
+  </article>
+  <article>
+    <strong>02 / BUGS &amp; FEATURES</strong>
+    <h2>Report a problem</h2>
+    <p>For bugs and feature requests, open an issue on GitHub. Include the app version, device and operating system, and steps to reproduce the issue. GitHub Issues are public. Do not include private keys, private messages, or personal information.</p>
+    <a class="button primary" href="https://github.com/ostapyrih/Kestrel/issues">Open a GitHub issue ↗</a>
+  </article>
+  <article>
+    <strong>03 / DIRECT CONTACT</strong>
+    <h2>Private support</h2>
+    <p>For private questions, including privacy and security concerns, email <a href="mailto:ostapyrih@gmail.com">ostapyrih@gmail.com</a> or contact the project via LXMF at</p>
+    <code>d2463edc3bd4f25b408612f7f5ecb914</code>
+    <button class="button" hidden>Copy LXMF address</button>
+    <div role="status"></div>
+  </article>
+</div>
+<section class="faq">
+  <h2>Frequently asked questions</h2>
+  <h3>Do I need an account or phone number?</h3>
+  <p>No. Kestrel creates a Reticulum identity on your device. Share its address with someone to start a conversation.</p>
+  <h3>Can I use Kestrel without internet access?</h3>
+  <p>Yes, when you have compatible RNode LoRa hardware and a reachable Reticulum radio path. LoRa is optional. Kestrel also works over internet-connected Reticulum nodes.</p>
+  <h3>Why is my message still queued?</h3>
+  <p>The network may be finding a route or the recipient may be offline. Check your connection and selected propagation node.</p>
+  <h3>How can I back up my identity?</h3>
+  <p>Open Settings → Devices → Export key. Keep your exported private key in a safe place.</p>
+  <h3>Where can I find the source code?</h3>
+  <p><a href="https://github.com/ostapyrih/Kestrel">Browse Kestrel on GitHub</a>. The project is MIT licensed.</p>
+</section>
+<script>
+  const button = document.querySelector('button');
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    const address = document.querySelector('code');
+    const result = document.querySelector('[role=status]');
+    try {
+      await navigator.clipboard.writeText(address.textContent);
+      result.textContent = 'LXMF address copied.';
+    } catch {
+      window.getSelection().selectAllChildren(address);
+      result.textContent = 'Use your device’s Copy command on the selected address.';
+    }
+  });
+</script>
+</main>
+<footer>
+  <div>Kestrel · Free and open source · MIT<br>© 2026 Ostap Pyrih</div>
+  <nav aria-label="Footer">
+    <a href="../privacy/">Privacy Policy</a>
+    <a href="../support/">Support</a>
+    <a href="https://github.com/ostapyrih/Kestrel">Source code ↗</a>
+  </nav>
+</footer>
+</body>
+</html>

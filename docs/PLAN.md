@@ -1,5 +1,7 @@
 # Plan: Kestrel
 
+
+GitHub Pages — Ember website, privacy and support pages implemented. See [publishing and App Store handoff](website.md).
 > Living document: decisions that still hold and the phase status. Updated after every phase.
 > Superseded designs (the two-identity A/B mode, one identity per device) were removed; they are in git history.
 
