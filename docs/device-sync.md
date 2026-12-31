@@ -138,9 +138,10 @@ merged-ratchet decrypt of a Python-encrypted message), plus cross-path dedupe an
   the live siblings plus this device; a candidate whose clock is more than 30 s ahead of the group median is excluded (a clock far
   behind is harmless with the timebase); devices with a TCP path precede LoRa-only ones; then the lowest device id. The elected device
   starts announcing at once (immediate announce, after sharing a due ratchet rotation) and the others stagger their promotion by
-  election rank (30 s grace + one presence interval per rank) so the winner promotes first. A device that ranks after a sibling it
-  heard recently never promotes, and an announcer steps down as soon as it hears a better-ranked device (make-before-break); an
-  announcer that hears another announcing re-announces so the monotonic timebase makes its announce the newest. Only a device that
+  election rank (30 s grace + one presence interval per rank) so the winner promotes first. A device that ranks after a live sibling (heard
+  within the liveness window above) never promotes, and an announcer steps down as soon as it hears a better-ranked device (make-before-break); an
+  announcer that hears another announcing re-announces so the monotonic timebase makes its announce the newest. Role decisions run
+  one at a time: a presence packet or announce that arrives while a role change is in progress waits for it and is decided after it. Only a device that
   knows siblings but has heard nobody announces itself after the grace period.
 * **Roles**: only the announcer announces G, answers path requests for it, rotates ratchets (`ratchetRotationAllowed`) and syncs G's
   propagation inbox (`inboxSyncEnabled`, persist first, then the haves). Every message a device receives is forwarded as a `messages`

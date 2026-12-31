@@ -220,6 +220,98 @@ void main() {
     });
   });
 
+  test('the startup grace follows the injected time source', () async {
+    final (ia, _) = MemoryInterface.pair();
+    final rns = await Reticulum.start(
+        ReticulumConfig(interfaces: [ia], transport: _fast));
+    addTearDown(rns.stop);
+    final key = await Identity.generate();
+    final other = await Identity.generate();
+    final state = GroupState.create(
+        GroupDevice.of(key, name: 'A', platform: 'linux'))
+      ..devices.merge([GroupDevice.of(other, name: 'B', platform: 'linux')]);
+    var t = DateTime.utc(2026, 12, 31, 12);
+    final ann = GroupAnnouncer(
+      rns: rns,
+      deviceKey: key,
+      state: state,
+      internet: () => true,
+      // no real tick during the test
+      interval: const Duration(hours: 1),
+      startupGrace: const Duration(minutes: 1),
+      presenceAnnounceRetry: const Duration(hours: 1),
+      onRole: (_) {},
+      now: () => t,
+    );
+    addTearDown(ann.stop);
+    await ann.start();
+    // knows a sibling, heard nobody: waits out the grace
+    expect(ann.isAnnouncer, isFalse);
+    t = t.add(const Duration(seconds: 30));
+    await ann.evaluate();
+    expect(ann.isAnnouncer, isFalse);
+    // grace (1 min) + rank 0 has passed on the time source, not the wall
+    t = t.add(const Duration(seconds: 31));
+    await ann.evaluate();
+    expect(ann.isAnnouncer, isTrue);
+  });
+
+  test('role changes never overlap while onRole is slow', () async {
+    // Two devices that both promote before they hear each other, then
+    // settle: presence packets and announces arrive while onRole is still
+    // running. Each device's role calls must run one at a time, in order.
+    final (ia, ib) = MemoryInterface.pair();
+    final a = await Reticulum.start(
+        ReticulumConfig(interfaces: [ia], transport: _fast));
+    final b = await Reticulum.start(
+        ReticulumConfig(interfaces: [ib], transport: _fast));
+    addTearDown(a.stop);
+    addTearDown(b.stop);
+    final keyA = await Identity.generate();
+    final keyB = await Identity.generate();
+    final stateA = GroupState.create(
+      GroupDevice.of(keyA, name: 'A', platform: 'linux'),
+    )..devices.merge([GroupDevice.of(keyB, name: 'B', platform: 'linux')]);
+    final stateB = GroupState.fromMap(stateA.toMap())!;
+
+    final overlaps = <String>[];
+    GroupAnnouncer announcer(
+        String name, Reticulum rns, Identity key, GroupState state) {
+      var inFlight = false;
+      return GroupAnnouncer(
+        rns: rns,
+        deviceKey: key,
+        state: state,
+        internet: () => true,
+        interval: const Duration(milliseconds: 100),
+        deadAfter: const Duration(seconds: 2),
+        startupGrace: Duration.zero,
+        reannounceGap: Duration.zero,
+        presenceAnnounceEvery: const Duration(milliseconds: 300),
+        presenceAnnounceRetry: const Duration(milliseconds: 100),
+        onRole: (on) async {
+          if (inFlight) overlaps.add(name);
+          inFlight = true;
+          await Future<void>.delayed(const Duration(milliseconds: 250));
+          inFlight = false;
+        },
+      );
+    }
+
+    final annA = announcer('A', a, keyA, stateA);
+    final annB = announcer('B', b, keyB, stateB);
+    addTearDown(annA.stop);
+    addTearDown(annB.stop);
+    await Future.wait([annA.start(), annB.start()]);
+    await until(
+      () => annA.isAnnouncer != annB.isAnnouncer,
+      timeout: const Duration(seconds: 15),
+    );
+    await Future<void>.delayed(const Duration(seconds: 2));
+    expect(overlaps, isEmpty);
+    expect(annA.isAnnouncer != annB.isAnnouncer, isTrue);
+  });
+
   test('a sibling without a path does not keep the radio busy', () async {
     // internet up and an RNode attached; the sibling is off (no path)
     final (net, _) = MemoryInterface.pair();

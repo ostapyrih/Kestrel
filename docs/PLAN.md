@@ -81,7 +81,7 @@ optional: kestrel-bridge sidecar next to MeshChatX on a server (identity S, HTTP
 | 5 | Propagation nodes: auto/pinned node, send via node, inbox sync | ✅ app 0.9.1; a message for someone offline always waits on the node since 0.20.0 |
 | 6 | RNode: BLE on phones, USB on desktop, editable radio parameters | ✅ app 0.10.0; legal maximum power by default 0.17.1 |
 | 7 | Background + notifications on every platform | ✅ app 0.10.0 (iOS periodic; LoRa over Bluetooth in the background 1.0.0); timed mutes and tray unread badge 0.20.0 |
-| S | Device group without the bridge | ✅ app 0.10.0, hardening to 0.16.6 |
+| S | Device group without the bridge | ✅ app 0.10.0, hardening to 0.16.6; announcer role changes serialized and on one time source (next release) |
 | S2 | Sync reliability: live records, prompt gap requests, catch-up on resume, "Sync now", history pulled from every sibling | ✅ app 0.17.0–0.18.0; watch on real devices, next only if still slow: records over a link |
 | L | LoRa relay: a device without a radio sends through a sibling with one | ✅ app 0.21.0; needs a real desktop + phone + RNode test |
 | P | `reticulum` on pub.dev (version = RNS release) | ✅ Published [1.6.2+2](https://pub.dev/packages/reticulum/versions/1.6.2%2B2) on 2026-12-06. See the [package changelog](../packages/reticulum/CHANGELOG.md). |
