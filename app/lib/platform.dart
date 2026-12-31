@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Application windows at least this wide (logical px) get the two-pane layout.
@@ -8,9 +10,12 @@ const double wideLayoutBreakpoint = 900;
 bool get isDesktop =>
     Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
-/// A keyboard shortcut as the platform writes it: `⌘K` on macOS, `Ctrl+K`
-/// elsewhere.
-String shortcutLabel(String key) => Platform.isMacOS ? '⌘$key' : 'Ctrl+$key';
+/// A keyboard shortcut as the platform writes it: `⌘K` on macOS and iPadOS
+/// (hardware keyboards), `Ctrl+K` elsewhere.
+String shortcutLabel(String key) => switch (defaultTargetPlatform) {
+  TargetPlatform.macOS || TargetPlatform.iOS => '⌘$key',
+  _ => 'Ctrl+$key',
+};
 
 /// Installed from a store (Snap Store, Flathub, Microsoft Store): the store
 /// updates the app, so its own updater stays off.
