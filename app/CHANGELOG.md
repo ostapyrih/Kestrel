@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.1](https://github.com/ostapyrih/Kestrel/compare/app-v2.6.0...app-v2.6.1) (2026-12-31)
+
+
+### Documentation
+
+* fresh screenshots and App Store / Google Play sets ([#201](https://github.com/ostapyrih/Kestrel/issues/201)) ([12c69c6](https://github.com/ostapyrih/Kestrel/commit/12c69c65a63b4b3314770f4c994db83f98a79feb))
+
 ## [2.6.0](https://github.com/ostapyrih/Kestrel/compare/app-v2.5.1...app-v2.6.0) (2026-12-10)
 
 
