@@ -19,7 +19,8 @@ class SiblingInfo {
   });
   final String id;
 
-  /// Local monotonic-ish receive time (unix seconds).
+  /// Local receive time from the announcer's time source (unix seconds),
+  /// for liveness only; [heardWall] is the wall clock for skew.
   final int heardAt;
 
   /// The sibling's own wall clock at sending, unix seconds.
@@ -114,7 +115,8 @@ class GroupAnnouncer {
     this.loraAnnounceEvery = const Duration(minutes: 30),
     this.pathRequestGap = const Duration(seconds: 30),
     this.clock,
-  });
+    DateTime Function()? now,
+  }) : _time = now ?? DateTime.now;
 
   static const String app = 'kestrel';
   static const List<String> aspects = ['group', 'presence'];
@@ -177,8 +179,15 @@ class GroupAnnouncer {
   /// on LoRa). Path requests are forwarded by transports, like announces.
   final Duration pathRequestGap;
 
-  /// Wall clock in unix seconds (tests simulate skew).
+  /// Wall clock in unix seconds, sent to siblings and compared with theirs
+  /// (tests simulate skew). Defaults to the time source.
   int Function()? clock;
+
+  /// Time source for every local interval: liveness ([SiblingInfo.heardAt]),
+  /// the startup grace, re-announce, back-off, path request and LoRa gaps.
+  /// One source, so a test that moves it moves all of them; a skewed [clock]
+  /// does not change how long a sibling stays alive.
+  final DateTime Function() _time;
 
   late final Destination presence;
   final Map<String, SiblingInfo> _seen = {};
@@ -240,7 +249,7 @@ class GroupAnnouncer {
   /// ten gaps. A sibling that is simply off must not keep the radio busy.
   void _askPath(Uint8List hash) {
     final k = toHex(hash);
-    final now = DateTime.now();
+    final now = _time();
     final online = rns.interfaces.where((i) => i.online).toList();
     final fast = online.where((i) => !_slow(i)).toList();
     final slow = online.where(_slow).toList();
@@ -275,8 +284,11 @@ class GroupAnnouncer {
   String get ownId => toHex(deviceKey.hash);
   bool get isAnnouncer => _announcing;
 
-  int _now() =>
-      (clock ?? () => DateTime.now().millisecondsSinceEpoch ~/ 1000)();
+  /// Wall clock (unix seconds): skew and the `t` of presence.
+  int _now() => clock?.call() ?? _local();
+
+  /// Local time (unix seconds) for liveness.
+  int _local() => _time().millisecondsSinceEpoch ~/ 1000;
 
   /// Siblings currently considered alive.
   ///
@@ -285,7 +297,7 @@ class GroupAnnouncer {
   /// yet) stays alive for three announce periods, so a missing path does not
   /// turn a live sibling into an absent one.
   Map<String, SiblingInfo> get alive {
-    final now = _now();
+    final now = _local();
     return {
       for (final e in _seen.entries)
         if (state.devices.isActive(e.key) && _fresh(e.value, now))
@@ -332,7 +344,7 @@ class GroupAnnouncer {
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    _startedAt = DateTime.now();
+    _startedAt = _time();
     presence = await rns.createDestination(deviceKey, app, aspects);
     presence.defaultAppData = presenceAppData();
     presence.onPacket = (data, _) => _onPacket(data);
@@ -372,7 +384,7 @@ class GroupAnnouncer {
   /// reconnecting to the network).
   Future<void> nudge() async {
     if (!_started) return;
-    _lastPresenceAnnounce = DateTime.now();
+    _lastPresenceAnnounce = _time();
     _backoff = null;
     try {
       await announcePresence();
@@ -423,7 +435,7 @@ class GroupAnnouncer {
       return;
     }
     if (o is! Map || o['v'] != 1 || o['dev'] != id || o['t'] is! int) return;
-    final now = _now();
+    final now = _local();
     final prev = _seen[id];
     final wasOnline = prev != null && _fresh(prev, now);
     // The announce just gave us a path to the sibling's presence; the sync
@@ -440,7 +452,7 @@ class GroupAnnouncer {
       id: id,
       heardAt: now,
       wall: o['t']! as int,
-      heardWall: now,
+      heardWall: _now(),
       internet: o['net'] == true,
       announcing: o['ann'] == true,
       viaAnnounce: true,
@@ -466,7 +478,7 @@ class GroupAnnouncer {
     _ticking = true;
     try {
       if (state.devices.active.length > 1) {
-        final now = DateTime.now();
+        final now = _time();
         final key = state.devices.active.map((d) => d.id).join(',');
         if (key != _devicesKey) {
           // new pairing or removal: discover quickly again
@@ -504,7 +516,7 @@ class GroupAnnouncer {
     final body = presenceAppData(offline: offline);
     final sig = await deviceKey.sign(body);
     final packet = packb([body, sig]);
-    final now = DateTime.now();
+    final now = _time();
     final slowDue = offline ||
         _lastSlowPresence == null ||
         now.difference(_lastSlowPresence!) >=
@@ -580,14 +592,14 @@ class GroupAnnouncer {
         await evaluate();
         return;
       }
-      final now = _now();
+      final now = _local();
       final prev = _seen[id];
       final wasOnline = prev != null && _fresh(prev, now);
       _seen[id] = SiblingInfo(
         id: id,
         heardAt: now,
         wall: b['t']! as int,
-        heardWall: now,
+        heardWall: _now(),
         internet: b['net'] == true,
         announcing: b['ann'] == true,
         interval: b['iv'] is int ? b['iv']! as int : null,
@@ -601,28 +613,6 @@ class GroupAnnouncer {
     } on Object {
       // ignore malformed presence
     }
-  }
-
-  /// True if a sibling that ranks before us was heard recently (even if it
-  /// has since dropped out of [alive]): such a device must win, otherwise two
-  /// devices trade the role on every lost packet. Uses the same ordering as
-  /// [electAnnouncer] (internet first, then lowest id), so a lower-id device
-  /// that only reaches the network over LoRa never blocks a TCP sibling.
-  bool _betterHeardRecently() {
-    final now = _now();
-    final recent = <String, SiblingInfo>{
-      for (final e in _seen.entries)
-        if (state.devices.isActive(e.key) && _fresh(e.value, now))
-          e.key: e.value,
-    };
-    if (recent.isEmpty) return false;
-    return electAnnouncer(
-          self: ownId,
-          selfInternet: internet(),
-          alive: recent,
-          clockTolerance: clockTolerance,
-        ) !=
-        ownId;
   }
 
   /// Position of this device in the election order of the active devices
@@ -641,43 +631,68 @@ class GroupAnnouncer {
     return i < 0 ? ids.length : i;
   }
 
-  /// Decides the role from what is known now.
-  Future<void> evaluate() async {
-    final betterRecent = _betterHeardRecently();
+  /// The evaluation running now; calls during it wait for it and run once
+  /// more after it ([_again]), so two packets arriving while [onRole] is
+  /// awaited never interleave their role changes.
+  Future<void>? _evaluating;
+  bool _again = false;
+
+  /// Decides the role from what is known now. Serialized: concurrent calls
+  /// (presence packets, announces, the tick) share one run plus one rerun.
+  Future<void> evaluate() {
+    final running = _evaluating;
+    if (running != null) {
+      _again = true;
+      return running;
+    }
+    return _evaluating = _evaluateLoop();
+  }
+
+  Future<void> _evaluateLoop() async {
+    try {
+      do {
+        _again = false;
+        await _decide();
+      } while (_again);
+    } finally {
+      _evaluating = null;
+    }
+  }
+
+  /// One decision. A device that ranks after a live sibling never promotes
+  /// and steps down if it announces: "heard recently" is the [alive] window
+  /// (docs/device-sync.md), so a better device that went quiet for longer
+  /// than that no longer blocks a takeover.
+  Future<void> _decide() async {
     final e = elected;
-    if (e == ownId && !betterRecent) {
-      if (_announcing) {
-        // A sibling announces too (it was promoted before it heard us, or it
-        // is a handover in progress): its announce may now hold the path, so
-        // announce again. The monotonic timebase makes ours the newest.
-        final conflict = alive.values.any((i) => i.announcing);
-        final now = DateTime.now();
-        if (conflict &&
-            (_lastReannounce == null ||
-                now.difference(_lastReannounce!) >= reannounceGap)) {
-          _lastReannounce = now;
-          await onRole(true);
-        }
-      }
-      if (!_announcing) {
-        final iv = effectiveInterval;
-        final grace = startupGrace ?? iv * 2;
-        // Stagger promotion by election rank so the winner promotes first and
-        // the others hear it before promoting themselves.
-        final wait = grace + Duration(milliseconds: iv.inMilliseconds * _rank);
-        final waiting = state.devices.active.length > 1 &&
-            (alive.isEmpty || betterRecent) &&
-            DateTime.now().difference(_startedAt) < wait;
-        if (!waiting && !betterRecent) await _setRole(true);
-      }
+    if (e != ownId) {
+      // the elected sibling is alive (it comes from [alive]): make way
+      if (_announcing) await _setRole(false);
       return;
     }
     if (_announcing) {
-      // Step down if the elected sibling is alive, or if any better-ranked
-      // device has been heard recently: it must win.
-      final other = alive[e];
-      if (other != null || betterRecent) await _setRole(false);
+      // A sibling announces too (it was promoted before it heard us, or it
+      // is a handover in progress): its announce may now hold the path, so
+      // announce again. The monotonic timebase makes ours the newest.
+      final conflict = alive.values.any((i) => i.announcing);
+      final now = _time();
+      if (conflict &&
+          (_lastReannounce == null ||
+              now.difference(_lastReannounce!) >= reannounceGap)) {
+        _lastReannounce = now;
+        await onRole(true);
+      }
+      return;
     }
+    final iv = effectiveInterval;
+    final grace = startupGrace ?? iv * 2;
+    // Stagger promotion by election rank so the winner promotes first and
+    // the others hear it before promoting themselves.
+    final wait = grace + Duration(milliseconds: iv.inMilliseconds * _rank);
+    final waiting = state.devices.active.length > 1 &&
+        alive.isEmpty &&
+        _time().difference(_startedAt) < wait;
+    if (!waiting) await _setRole(true);
   }
 
   /// Role change; rolled back if [onRole] fails, so `ann` in presence never
