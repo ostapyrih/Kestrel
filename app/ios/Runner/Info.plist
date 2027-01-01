@@ -5,7 +5,9 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Kestrel uses the microphone for voice messages and calls.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Kestrel reads your location when you share it in a chat. While an RNode is connected, Kestrel also keeps running in the background like a navigation app, so LoRa and internet messages arrive at once; that does not read or share your location.</string>
+	<string>Kestrel uses your location to share your position in chats and map RNode radio locations and coverage. Location access may continue in the background while an RNode is connected.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Kestrel uses your location to share your position in chats and map RNode radio locations and coverage. Location access may continue in the background while an RNode is connected.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Bluetooth connects to an RNode LoRa radio.</string>
 	<key>NSCameraUsageDescription</key>

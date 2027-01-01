@@ -184,7 +184,7 @@ jobs:
   ios:
     needs: prepare
     if: ${{ always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped') }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     defaults:
       run:
         working-directory: app
@@ -198,8 +198,25 @@ jobs:
         with:
           channel: stable
           cache: true
+      - name: Verify iOS SDK
+        run: |
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK: $sdk"
+          test "${sdk%%.*}" -ge 27
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
+      - name: Verify packaged location usage descriptions
+        run: |
+          plist=build/ios/iphoneos/Runner.app/Info.plist
+          plutil -lint "$plist"
+          for key in NSLocationWhenInUseUsageDescription NSLocationAlwaysAndWhenInUseUsageDescription; do
+            test -n "$(plutil -extract "$key" raw -o - "$plist")"
+          done
+          sdk="$(plutil -extract DTSDKName raw -o - "$plist")"
+          echo "Built with $sdk"
+          version="${sdk#iphoneos}"
+          test "${version%%.*}" -ge 27
       - name: Package IPA
         run: |
           mkdir -p ../dist Payload
