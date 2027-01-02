@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.2](https://github.com/ostapyrih/Kestrel/compare/app-v2.6.1...app-v2.6.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **app:** address App Store location and iOS SDK warnings ([f0f85b7](https://github.com/ostapyrih/Kestrel/commit/f0f85b73c2eff8bd9e58a3e953fb1c353c052472))
+
 ## [2.6.1](https://github.com/ostapyrih/Kestrel/compare/app-v2.6.0...app-v2.6.1) (2026-12-31)
 
 
